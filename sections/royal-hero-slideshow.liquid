@@ -99,33 +99,74 @@
                     alt: image_alt
                 }}
               </picture>
+            {%- elsif s.fallback_image != blank -%}
+              {%- liquid
+                assign loading = 'lazy'
+                assign priority = 'auto'
+                if is_first
+                  assign loading = 'eager'
+                  assign priority = 'high'
+                endif
+                assign image_alt = s.heading | strip_html | default: 'NAZAR Royal Saree Collection'
+              -%}
+              <img
+                src="{{ s.fallback_image | asset_url }}"
+                alt="{{ image_alt | escape }}"
+                width="1920"
+                height="1080"
+                loading="{{ loading }}"
+                fetchpriority="{{ priority }}"
+                class="hero-slider__image"
+                style="{{ s.image_position }}"
+              >
             {%- else -%}
               {{ placeholder_name | placeholder_svg_tag: 'hero-slider__image hero-slider__placeholder' }}
             {%- endif -%}
 
             {%- if section.settings.overlay -%}
-              <div class="hero-slider__shade" aria-hidden="true"></div>
+              <div class="hero-slider__shade hero-slider__shade--{{ s.content_position }}" aria-hidden="true"></div>
             {%- endif -%}
           </div>
 
-          {%- if s.heading != blank or s.button_label != blank -%}
+          {%- if s.eyebrow != blank or s.heading != blank or s.subtitle != blank or s.button_label != blank -%}
             <div class="hero-slider__content-wrap hero-slider__content-wrap--{{ s.content_position }}">
               <div class="hero-slider__content">
+                {%- if s.eyebrow != blank -%}
+                  <div class="hero-slider__eyebrow" data-anim>
+                    <span class="hero-slider__eyebrow-line" aria-hidden="true"></span>
+                    <span>{{ s.eyebrow }}</span>
+                  </div>
+                {%- endif -%}
+
                 {%- if s.heading != blank -%}
                   <{{ heading_tag }} class="hero-slider__heading" data-anim>{{ s.heading }}</{{ heading_tag }}>
                 {%- endif -%}
 
-                {%- if s.button_label != blank -%}
-                  <a
-                    href="{{ slide_link }}"
-                    class="hero-slider__btn"
-                    data-anim
-                    {% unless is_first %}
-                      tabindex="-1"
-                    {% endunless %}
-                  >
-                    {{- s.button_label -}}
-                  </a>
+                {%- if s.subtitle != blank -%}
+                  <p class="hero-slider__subtitle" data-anim>{{ s.subtitle }}</p>
+                {%- endif -%}
+
+                {%- if s.button_label != blank or s.offer_tag != blank -%}
+                  <div class="hero-slider__actions" data-anim>
+                    {%- if s.button_label != blank -%}
+                      <a
+                        href="{{ slide_link }}"
+                        class="hero-slider__btn"
+                        {% unless is_first %}
+                          tabindex="-1"
+                        {% endunless %}
+                      >
+                        <span>{{- s.button_label -}}</span>
+                        <svg class="hero-slider__btn-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                          <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </a>
+                    {%- endif -%}
+
+                    {%- if s.offer_tag != blank -%}
+                      <span class="hero-slider__offer-pill">{{ s.offer_tag }}</span>
+                    {%- endif -%}
+                  </div>
                 {%- endif -%}
               </div>
             </div>
@@ -148,23 +189,71 @@
         </button>
       {%- endif -%}
 
-      <div class="hero-slider__dots" role="tablist" aria-label="Choose slide">
-        {%- for block in slides -%}
+      <div class="hero-slider__controls">
+        <div class="hero-slider__counter" aria-hidden="true">
+          <span data-counter>01</span>
+          <span class="hero-slider__counter-sep">/</span>
+          <span>{{ slide_count | prepend: '0' | slice: -2, 2 }}</span>
+        </div>
+
+        <div class="hero-slider__dots" role="tablist" aria-label="Choose slide">
+          {%- for block in slides -%}
+            <button
+              type="button"
+              class="hero-slider__dot{% if forloop.first %} is-active{% endif %}"
+              role="tab"
+              data-goto="{{ forloop.index0 }}"
+              aria-controls="Slide-{{ section.id }}-{{ forloop.index }}"
+              aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+              aria-label="Go to slide {{ forloop.index }}"
+            >
+              <span class="hero-slider__dot-fill"></span>
+            </button>
+          {%- endfor -%}
+        </div>
+
+        {%- if autoplay -%}
           <button
             type="button"
-            class="hero-slider__dot{% if forloop.first %} is-active{% endif %}"
-            role="tab"
-            data-goto="{{ forloop.index0 }}"
-            aria-controls="Slide-{{ section.id }}-{{ forloop.index }}"
-            aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
-            aria-label="Go to slide {{ forloop.index }}"
+            class="hero-slider__play-toggle"
+            data-toggle-play
+            aria-pressed="false"
+            aria-label="Pause slideshow"
           >
-            <span class="hero-slider__dot-fill"></span>
+            <svg class="hero-slider__icon-pause" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path d="M5 3v10M11 3v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <svg class="hero-slider__icon-play" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path d="M5 3l8 5-8 5V3z" fill="currentColor"/>
+            </svg>
           </button>
-        {%- endfor -%}
+        {%- endif -%}
       </div>
     {%- endif -%}
   </royal-slideshow>
+
+  {%- if section.settings.show_brand_strip -%}
+    <div class="hero-brand-strip" role="region" aria-label="NAZAR Craftsmanship">
+      <div class="hero-brand-strip__inner">
+        <span class="hero-brand-strip__item">
+          <span class="hero-brand-strip__dot" aria-hidden="true"></span>
+          Handwoven Heritage Silks
+        </span>
+        <span class="hero-brand-strip__item">
+          <span class="hero-brand-strip__dot" aria-hidden="true"></span>
+          Pure Zari &amp; Artisan Craft
+        </span>
+        <span class="hero-brand-strip__item">
+          <span class="hero-brand-strip__dot" aria-hidden="true"></span>
+          Complimentary Fall &amp; Pico
+        </span>
+        <span class="hero-brand-strip__item">
+          <span class="hero-brand-strip__dot" aria-hidden="true"></span>
+          Express COD Across India
+        </span>
+      </div>
+    </div>
+  {%- endif -%}
 {%- endif -%}
 
 {% stylesheet %}
@@ -237,16 +326,22 @@
     fill: #c9c9c9;
   }
 
-  /* Light shade at the bottom only, so text stays readable without dulling the photo */
+  /* Directional shade so text stays crisp without dulling the saree photography */
   .hero-slider__shade {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.4) 0%, rgb(0 0 0 / 0.1) 30%, transparent 55%);
+    background: linear-gradient(to top, rgb(14 8 10 / 0.62) 0%, rgb(14 8 10 / 0.22) 38%, transparent 65%);
+  }
+
+  .hero-slider__shade--bottom-left {
+    background:
+      linear-gradient(90deg, rgb(14 8 10 / 0.72) 0%, rgb(14 8 10 / 0.36) 42%, transparent 72%),
+      linear-gradient(to top, rgb(14 8 10 / 0.56) 0%, transparent 50%);
   }
 
   .hero-slider__slide--dark .hero-slider__shade {
-    background: linear-gradient(to top, rgb(255 255 255 / 0.5) 0%, transparent 45%);
+    background: linear-gradient(to top, rgb(255 255 255 / 0.58) 0%, transparent 48%);
   }
 
   /* ----------------------------------------------------------- content */
@@ -256,7 +351,7 @@
     z-index: 3;
     display: flex;
     height: 100%;
-    padding: 48px clamp(20px, 4vw, 64px) clamp(64px, 7vw, 88px);
+    padding: 48px clamp(20px, 5vw, 72px) clamp(76px, 8vw, 100px);
     pointer-events: none;
   }
 
@@ -268,8 +363,8 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 18px;
-    max-width: 560px;
+    gap: 14px;
+    max-width: 580px;
   }
 
   .hero-slider__content-wrap--bottom-center .hero-slider__content,
@@ -280,16 +375,59 @@
   .hero-slider__slide--light .hero-slider__content { color: #fff; }
   .hero-slider__slide--dark .hero-slider__content  { color: #111; }
 
+  .hero-slider__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-body--family);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #e8c167;
+  }
+
+  .hero-slider__slide--dark .hero-slider__eyebrow {
+    color: #7c1624;
+  }
+
+  .hero-slider__eyebrow-line {
+    width: 24px;
+    height: 1px;
+    background: currentColor;
+  }
+
   .hero-slider__heading {
     margin: 0;
     font-family: var(--font-heading--family);
-    font-size: clamp(1.75rem, 3.4vw, 3rem);
+    font-size: clamp(2rem, 4vw, 3.5rem);
     font-weight: 600;
-    line-height: 1.05;
+    line-height: 1.04;
     letter-spacing: 0.02em;
     text-transform: uppercase;
     color: inherit;
     text-wrap: balance;
+  }
+
+  .hero-slider__subtitle {
+    margin: 0;
+    max-width: 46ch;
+    font-family: var(--font-body--family);
+    font-size: clamp(0.875rem, 1.15vw, 1rem);
+    line-height: 1.5;
+    color: rgb(255 255 255 / 0.88);
+  }
+
+  .hero-slider__slide--dark .hero-slider__subtitle {
+    color: rgb(17 17 17 / 0.8);
+  }
+
+  .hero-slider__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
   }
 
   .hero-slider__btn {
@@ -298,9 +436,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 10px;
     min-height: 46px;
-    min-width: 160px;
-    padding: 0 28px;
+    min-width: 170px;
+    padding: 0 26px;
     font-family: var(--font-body--family);
     font-size: 0.75rem;
     font-weight: 600;
@@ -308,13 +447,37 @@
     text-transform: uppercase;
     text-decoration: none;
     pointer-events: auto;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
+  }
+
+  .hero-slider__btn-icon {
+    transition: transform 0.25s ease;
+  }
+
+  .hero-slider__btn:hover .hero-slider__btn-icon {
+    transform: translateX(3px);
   }
 
   .hero-slider__slide--light .hero-slider__btn { background: #fff; color: #111; }
-  .hero-slider__slide--light .hero-slider__btn:hover { background: #111; color: #fff; }
+  .hero-slider__slide--light .hero-slider__btn:hover { background: #e8c167; color: #1d090b; }
   .hero-slider__slide--dark .hero-slider__btn { background: #111; color: #fff; }
-  .hero-slider__slide--dark .hero-slider__btn:hover { background: #fff; color: #111; }
+  .hero-slider__slide--dark .hero-slider__btn:hover { background: #7c1624; color: #fff; }
+
+  .hero-slider__offer-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 0 16px;
+    border: 1px solid rgb(232 193 103 / 0.55);
+    background: rgb(29 9 11 / 0.55);
+    backdrop-filter: blur(8px);
+    color: #f4d68c;
+    font-family: var(--font-body--family);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
 
   /* Short fade-up on slide change */
   .hero-slider__slide [data-anim] {
@@ -328,8 +491,10 @@
     transform: none;
   }
 
-  .hero-slider__slide.is-active [data-anim]:nth-child(1) { transition-delay: 0.2s, 0.2s, 0s, 0s; }
-  .hero-slider__slide.is-active [data-anim]:nth-child(2) { transition-delay: 0.32s, 0.32s, 0s, 0s; }
+  .hero-slider__slide.is-active [data-anim]:nth-child(1) { transition-delay: 0.14s, 0.14s, 0s, 0s; }
+  .hero-slider__slide.is-active [data-anim]:nth-child(2) { transition-delay: 0.22s, 0.22s, 0s, 0s; }
+  .hero-slider__slide.is-active [data-anim]:nth-child(3) { transition-delay: 0.30s, 0.30s, 0s, 0s; }
+  .hero-slider__slide.is-active [data-anim]:nth-child(4) { transition-delay: 0.38s, 0.38s, 0s, 0s; }
 
   /* -------------------------------------------------------- navigation */
 
@@ -370,14 +535,97 @@
     }
   }
 
-  .hero-slider__dots {
+  .hero-slider__controls {
     position: absolute;
-    left: 50%;
-    bottom: clamp(20px, 3vw, 32px);
+    left: clamp(20px, 5vw, 72px);
+    right: clamp(20px, 5vw, 72px);
+    bottom: clamp(18px, 2.5vw, 28px);
     z-index: 5;
-    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    pointer-events: none;
+  }
+
+  .hero-slider__counter {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-body--family);
+    font-size: 0.72rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.14em;
+    color: rgb(255 255 255 / 0.85);
+  }
+
+  .hero-slider__counter-sep {
+    opacity: 0.45;
+  }
+
+  .hero-slider__dots {
     display: flex;
     gap: 6px;
+    pointer-events: auto;
+  }
+
+  .hero-slider__play-toggle {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    background: rgb(0 0 0 / 0.28);
+    color: #fff;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .hero-slider__play-toggle:hover {
+    background: rgb(0 0 0 / 0.55);
+    border-color: #e8c167;
+  }
+
+  .hero-slider__icon-play { display: none; }
+  .hero-slider[data-user-paused] .hero-slider__icon-pause { display: none; }
+  .hero-slider[data-user-paused] .hero-slider__icon-play { display: block; }
+
+  .hero-brand-strip {
+    background: #140d0e;
+    color: #f5efe6;
+    border-bottom: 1px solid rgb(232 193 103 / 0.2);
+  }
+
+  .hero-brand-strip__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px 32px;
+    padding: 12px 20px;
+    font-family: var(--font-body--family);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .hero-brand-strip__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .hero-brand-strip__dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #e8c167;
   }
 
   .hero-slider__dot {
@@ -507,6 +755,12 @@
       "default": true
     },
     {
+      "type": "checkbox",
+      "id": "show_brand_strip",
+      "label": "Show NAZAR craftsmanship strip below hero",
+      "default": true
+    },
+    {
       "type": "text",
       "id": "aria_label",
       "label": "Accessible name",
@@ -531,6 +785,12 @@
           "info": "Portrait, 1080 × 1350 px. Falls back to the desktop image."
         },
         {
+          "type": "text",
+          "id": "fallback_image",
+          "label": "Theme asset fallback image",
+          "info": "Optional asset filename (e.g. hero-royal-silk.jpg) used when no image is picked above."
+        },
+        {
           "type": "select",
           "id": "image_position",
           "label": "Image focus",
@@ -548,11 +808,29 @@
           "content": "Text"
         },
         {
+          "type": "text",
+          "id": "eyebrow",
+          "label": "Brand eyebrow",
+          "default": "NAZAR • ROYAL HERITAGE"
+        },
+        {
           "type": "inline_richtext",
           "id": "heading",
           "label": "Heading",
           "info": "Keep it to 2–4 words. Leave empty if the image already has text on it.",
           "default": "The Silk Edit"
+        },
+        {
+          "type": "text",
+          "id": "subtitle",
+          "label": "Subtitle",
+          "default": "Handwoven Banarasi Katan Silks & Zari Masterpieces"
+        },
+        {
+          "type": "text",
+          "id": "offer_tag",
+          "label": "Offer pill (optional)",
+          "info": "e.g. Buy 2 Get 1 Free"
         },
         {
           "type": "text",

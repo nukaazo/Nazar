@@ -17,13 +17,21 @@
         "offer_b2g1": {
           "type": "offer",
           "settings": {
-            "text": "Buy 2 Get 1 Free",
+            "text": "Buy 2 Get 1 Free on Royal Sarees",
+            "link": "shopify://collections/all"
+          }
+        },
+        "offer_shipping": {
+          "type": "offer",
+          "settings": {
+            "text": "Free Express Shipping + COD Across India",
             "link": "shopify://collections/all"
           }
         }
       },
       "block_order": [
-        "offer_b2g1"
+        "offer_b2g1",
+        "offer_shipping"
       ],
       "settings": {
         "timer_mode": "first_visit",
@@ -34,8 +42,10 @@
         "campaign_id": "offer-1",
         "rotate_speed": 5,
         "dismissible": false,
-        "background_color": "#000000",
-        "text_color": "#ffffff"
+        "badge_text": "LIMITED OFFER",
+        "background_color": "#6E101D",
+        "accent_color": "#E8C167",
+        "text_color": "#FFFDF9"
       }
     },
     "header_section": {

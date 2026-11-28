@@ -14,11 +14,15 @@
         "slide_silk": {
           "type": "slide",
           "settings": {
-            "heading": "The Silk Edit",
-            "button_label": "Shop now",
+            "fallback_image": "hero-royal-silk.jpg",
+            "eyebrow": "NAZAR • ROYAL HERITAGE",
+            "heading": "The Royal Silk Edit",
+            "subtitle": "Handwoven Banarasi Katan silks & antique zari weaves crafted for timeless grace.",
+            "button_label": "Explore Royal Silks",
+            "offer_tag": "Buy 2 Get 1 Free",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
-            "content_position": "bottom-center",
+            "content_position": "bottom-left",
             "text_tone": "light",
             "image_position": "object-position: center"
           }
@@ -26,11 +30,31 @@
         "slide_bridal": {
           "type": "slide",
           "settings": {
-            "heading": "Bridal Collection",
-            "button_label": "Shop now",
+            "fallback_image": "hero-bridal-saree.jpg",
+            "eyebrow": "NAZAR • BRIDAL ATELIER",
+            "heading": "Bridal Kanjeevaram",
+            "subtitle": "Heirloom temple borders and luminous mulberry silk woven for wedding celebrations.",
+            "button_label": "Shop Bridal Edit",
+            "offer_tag": "Buy 2 Get 1 Free",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
-            "content_position": "bottom-center",
+            "content_position": "bottom-left",
+            "text_tone": "light",
+            "image_position": "object-position: center"
+          }
+        },
+        "slide_party": {
+          "type": "slide",
+          "settings": {
+            "fallback_image": "hero-party-saree.jpg",
+            "eyebrow": "NAZAR • COCKTAIL & PARTY",
+            "heading": "Midnight Party Couture",
+            "subtitle": "Fluid shimmer georgettes and hand-embellished sequins designed for after-hours glamour.",
+            "button_label": "Shop Party Wear",
+            "offer_tag": "Buy 2 Get 1 Free",
+            "button_link": "shopify://collections/all",
+            "full_slide_link": true,
+            "content_position": "bottom-left",
             "text_tone": "light",
             "image_position": "object-position: center"
           }
@@ -38,11 +62,15 @@
         "slide_festive": {
           "type": "slide",
           "settings": {
-            "heading": "Festive Wear",
-            "button_label": "Shop now",
+            "fallback_image": "hero-festive-organza.jpg",
+            "eyebrow": "NAZAR • FESTIVE DRAPES",
+            "heading": "Tissue & Organza",
+            "subtitle": "Luminous champagne-ivory and rose-gold drapes with delicate artisan embroidery.",
+            "button_label": "Shop Festive Wear",
+            "offer_tag": "Buy 2 Get 1 Free",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
-            "content_position": "bottom-center",
+            "content_position": "bottom-left",
             "text_tone": "light",
             "image_position": "object-position: center"
           }
@@ -51,6 +79,7 @@
       "block_order": [
         "slide_silk",
         "slide_bridal",
+        "slide_party",
         "slide_festive"
       ],
       "settings": {
@@ -59,7 +88,8 @@
         "speed": 5,
         "show_arrows": true,
         "overlay": true,
-        "aria_label": "Featured collections"
+        "show_brand_strip": true,
+        "aria_label": "NAZAR Featured Saree Collections"
       }
     },
     "product_list_fa6P9H": {
