@@ -28,19 +28,11 @@
     {% if request.design_mode %}
       data-design-mode
     {% endif %}
-    style="--offer-bg: {{ section.settings.background_color }}; --offer-accent: {{ section.settings.accent_color | default: '#E8C167' }}; --offer-text: {{ section.settings.text_color }};"
+    style="--offer-bg: {{ section.settings.background_color }}; --offer-text: {{ section.settings.text_color }};"
     role="region"
     aria-label="Offer"
   >
-    <div class="offer-bar__shimmer" aria-hidden="true"></div>
     <div class="offer-bar__inner">
-      {%- if section.settings.badge_text != blank -%}
-        <span class="offer-bar__badge">
-          <span class="offer-bar__badge-dot" aria-hidden="true"></span>
-          <span>{{ section.settings.badge_text }}</span>
-        </span>
-      {%- endif -%}
-
       <div class="offer-bar__messages" aria-live="polite">
         {%- for block in offers -%}
           {%- liquid
@@ -60,10 +52,7 @@
             {% endunless %}
             {{ block.shopify_attributes }}
           >
-            <span class="offer-bar__message-text">{{- block.settings.text -}}</span>
-            {%- if tag == 'a' -%}
-              <span class="offer-bar__cta" aria-hidden="true">Shop Now &rarr;</span>
-            {%- endif -%}
+            {{- block.settings.text -}}
           </{{ tag }}>
         {%- endfor -%}
       </div>
@@ -71,7 +60,7 @@
       <span class="offer-bar__timer" data-timer hidden>
         <span class="offer-bar__timer-label" data-timer-label>{{ section.settings.timer_label }}</span>
         <span class="offer-bar__clock" role="timer" aria-atomic="true">
-          <span class="offer-bar__unit-group" data-unit-wrap="h"><span class="offer-bar__digit" data-unit="h">00</span><span class="offer-bar__sep">:</span></span><span class="offer-bar__digit" data-unit="m">30</span><span class="offer-bar__sep">:</span><span class="offer-bar__digit" data-unit="s">00</span>
+          <span data-unit-wrap="h"><span data-unit="h">00</span>:</span><span data-unit="m">30</span>:<span data-unit="s">00</span>
         </span>
       </span>
     </div>
@@ -95,42 +84,14 @@
 
   .offer-bar {
     position: relative;
-    overflow: hidden;
     color: var(--offer-text);
-    background: linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--offer-bg) 92%, #000) 0%,
-      var(--offer-bg) 50%,
-      color-mix(in srgb, var(--offer-bg) 92%, #000) 100%
-    );
-    border-bottom: 1px solid color-mix(in srgb, var(--offer-accent) 32%, transparent);
+    background: var(--offer-bg);
     font-family: var(--font-body--family);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 500;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     transition: opacity 0.3s ease;
-  }
-
-  .offer-bar__shimmer {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(
-      110deg,
-      transparent 20%,
-      color-mix(in srgb, var(--offer-accent) 14%, transparent) 45%,
-      color-mix(in srgb, var(--offer-accent) 22%, transparent) 50%,
-      color-mix(in srgb, var(--offer-accent) 14%, transparent) 55%,
-      transparent 80%
-    );
-    transform: translateX(-100%);
-    animation: offer-shimmer 5.5s ease-in-out infinite;
-  }
-
-  @keyframes offer-shimmer {
-    0% { transform: translateX(-100%); }
-    45%, 100% { transform: translateX(100%); }
   }
 
   .offer-bar[data-state='hidden'] {
@@ -142,44 +103,12 @@
   }
 
   .offer-bar__inner {
-    position: relative;
-    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-wrap: nowrap;
     gap: 14px;
-    min-height: 40px;
-    padding: 7px 44px;
-  }
-
-  .offer-bar__badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: var(--offer-accent);
-    color: #1d090b;
-    font-size: 0.625rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    line-height: 1.2;
-    white-space: nowrap;
-    box-shadow: 0 1px 8px color-mix(in srgb, var(--offer-accent) 35%, transparent);
-  }
-
-  .offer-bar__badge-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #8b1220;
-    animation: offer-pulse 1.6s ease-in-out infinite;
-  }
-
-  @keyframes offer-pulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.45); opacity: 0.55; }
+    min-height: 36px;
+    padding: 8px 44px;
   }
 
   .offer-bar__messages {
@@ -190,28 +119,13 @@
 
   .offer-bar__message {
     grid-area: stack;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
     color: inherit;
     text-align: center;
     text-decoration: none;
-    font-weight: 600;
     transition: opacity 0.4s ease, visibility 0.4s;
   }
 
-  .offer-bar__cta {
-    color: var(--offer-accent);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    white-space: nowrap;
-  }
-
-  a.offer-bar__message:hover .offer-bar__message-text {
+  a.offer-bar__message:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -232,7 +146,7 @@
     align-items: center;
     gap: 8px;
     padding-inline-start: 14px;
-    border-inline-start: 1px solid color-mix(in srgb, var(--offer-accent) 35%, transparent);
+    border-inline-start: 1px solid color-mix(in srgb, var(--offer-text) 28%, transparent);
     white-space: nowrap;
   }
 
@@ -242,49 +156,13 @@
   }
 
   .offer-bar__timer-label {
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
-    color: color-mix(in srgb, var(--offer-text) 82%, transparent);
+    opacity: 0.7;
   }
 
   .offer-bar__clock {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.03em;
-  }
-
-  .offer-bar__unit-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-  }
-
-  .offer-bar__digit {
-    display: inline-grid;
-    place-items: center;
-    min-width: 24px;
-    height: 22px;
-    padding: 0 5px;
-    border-radius: 4px;
-    background: rgb(0 0 0 / 0.28);
-    border: 1px solid color-mix(in srgb, var(--offer-accent) 45%, transparent);
-    color: var(--offer-accent);
-    font-size: 0.72rem;
-    line-height: 1;
-  }
-
-  .offer-bar__sep {
-    color: var(--offer-accent);
-    opacity: 0.8;
-    font-weight: 700;
-  }
-
-  .offer-bar[data-urgent] .offer-bar__digit {
-    border-color: var(--offer-accent);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--offer-accent) 40%, transparent);
+    letter-spacing: 0.06em;
   }
 
   .offer-bar__close {
@@ -292,7 +170,6 @@
     inset-inline-end: 12px;
     top: 50%;
     translate: 0 -50%;
-    z-index: 2;
     display: grid;
     place-items: center;
     width: 28px;
@@ -302,7 +179,7 @@
     background: none;
     border: 0;
     cursor: pointer;
-    opacity: 0.7;
+    opacity: 0.6;
   }
 
   .offer-bar__close:hover {
@@ -312,37 +189,21 @@
   @media screen and (max-width: 749px) {
     .offer-bar {
       font-size: 0.6875rem;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
     }
 
     .offer-bar__inner {
-      gap: 8px;
-      padding: 7px 14px;
-    }
-
-    .offer-bar__badge {
-      padding: 2px 7px;
-      font-size: 0.5625rem;
-    }
-
-    .offer-bar__cta {
-      display: none;
+      gap: 10px;
+      padding: 8px 36px;
     }
 
     .offer-bar__timer {
-      gap: 5px;
-      padding-inline-start: 8px;
+      gap: 6px;
+      padding-inline-start: 10px;
     }
 
     .offer-bar__timer-label {
       display: none;
-    }
-
-    .offer-bar__digit {
-      min-width: 21px;
-      height: 20px;
-      padding: 0 3px;
-      font-size: 0.65rem;
     }
   }
 
@@ -350,11 +211,6 @@
     .offer-bar,
     .offer-bar__message {
       transition: none;
-    }
-
-    .offer-bar__shimmer,
-    .offer-bar__badge-dot {
-      animation: none;
     }
   }
 {% endstylesheet %}
@@ -446,31 +302,19 @@
     },
     {
       "type": "header",
-      "content": "Colours & Badge"
-    },
-    {
-      "type": "text",
-      "id": "badge_text",
-      "label": "Highlight badge",
-      "default": "FESTIVE OFFER"
+      "content": "Colours"
     },
     {
       "type": "color",
       "id": "background_color",
       "label": "Background",
-      "default": "#6E101D"
-    },
-    {
-      "type": "color",
-      "id": "accent_color",
-      "label": "Accent (badge & timer)",
-      "default": "#E8C167"
+      "default": "#000000"
     },
     {
       "type": "color",
       "id": "text_color",
       "label": "Text",
-      "default": "#FFFDF9"
+      "default": "#ffffff"
     }
   ],
   "blocks": [

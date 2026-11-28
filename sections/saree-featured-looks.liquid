@@ -1,0 +1,237 @@
+{%- comment -%}
+  Featured Looks: 4-column editorial portrait saree lookbook grid with clean
+  clickable navigation buttons anchored at the bottom of each image.
+{%- endcomment -%}
+
+<section
+  class="featured-looks"
+  style="
+    padding-block-start: {{ section.settings.padding_top }}px;
+    padding-block-end: {{ section.settings.padding_bottom }}px;
+  "
+  aria-label="{{ section.settings.heading | default: 'Featured looks' | escape }}"
+>
+  <div class="featured-looks__container">
+    {%- if section.settings.heading != blank -%}
+      <h2 class="featured-looks__heading">{{ section.settings.heading }}</h2>
+    {%- endif -%}
+
+    <div class="featured-looks__grid">
+      {%- for block in section.blocks -%}
+        {%- liquid
+          assign b = block.settings
+          assign href = b.link | default: routes.all_products_collection_url
+        -%}
+        <a href="{{ href }}" class="featured-looks__card" {{ block.shopify_attributes }}>
+          <div class="featured-looks__media">
+            {%- if b.image != blank -%}
+              {{
+                b.image
+                | image_url: width: 1000
+                | image_tag:
+                  widths: '400, 700, 1000',
+                  sizes: '(max-width: 749px) 50vw, 25vw',
+                  loading: 'lazy',
+                  class: 'featured-looks__img',
+                  alt: b.label
+              }}
+            {%- elsif b.fallback_image != blank -%}
+              <img
+                src="{{ b.fallback_image | asset_url }}"
+                alt="{{ b.label | escape }}"
+                width="768"
+                height="960"
+                loading="lazy"
+                class="featured-looks__img"
+              >
+            {%- else -%}
+              {{ 'collection-1' | placeholder_svg_tag: 'featured-looks__img' }}
+            {%- endif -%}
+            <div class="featured-looks__shade" aria-hidden="true"></div>
+          </div>
+
+          {%- if b.label != blank -%}
+            <span class="featured-looks__btn">{{ b.label }}</span>
+          {%- endif -%}
+        </a>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{% stylesheet %}
+  .featured-looks {
+    background: #ffffff;
+    color: #111111;
+  }
+
+  .featured-looks__container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding-inline: clamp(16px, 4vw, 48px);
+  }
+
+  .featured-looks__heading {
+    margin: 0 0 clamp(20px, 3vw, 32px);
+    text-align: center;
+    font-family: var(--font-heading--family);
+    font-size: clamp(0.875rem, 1.2vw, 1.0625rem);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #111111;
+  }
+
+  .featured-looks__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(10px, 1.4vw, 18px);
+  }
+
+  .featured-looks__card {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: #f5f5f5;
+    text-decoration: none;
+  }
+
+  .featured-looks__media {
+    position: absolute;
+    inset: 0;
+  }
+
+  .featured-looks__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .featured-looks__card:hover .featured-looks__img {
+    transform: scale(1.04);
+  }
+
+  .featured-looks__shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.38) 0%, transparent 40%);
+    pointer-events: none;
+  }
+
+  .featured-looks__btn {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(14px, 2vw, 22px);
+    transform: translateX(-50%);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    min-width: 148px;
+    padding: 0 20px;
+    background: #ffffff;
+    color: #111111;
+    font-family: var(--font-body--family);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .featured-looks__card:hover .featured-looks__btn {
+    background: #111111;
+    color: #ffffff;
+  }
+
+  @media screen and (max-width: 989px) {
+    .featured-looks__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .featured-looks__btn {
+      min-height: 36px;
+      min-width: 120px;
+      padding: 0 14px;
+      font-size: 0.625rem;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Featured looks",
+  "tag": "section",
+  "class": "featured-looks-section",
+  "max_blocks": 8,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Featured Looks"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top padding",
+      "min": 16,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom padding",
+      "min": 16,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 44
+    }
+  ],
+  "blocks": [
+    {
+      "type": "look",
+      "name": "Look card",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "fallback_image",
+          "label": "Theme asset fallback image"
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Button label",
+          "default": "Shop now"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Featured looks"
+    }
+  ]
+}
+{% endschema %}

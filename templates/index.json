@@ -15,11 +15,8 @@
           "type": "slide",
           "settings": {
             "fallback_image": "hero-royal-silk.jpg",
-            "eyebrow": "NAZAR • ROYAL HERITAGE",
-            "heading": "The Royal Silk Edit",
-            "subtitle": "Handwoven Banarasi Katan silks & antique zari weaves crafted for timeless grace.",
-            "button_label": "Explore Royal Silks",
-            "offer_tag": "Buy 2 Get 1 Free",
+            "heading": "The Silk Edit",
+            "button_label": "Shop now",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
             "content_position": "bottom-left",
@@ -31,11 +28,8 @@
           "type": "slide",
           "settings": {
             "fallback_image": "hero-bridal-saree.jpg",
-            "eyebrow": "NAZAR • BRIDAL ATELIER",
-            "heading": "Bridal Kanjeevaram",
-            "subtitle": "Heirloom temple borders and luminous mulberry silk woven for wedding celebrations.",
-            "button_label": "Shop Bridal Edit",
-            "offer_tag": "Buy 2 Get 1 Free",
+            "heading": "Bridal Collection",
+            "button_label": "Shop now",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
             "content_position": "bottom-left",
@@ -47,11 +41,8 @@
           "type": "slide",
           "settings": {
             "fallback_image": "hero-party-saree.jpg",
-            "eyebrow": "NAZAR • COCKTAIL & PARTY",
-            "heading": "Midnight Party Couture",
-            "subtitle": "Fluid shimmer georgettes and hand-embellished sequins designed for after-hours glamour.",
-            "button_label": "Shop Party Wear",
-            "offer_tag": "Buy 2 Get 1 Free",
+            "heading": "Party Couture",
+            "button_label": "Shop now",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
             "content_position": "bottom-left",
@@ -63,11 +54,8 @@
           "type": "slide",
           "settings": {
             "fallback_image": "hero-festive-organza.jpg",
-            "eyebrow": "NAZAR • FESTIVE DRAPES",
-            "heading": "Tissue & Organza",
-            "subtitle": "Luminous champagne-ivory and rose-gold drapes with delicate artisan embroidery.",
-            "button_label": "Shop Festive Wear",
-            "offer_tag": "Buy 2 Get 1 Free",
+            "heading": "Festive Organza",
+            "button_label": "Shop now",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
             "content_position": "bottom-left",
@@ -88,199 +76,129 @@
         "speed": 5,
         "show_arrows": true,
         "overlay": true,
-        "show_brand_strip": true,
-        "aria_label": "NAZAR Featured Saree Collections"
+        "aria_label": "Featured collections"
       }
     },
-    "product_list_fa6P9H": {
-      "type": "product-list",
+    "saree_categories": {
+      "type": "saree-categories-strip",
       "blocks": {
-        "static-header": {
-          "type": "_product-list-content",
-          "name": "t:names.header",
-          "static": true,
+        "cat_party": {
+          "type": "category",
           "settings": {
-            "content_direction": "row",
-            "vertical_on_mobile": false,
-            "horizontal_alignment": "space-between",
-            "vertical_alignment": "flex-end",
-            "align_baseline": true,
-            "horizontal_alignment_flex_direction_column": "flex-start",
-            "vertical_alignment_flex_direction_column": "center",
-            "gap": 12,
-            "width": "fill",
-            "custom_width": 100,
-            "width_mobile": "fill",
-            "custom_width_mobile": 100,
-            "height": "fit",
-            "custom_height": 100,
-            "background_media": "none",
-            "video_position": "cover",
-            "background_image_position": "cover",
-            "border": "none",
-            "border_width": 1,
-            "border_opacity": 100,
-            "border_radius": 0,
-            "padding-block-start": 0,
-            "padding-block-end": 0,
-            "padding-inline-start": 0,
-            "padding-inline-end": 0
-          },
-          "blocks": {
-            "product_list_text_YFtzcL": {
-              "type": "_product-list-text",
-              "name": "t:names.collection_title",
-              "settings": {
-                "text": "<h3>{{ closest.collection.title }}</h3>",
-                "width": "fit-content",
-                "max_width": "normal",
-                "alignment": "left",
-                "type_preset": "h4",
-                "font": "var(--font-body--family)",
-                "line_height": "normal",
-                "letter_spacing": "normal",
-                "case": "none",
-                "wrap": "pretty",
-                "background": false,
-                "background_color": "#00000026",
-                "corner_radius": 0,
-                "padding-block-start": 0,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            },
-            "product_list_button_MWeP9V": {
-              "type": "_product-list-button",
-              "name": "t:names.product_list_button",
-              "settings": {
-                "label": "View all",
-                "open_in_new_tab": false,
-                "style_class": "link",
-                "width": "fit-content",
-                "custom_width": 100,
-                "width_mobile": "fit-content",
-                "custom_width_mobile": 100
-              },
-              "blocks": {}
-            }
-          },
-          "block_order": [
-            "product_list_text_YFtzcL",
-            "product_list_button_MWeP9V"
-          ]
+            "title": "Party Wear",
+            "fallback_image": "cat-party-wear.jpg",
+            "link": "shopify://collections/all"
+          }
         },
-        "static-product-card": {
-          "type": "_product-card",
-          "name": "t:names.product_card",
-          "static": true,
+        "cat_silk": {
+          "type": "category",
           "settings": {
-            "product_card_gap": 4,
-            "border": "none",
-            "border_width": 1,
-            "border_opacity": 100,
-            "border_radius": 0,
-            "padding-block-start": 0,
-            "padding-block-end": 0,
-            "padding-inline-start": 0,
-            "padding-inline-end": 0
-          },
-          "blocks": {
-            "product_card_gallery_677WP3": {
-              "type": "_product-card-gallery",
-              "name": "t:names.product_card_media",
-              "settings": {
-                "image_ratio": "adapt",
-                "border": "none",
-                "border_width": 1,
-                "border_opacity": 100,
-                "border_radius": 0,
-                "padding-block-start": 0,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            },
-            "product_title_YXxMTj": {
-              "type": "product-title",
-              "name": "t:names.product_title",
-              "settings": {
-                "width": "100%",
-                "max_width": "normal",
-                "alignment": "left",
-                "type_preset": "rte",
-                "font": "var(--font-body--family)",
-                "font_size": "1rem",
-                "line_height": "normal",
-                "letter_spacing": "normal",
-                "case": "none",
-                "wrap": "pretty",
-                "background": false,
-                "background_color": "#00000026",
-                "corner_radius": 0,
-                "padding-block-start": 4,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            },
-            "price_JQzVV4": {
-              "type": "price",
-              "name": "t:names.product_price",
-              "settings": {
-                "show_sale_price_first": true,
-                "show_installments": false,
-                "show_tax_info": false,
-                "type_preset": "h6",
-                "width": "100%",
-                "alignment": "left",
-                "font": "var(--font-body--family)",
-                "font_size": "1rem",
-                "line_height": "normal",
-                "letter_spacing": "normal",
-                "case": "none",
-                "padding-block-start": 0,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            }
-          },
-          "block_order": [
-            "product_card_gallery_677WP3",
-            "product_title_YXxMTj",
-            "price_JQzVV4"
-          ]
+            "title": "Royal Silk",
+            "fallback_image": "cat-royal-silk.jpg",
+            "link": "shopify://collections/all"
+          }
+        },
+        "cat_bridal": {
+          "type": "category",
+          "settings": {
+            "title": "Bridal",
+            "fallback_image": "cat-bridal.jpg",
+            "link": "shopify://collections/all"
+          }
+        },
+        "cat_daily": {
+          "type": "category",
+          "settings": {
+            "title": "Daily Wear",
+            "fallback_image": "cat-daily-wear.jpg",
+            "link": "shopify://collections/all"
+          }
+        },
+        "cat_organza": {
+          "type": "category",
+          "settings": {
+            "title": "Organza",
+            "fallback_image": "cat-organza.jpg",
+            "link": "shopify://collections/all"
+          }
         }
       },
-      "name": "t:names.product_list",
+      "block_order": [
+        "cat_party",
+        "cat_silk",
+        "cat_bridal",
+        "cat_daily",
+        "cat_organza"
+      ],
       "settings": {
+        "heading": "Shop by categories",
+        "padding_top": 40,
+        "padding_bottom": 36
+      }
+    },
+    "featured_looks": {
+      "type": "saree-featured-looks",
+      "blocks": {
+        "look_party": {
+          "type": "look",
+          "settings": {
+            "fallback_image": "preview-saree-4.jpg",
+            "label": "Party Wear",
+            "link": "shopify://collections/all"
+          }
+        },
+        "look_silk": {
+          "type": "look",
+          "settings": {
+            "fallback_image": "preview-saree-1.jpg",
+            "label": "Royal Silk",
+            "link": "shopify://collections/all"
+          }
+        },
+        "look_bridal": {
+          "type": "look",
+          "settings": {
+            "fallback_image": "preview-saree-3.jpg",
+            "label": "Bridal Edit",
+            "link": "shopify://collections/all"
+          }
+        },
+        "look_daily": {
+          "type": "look",
+          "settings": {
+            "fallback_image": "preview-saree-6.jpg",
+            "label": "Daily Handloom",
+            "link": "shopify://collections/all"
+          }
+        }
+      },
+      "block_order": [
+        "look_party",
+        "look_silk",
+        "look_bridal",
+        "look_daily"
+      ],
+      "settings": {
+        "heading": "Featured Looks",
+        "padding_top": 28,
+        "padding_bottom": 44
+      }
+    },
+    "saree_products": {
+      "type": "saree-homepage-products",
+      "settings": {
+        "heading": "The Saree Edit",
         "collection": "all",
-        "layout_type": "grid",
-        "carousel_on_mobile": false,
         "max_products": 8,
-        "columns": 4,
-        "mobile_columns": "2",
-        "mobile_card_size": "60cqw",
-        "columns_gap": 8,
-        "rows_gap": 24,
-        "icons_style": "arrow",
-        "icons_shape": "none",
-        "section_width": "page-width",
-        "horizontal_alignment": "flex-start",
-        "gap": 28,
-        "background_color": "{{ settings.color_palette.background }}",
-        "padding-block-start": 48,
-        "padding-block-end": 48
+        "padding_top": 28,
+        "padding_bottom": 56
       }
     }
   },
   "order": [
     "royal_hero",
-    "product_list_fa6P9H"
+    "saree_categories",
+    "featured_looks",
+    "saree_products"
   ]
 }

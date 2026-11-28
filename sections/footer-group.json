@@ -103,6 +103,70 @@
             "text_f9CFLH"
           ]
         },
+        "group_shop_links": {
+          "type": "group",
+          "settings": {
+            "content_direction": "column",
+            "vertical_on_mobile": true,
+            "horizontal_alignment": "flex-start",
+            "vertical_alignment": "flex-start",
+            "gap": 8,
+            "width": "fill"
+          },
+          "blocks": {
+            "shop_heading": {
+              "type": "text",
+              "settings": {
+                "text": "<p><strong>CATEGORIES</strong></p>",
+                "type_preset": "paragraph",
+                "case": "uppercase"
+              }
+            },
+            "shop_links": {
+              "type": "text",
+              "settings": {
+                "text": "<p><a href=\"/collections/all\">All Sarees</a><br><a href=\"/collections/all\">Royal Banarasi Silk</a><br><a href=\"/collections/all\">Bridal Kanjeevaram</a><br><a href=\"/collections/all\">Party Wear</a><br><a href=\"/collections/all\">Daily Handloom</a><br><a href=\"/collections/all\">Tissue &amp; Organza</a></p>",
+                "type_preset": "paragraph"
+              }
+            }
+          },
+          "block_order": [
+            "shop_heading",
+            "shop_links"
+          ]
+        },
+        "group_care_links": {
+          "type": "group",
+          "settings": {
+            "content_direction": "column",
+            "vertical_on_mobile": true,
+            "horizontal_alignment": "flex-start",
+            "vertical_alignment": "flex-start",
+            "gap": 8,
+            "width": "fill"
+          },
+          "blocks": {
+            "care_heading": {
+              "type": "text",
+              "settings": {
+                "text": "<p><strong>CUSTOMER CARE</strong></p>",
+                "type_preset": "paragraph",
+                "case": "uppercase"
+              }
+            },
+            "care_links": {
+              "type": "text",
+              "settings": {
+                "text": "<p><a href=\"/collections/all?view=wishlist\">Saved Wishlist</a><br><a href=\"/cart\">Shopping Bag</a><br><a href=\"/cart?view=checkout\">Express COD Checkout</a><br><a href=\"/policies/shipping-policy\">Shipping &amp; Delivery</a><br><a href=\"/policies/refund-policy\">Returns &amp; Exchange</a></p>",
+                "type_preset": "paragraph"
+              }
+            }
+          },
+          "block_order": [
+            "care_heading",
+            "care_links"
+          ]
+        },
         "email_signup_crihX7": {
           "type": "email-signup",
           "settings": {
@@ -132,6 +196,8 @@
       },
       "block_order": [
         "group_H6VpwJ",
+        "group_shop_links",
+        "group_care_links",
         "email_signup_crihX7"
       ],
       "name": "t:names.footer",
