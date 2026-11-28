@@ -8,87 +8,90 @@
  * ------------------------------------------------------------
  */{
   "sections": {
-    "hero_jVaWmY": {
-      "type": "hero",
+    "royal_hero": {
+      "type": "royal-hero-slideshow",
       "blocks": {
-        "text_YLPk4p": {
-          "type": "text",
-          "name": "t:names.heading",
+        "slide_banarasi": {
+          "type": "slide",
           "settings": {
-            "text": "<p>Browse our latest products</p>",
-            "text_color": "{{ settings.color_palette.background }}",
-            "width": "fit-content",
-            "max_width": "normal",
-            "alignment": "left",
-            "type_preset": "h2",
-            "font": "var(--font-body--family)",
-            "font_size": "1rem",
-            "line_height": "normal",
-            "letter_spacing": "normal",
-            "case": "none",
-            "wrap": "pretty",
-            "background": false,
-            "background_color": "#00000026",
-            "corner_radius": 0,
-            "padding-block-start": 0,
-            "padding-block-end": 0,
-            "padding-inline-start": 0,
-            "padding-inline-end": 0
-          },
-          "blocks": {}
+            "placeholder_tone": "maroon",
+            "eyebrow": "The Banarasi Edit",
+            "heading": "Woven in <em>Gold</em>, Worn with Grace",
+            "text": "<p>Handwoven silk sarees with real zari, made by master weavers of Varanasi.</p>",
+            "nav_label": "Banarasi Silk",
+            "button_label": "Shop the collection",
+            "button_link": "shopify://collections/all",
+            "button_2_label": "Explore lookbook",
+            "content_horizontal": "left",
+            "content_vertical": "middle",
+            "text_tone": "light"
+          }
         },
-        "button_H9gpTf": {
-          "type": "button",
-          "name": "t:names.button",
+        "slide_kanjeevaram": {
+          "type": "slide",
           "settings": {
-            "label": "Shop all",
-            "link": "shopify://collections/all",
-            "open_in_new_tab": false,
-            "style_class": "button-custom",
-            "custom_button_background": "rgba(0,0,0,0)",
-            "custom_button_text": "{{ settings.color_palette.background }}",
-            "custom_button_border": "{{ settings.color_palette.background }}",
-            "width": "fit-content",
-            "custom_width": 100,
-            "width_mobile": "fit-content",
-            "custom_width_mobile": 100
-          },
-          "blocks": {}
+            "placeholder_tone": "emerald",
+            "eyebrow": "Kanjeevaram Heritage",
+            "heading": "Temple Borders, <em>Timeless</em> Silk",
+            "text": "<p>Pure mulberry silk from Kanchipuram, made for wedding days and celebrations.</p>",
+            "nav_label": "Kanjeevaram",
+            "button_label": "Discover Kanjeevaram",
+            "button_link": "shopify://collections/all",
+            "button_2_label": "",
+            "content_horizontal": "center",
+            "content_vertical": "middle",
+            "text_tone": "light"
+          }
+        },
+        "slide_bridal": {
+          "type": "slide",
+          "settings": {
+            "placeholder_tone": "rani",
+            "eyebrow": "The Bridal Trousseau",
+            "heading": "For the Bride Who <em>Shines</em>",
+            "text": "<p>Heirloom sarees picked for your most special day. Buy 2, get 1 free this season.</p>",
+            "nav_label": "Bridal",
+            "button_label": "Shop bridal",
+            "button_link": "shopify://collections/all",
+            "button_2_label": "Book a video call",
+            "content_horizontal": "right",
+            "content_vertical": "middle",
+            "text_tone": "light"
+          }
+        },
+        "slide_festive": {
+          "type": "slide",
+          "settings": {
+            "placeholder_tone": "peacock",
+            "eyebrow": "Festive Season",
+            "heading": "Celebrate in <em>Colour</em>",
+            "text": "<p>Light organza, soft georgette and Chanderi for every festive gathering.</p>",
+            "nav_label": "Festive Wear",
+            "button_label": "Shop festive",
+            "button_link": "shopify://collections/all",
+            "button_2_label": "",
+            "content_horizontal": "left",
+            "content_vertical": "bottom",
+            "text_tone": "light"
+          }
         }
       },
       "block_order": [
-        "text_YLPk4p",
-        "button_H9gpTf"
+        "slide_banarasi",
+        "slide_kanjeevaram",
+        "slide_bridal",
+        "slide_festive"
       ],
-      "name": "t:names.hero",
       "settings": {
-        "media_type_1": "image",
-        "media_type_2": "image",
-        "stack_media_on_mobile": false,
-        "custom_mobile_media": false,
-        "media_type_1_mobile": "image",
-        "media_type_2_mobile": "image",
-        "open_in_new_tab": false,
-        "content_direction": "column",
-        "vertical_on_mobile": true,
-        "horizontal_alignment": "space-between",
-        "vertical_alignment": "flex-end",
-        "align_baseline": true,
-        "horizontal_alignment_flex_direction_column": "center",
-        "vertical_alignment_flex_direction_column": "flex-end",
-        "gap": 24,
-        "section_width": "page-width",
-        "section_height": "medium",
-        "section_height_custom": 50,
-        "background_color": "rgba(0,0,0,0)",
-        "toggle_overlay": true,
-        "overlay_color": "#12121266",
-        "overlay_style": "solid",
-        "gradient_direction": "to bottom",
-        "blurred_reflection": false,
-        "reflection_opacity": 75,
-        "padding-block-start": 100,
-        "padding-block-end": 72
+        "height": "full",
+        "autoplay": true,
+        "speed": 6,
+        "show_arrows": true,
+        "show_tab_labels": true,
+        "show_frame": true,
+        "overlay_opacity": 70,
+        "accent_color": "#d4af61",
+        "aria_label": "Featured collections"
       }
     },
     "product_list_fa6P9H": {
@@ -279,7 +282,7 @@
     }
   },
   "order": [
-    "hero_jVaWmY",
+    "royal_hero",
     "product_list_fa6P9H"
   ]
 }

@@ -11,33 +11,47 @@
   "type": "header",
   "name": "t:names.header",
   "sections": {
-    "header_announcements_9jGBFp": {
-      "type": "header-announcements",
+    "offer_countdown_bar": {
+      "type": "offer-countdown-bar",
       "blocks": {
-        "announcement_BxgCk9": {
-          "type": "_announcement",
+        "offer_b2g1": {
+          "type": "offer",
           "settings": {
-            "text": "Welcome to our store",
-            "font": "var(--font-subheading--family)",
-            "font_size": "0.75rem",
-            "letter_spacing": "normal",
-            "case": "none"
-          },
-          "blocks": {}
+            "badge": "Festive Offer",
+            "text": "<b>Buy 2, Get 1 Free</b> on all silk sarees",
+            "code": "",
+            "link_label": "Shop now",
+            "link": "shopify://collections/all"
+          }
+        },
+        "offer_shipping": {
+          "type": "offer",
+          "settings": {
+            "badge": "Royal Welcome",
+            "text": "Extra <b>10% off</b> your first order",
+            "code": "NAZAR10",
+            "link_label": "",
+            "link": ""
+          }
         }
       },
       "block_order": [
-        "announcement_BxgCk9"
+        "offer_b2g1",
+        "offer_shipping"
       ],
-      "name": "t:names.announcement_bar",
       "settings": {
-        "speed": 5,
-        "section_width": "page-width",
-        "background_color": "{{ settings.color_palette.background }}",
-        "divider_width": 1,
-        "divider_color": "{{ settings.color_palette.color2 }}",
-        "padding-block-start": 15,
-        "padding-block-end": 15
+        "timer_mode": "first_visit",
+        "duration_minutes": 30,
+        "after_expiry": "midnight",
+        "timer_label": "Offer ends in",
+        "midnight_label": "Today only · ends in",
+        "campaign_id": "festive-1",
+        "rotate_speed": 5,
+        "dismissible": true,
+        "background_color": "#4a0a14",
+        "background_color_2": "#7a1424",
+        "text_color": "#fbf3e2",
+        "accent_color": "#d4af61"
       }
     },
     "header_section": {
@@ -91,7 +105,7 @@
         "section_width": "page-width",
         "section_height": "standard",
         "enable_sticky_header": "always",
-        "divider_width": 0,
+        "divider_width": 1,
         "divider_size": "page-width",
         "border_width": 0,
         "background_color_top": "{{ settings.color_palette.background }}",
@@ -102,7 +116,7 @@
     }
   },
   "order": [
-    "header_announcements_9jGBFp",
+    "offer_countdown_bar",
     "header_section"
   ]
 }
