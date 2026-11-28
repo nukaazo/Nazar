@@ -1,0 +1,25 @@
+<div class="section-background" style="background-color: var(--color-background);"></div>
+
+<div class="section section--page-width">
+  <div style="grid-column: 2; padding-block-end: 24px;">
+    {% render 'pdp-customer-reviews',
+      product_handle: product.handle,
+      product_title: product.title
+    %}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Customer reviews",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "settings": [],
+  "presets": [
+    {
+      "name": "Customer reviews"
+    }
+  ]
+}
+{% endschema %}

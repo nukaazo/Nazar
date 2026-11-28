@@ -60,7 +60,7 @@
 
           {% if shop.customer_accounts_enabled %}
             <div class="nazar-acc__divider"><span>or</span></div>
-            <a href="{{ routes.account_login_url }}" class="nazar-acc__alt-btn">
+            <a href="{{ routes.account_login_url }}" id="AccShopifyLoginLink" class="nazar-acc__alt-btn">
               Continue with Shopify Email Account
             </a>
           {% endif %}
@@ -94,6 +94,10 @@
 
     <!-- Signed In: Snitch-Style Dashboard Hub -->
     <div id="AccSignedInView" class="nazar-acc__hub" hidden>
+      <div id="AccReturnBanner" class="nazar-acc__return-banner" hidden>
+        <span>Signed in for your order delivery details.</span>
+        <a href="{{ routes.cart_url }}?view=checkout" id="AccReturnCheckoutLink" class="nazar-acc__return-btn">← Return to Order Checkout</a>
+      </div>
       <header class="nazar-acc__banner">
         <div class="nazar-acc__banner-left">
           <div class="nazar-acc__avatar" id="AccAvatarInitials" aria-hidden="true">NZ</div>
@@ -255,6 +259,57 @@
     const stepOtp = document.getElementById('AccLoginStepOtp');
     let pendingPhone = '';
     let activeTab = 'orders';
+
+    const sanitizeReturnPath = (raw) => {
+      if (!raw || typeof raw !== 'string') return '';
+      const trimmed = raw.trim();
+      if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return '';
+      return trimmed;
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const explicitReturnTo = sanitizeReturnPath(urlParams.get('return_to'));
+
+    let referrerCartPath = '';
+    if (!explicitReturnTo && document.referrer) {
+      try {
+        const ref = new URL(document.referrer);
+        if (ref.origin === window.location.origin && ref.pathname.startsWith('/cart')) {
+          referrerCartPath = sanitizeReturnPath(ref.pathname + ref.search + ref.hash);
+        }
+      } catch (e) {}
+    }
+
+    const RETURN_STORAGE_KEY = 'nazar-login-return-to';
+    const detectedReturnTo = explicitReturnTo || referrerCartPath;
+    if (detectedReturnTo) {
+      try { sessionStorage.setItem(RETURN_STORAGE_KEY, detectedReturnTo); } catch (e) {}
+    }
+
+    const getPostLoginReturnTo = () => {
+      if (detectedReturnTo) return detectedReturnTo;
+      try {
+        return sanitizeReturnPath(sessionStorage.getItem(RETURN_STORAGE_KEY) || '');
+      } catch (e) {
+        return '';
+      }
+    };
+
+    const clearPostLoginReturn = () => {
+      try { sessionStorage.removeItem(RETURN_STORAGE_KEY); } catch (e) {}
+    };
+
+    const shopifyLoginLink = document.getElementById('AccShopifyLoginLink');
+    if (shopifyLoginLink && getPostLoginReturnTo()) {
+      shopifyLoginLink.href = `{{ routes.account_login_url }}?return_to=${encodeURIComponent(getPostLoginReturnTo())}`;
+    }
+
+    const returnBanner = document.getElementById('AccReturnBanner');
+    const returnCheckoutLink = document.getElementById('AccReturnCheckoutLink');
+    if (returnBanner && returnCheckoutLink && explicitReturnTo) {
+      returnBanner.hidden = false;
+      returnCheckoutLink.href = explicitReturnTo;
+    }
 
     const hashTab = window.location.hash.replace('#', '');
     if (['orders', 'addresses', 'profile', 'wishlist'].includes(hashTab)) {
@@ -463,6 +518,12 @@
         email: '',
         loggedInAt: new Date().toISOString(),
       });
+      const redirectTarget = getPostLoginReturnTo();
+      clearPostLoginReturn();
+      if (redirectTarget) {
+        window.location.replace(redirectTarget);
+        return;
+      }
       renderAccount();
     });
 
@@ -519,6 +580,11 @@
       }
       err.hidden = true;
       window.NazarStore?.saveAddress({ label, name, phone, pincode, city, address, isDefault: true });
+      if (explicitReturnTo) {
+        clearPostLoginReturn();
+        window.location.href = explicitReturnTo;
+        return;
+      }
       e.currentTarget.reset();
       e.currentTarget.hidden = true;
       renderAddresses(window.NazarStore);
@@ -537,6 +603,11 @@
       const defBtn = event.target.closest('[data-addr-default]');
       if (defBtn) {
         store.setDefaultAddress(defBtn.dataset.addrDefault);
+        if (explicitReturnTo) {
+          clearPostLoginReturn();
+          window.location.href = explicitReturnTo;
+          return;
+        }
         renderAddresses(store);
         return;
       }
@@ -613,6 +684,31 @@
 
   .nazar-acc [hidden] {
     display: none;
+  }
+
+  .nazar-acc__return-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    background: #fafafa;
+    border: 1px solid #e2e2e2;
+    font-size: 0.85rem;
+    color: #111111;
+  }
+
+  .nazar-acc__return-btn {
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #ffffff;
+    background: #111111;
+    padding: 8px 14px;
+    white-space: nowrap;
   }
 
   .nazar-acc__breadcrumbs {

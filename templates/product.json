@@ -691,10 +691,15 @@
         "padding-block-start": 56,
         "padding-block-end": 64
       }
+    },
+    "product_reviews_nazar": {
+      "type": "product-reviews",
+      "settings": {}
     }
   },
   "order": [
     "main",
+    "product_reviews_nazar",
     "product_recommendations_qggXJq"
   ]
 }

@@ -59,8 +59,9 @@
 >
   {% if cart.empty? or force_empty %}
     {%- if shop.customer_accounts_enabled and customer == null -%}
+      {%- assign cart_login_url = routes.account_login_url | append: '?return_to=' | append: routes.cart_url -%}
       <p>
-        {{ 'actions.log_in_html' | t: link: routes.account_login_url }}
+        {{ 'actions.log_in_html' | t: link: cart_login_url }}
       </p>
     {%- endif -%}
 

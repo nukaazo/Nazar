@@ -20,8 +20,8 @@
         <div class="express-checkout__card">
           <div class="express-checkout__card-head">
             <h2>1. Contact &amp; Delivery Address</h2>
-            <a href="{{ routes.all_products_collection_url }}?view=account" id="CheckoutAuthHintLink" class="express-checkout__account-link">
-              Sign in / Saved Addresses →
+            <a href="{{ routes.all_products_collection_url }}?view=account&amp;return_to={{ routes.cart_url | append: '?view=checkout' | url_encode }}" id="CheckoutAuthHintLink" class="express-checkout__account-link">
+              Sign in for Saved Addresses →
             </a>
           </div>
 
@@ -77,9 +77,18 @@
         <div id="CheckoutSummaryItems" class="express-checkout__items"></div>
 
         <div class="express-checkout__coupon">
-          <button type="button" class="express-checkout__coupon-chip" id="CheckoutQuickCoupon">
-            Apply NAZAR10 (Extra 10% OFF)
-          </button>
+          <div id="CheckoutCouponApplied" class="express-checkout__applied" hidden>
+            <div>
+              <strong id="CheckoutCouponCodeText">NAZAR10 applied</strong>
+              <span id="CheckoutCouponSavingsText">You save ₹0</span>
+            </div>
+            <button type="button" id="CheckoutRemoveCouponBtn" class="express-checkout__remove-coupon">Remove</button>
+          </div>
+          <div id="CheckoutCouponPrompt">
+            <button type="button" class="express-checkout__coupon-chip" id="CheckoutQuickCoupon">
+              Apply NAZAR10 (Extra 10% OFF)
+            </button>
+          </div>
         </div>
 
         <div class="express-checkout__totals">
@@ -191,12 +200,32 @@
       }
       document.getElementById('ChkGrandTotal').textContent = store.formatINR(total);
       placeBtn.textContent = total > 0 ? `Place COD Order · ${store.formatINR(total)}` : 'Place COD Order';
-      document.getElementById('CheckoutQuickCoupon').classList.toggle('is-active', coupon === 'NAZAR10');
+
+      const chkApplied = document.getElementById('CheckoutCouponApplied');
+      const chkPrompt = document.getElementById('CheckoutCouponPrompt');
+      if (chkApplied && chkPrompt) {
+        if (disc > 0) {
+          chkApplied.hidden = false;
+          chkPrompt.hidden = true;
+          document.getElementById('CheckoutCouponCodeText').textContent = `${coupon} applied`;
+          document.getElementById('CheckoutCouponSavingsText').textContent = `You save ${store.formatINR(disc)}`;
+        } else {
+          chkApplied.hidden = true;
+          chkPrompt.hidden = false;
+        }
+      }
 
       const user = store.getUser();
       const authLink = document.getElementById('CheckoutAuthHintLink');
       if (authLink) {
-        authLink.textContent = user?.phone ? `Account: +91 ${user.phone}` : 'Sign in / Saved Addresses →';
+        const returnParam = encodeURIComponent('{{ routes.cart_url }}?view=checkout');
+        if (user?.phone) {
+          authLink.textContent = `Manage Addresses (+91 ${user.phone}) →`;
+          authLink.href = `{{ routes.all_products_collection_url }}?view=account&return_to=${returnParam}#addresses`;
+        } else {
+          authLink.textContent = 'Sign in for Saved Addresses →';
+          authLink.href = `{{ routes.all_products_collection_url }}?view=account&return_to=${returnParam}`;
+        }
       }
 
       const savedAddrs = store.getAddresses();
@@ -246,7 +275,14 @@
     document.getElementById('CheckoutQuickCoupon')?.addEventListener('click', () => {
       const store = window.NazarStore;
       if (!store) return;
-      store.setCoupon(store.getCoupon() === 'NAZAR10' ? '' : 'NAZAR10');
+      store.setCoupon('NAZAR10');
+      renderCheckout();
+    });
+
+    document.getElementById('CheckoutRemoveCouponBtn')?.addEventListener('click', () => {
+      const store = window.NazarStore;
+      if (!store) return;
+      store.setCoupon('');
       renderCheckout();
     });
 
@@ -622,6 +658,44 @@
   .express-checkout__item-price {
     font-size: 0.875rem;
     font-weight: 500;
+  }
+
+  .express-checkout__coupon [hidden] {
+    display: none;
+  }
+
+  .express-checkout__applied {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    background: #f3f7f4;
+    border: 1px solid #d4e3d7;
+  }
+
+  .express-checkout__applied strong {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #1c4e2a;
+  }
+
+  .express-checkout__applied span {
+    display: block;
+    font-size: 0.72rem;
+    color: #2f5e3e;
+  }
+
+  .express-checkout__remove-coupon {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-size: 0.72rem;
+    color: #111111;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
   }
 
   .express-checkout__coupon-chip {
