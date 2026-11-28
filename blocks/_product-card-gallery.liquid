@@ -4,7 +4,22 @@
 
 {% capture children %}
   {% unless product == blank %}
-    {%- if product.available == false or product.compare_at_price > product.price -%}
+    {%- liquid
+      assign badge_discount = 0
+      if product.compare_at_price > product.price and product.compare_at_price > 0
+        assign badge_discount = product.compare_at_price | minus: product.price | times: 100.0 | divided_by: product.compare_at_price | round
+      endif
+
+      assign is_new_product = false
+      for tag in product.tags
+        assign tag_lower = tag | downcase
+        if tag_lower == 'new' or tag_lower == 'new arrival' or tag_lower == 'new-in'
+          assign is_new_product = true
+          break
+        endif
+      endfor
+    -%}
+    {%- if product.available == false or product.compare_at_price > product.price or is_new_product -%}
       <div
         class="product-badges product-badges--{{ settings.badge_position }}"
         style="
@@ -15,13 +30,19 @@
         <div
           class="
             product-badges__badge product-badges__badge--rectangle
-            {% if product.available == false %} color-custom-badge-sold-out{% elsif product.compare_at_price > product.price %} color-custom-badge-sale{% endif %}
+            {% if product.available == false %} color-custom-badge-sold-out{% elsif product.compare_at_price > product.price %} color-custom-badge-sale{% else %} product-badges__badge--new{% endif %}
           "
         >
           {%- if product.available == false -%}
             {{ 'content.product_badge_sold_out' | t }}
           {%- elsif product.compare_at_price > product.price -%}
-            {{ 'content.product_badge_sale' | t }}
+            {%- if badge_discount > 0 -%}
+              -{{ badge_discount }}%
+            {%- else -%}
+              {{ 'content.product_badge_sale' | t }}
+            {%- endif -%}
+          {%- elsif is_new_product -%}
+            New
           {%- endif -%}
         </div>
       </div>
@@ -29,6 +50,28 @@
     {% if product.available and settings.quick_add or settings.mobile_quick_add %}
       {% render 'quick-add', product: product, section_id: section.id %}
     {% endif %}
+    {%- liquid
+      assign card_price_num = product.price | divided_by: 100
+      assign card_compare_num = product.compare_at_price | divided_by: 100
+      assign card_img_url = product.featured_media.preview_image | image_url: width: 720
+    -%}
+    <button
+      type="button"
+      class="product-card__wishlist-btn"
+      data-wishlist-toggle="{{ product.handle | escape }}"
+      data-slug="{{ product.handle | escape }}"
+      data-title="{{ product.title | escape }}"
+      data-price-num="{{ card_price_num }}"
+      data-compare-num="{{ card_compare_num }}"
+      data-image="{{ card_img_url }}"
+      data-url="{{ product.url | escape }}"
+      aria-label="Save {{ product.title | escape }} to wishlist"
+      aria-pressed="false"
+    >
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+      </svg>
+    </button>
   {% endunless %}
 {% endcapture %}
 

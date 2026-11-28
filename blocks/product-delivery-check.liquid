@@ -1,0 +1,224 @@
+{%- liquid
+  assign block_settings = block.settings
+-%}
+
+<div
+  class="pdp-delivery-check spacing-style"
+  style="{% render 'spacing-style', settings: block_settings %}"
+  data-delivery-checker
+  {{ block.shopify_attributes }}
+>
+  <label class="pdp-delivery-check__label" for="PincodeInput-{{ block.id }}">
+    {{ block_settings.heading | default: 'Check Delivery & COD Availability' }}
+  </label>
+
+  <div class="pdp-delivery-check__form">
+    <input
+      id="PincodeInput-{{ block.id }}"
+      type="text"
+      inputmode="numeric"
+      maxlength="6"
+      placeholder="Enter 6-digit pincode (e.g. 110001)"
+      class="pdp-delivery-check__input"
+      data-pincode-input
+    >
+    <button
+      type="button"
+      class="pdp-delivery-check__btn"
+      data-pincode-submit
+    >
+      Check
+    </button>
+  </div>
+
+  <div class="pdp-delivery-check__result" data-pincode-result aria-live="polite" hidden></div>
+</div>
+
+<script>
+  if (!window.__nazarDeliveryCheckBound) {
+    window.__nazarDeliveryCheckBound = true;
+
+    const runCheck = (container) => {
+      const input = container.querySelector('[data-pincode-input]');
+      const result = container.querySelector('[data-pincode-result]');
+      if (!input || !result) return;
+
+      const pin = input.value.replace(/\D/g, '').trim();
+      input.value = pin;
+      result.hidden = false;
+
+      if (!/^[1-9][0-9]{5}$/.test(pin)) {
+        result.className = 'pdp-delivery-check__result is-error';
+        result.textContent = 'Please enter a valid 6-digit Indian pincode.';
+        return;
+      }
+
+      const start = new Date();
+      start.setDate(start.getDate() + 3);
+      const end = new Date();
+      end.setDate(end.getDate() + 5);
+      const fmt = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+
+      result.className = 'pdp-delivery-check__result is-success';
+      result.innerHTML = `<span><strong>Express Delivery by ${fmt(start)} – ${fmt(end)}</strong> to ${pin} · Free Shipping &amp; COD available</span>`;
+    };
+
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-pincode-submit]');
+      if (!btn) return;
+      const container = btn.closest('[data-delivery-checker]');
+      if (container) runCheck(container);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      const input = event.target.closest('[data-pincode-input]');
+      if (!input) return;
+      event.preventDefault();
+      const container = input.closest('[data-delivery-checker]');
+      if (container) runCheck(container);
+    });
+  }
+</script>
+
+{% stylesheet %}
+  .pdp-delivery-check {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pdp-delivery-check__label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.72);
+  }
+
+  .pdp-delivery-check__form {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .pdp-delivery-check__input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.2);
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-size: 0.8125rem;
+  }
+
+  .pdp-delivery-check__input:focus {
+    outline: none;
+    border-color: var(--color-foreground);
+  }
+
+  .pdp-delivery-check__btn {
+    height: 42px;
+    padding: 0 18px;
+    border: 1px solid var(--color-foreground);
+    background: transparent;
+    color: var(--color-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .pdp-delivery-check__btn:hover {
+    background: var(--color-foreground);
+    color: var(--color-background);
+  }
+
+  .pdp-delivery-check__result {
+    font-size: 0.78rem;
+    line-height: 1.45;
+    padding: 8px 10px;
+    border-radius: 2px;
+  }
+
+  .pdp-delivery-check__result.is-success {
+    background: #f4f8f5;
+    border: 1px solid #cce3d2;
+    color: #1c4e2a;
+  }
+
+  .pdp-delivery-check__result.is-error {
+    background: #fdf2f2;
+    border: 1px solid rgba(140, 45, 45, 0.25);
+    color: #8c2d2d;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Delivery & pincode",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Check Delivery & COD Availability"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-start",
+      "label": "t:settings.left",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-end",
+      "label": "t:settings.right",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Delivery & pincode",
+      "category": "t:categories.product"
+    }
+  ]
+}
+{% endschema %}

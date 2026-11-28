@@ -47,11 +47,19 @@
   .accordion .details__header {
     font-family: var(--summary-font-family);
     font-style: var(--summary-font-style);
-    font-weight: var(--summary-font-weight);
+    font-weight: 500;
     font-size: var(--summary-font-size);
     line-height: var(--summary-font-line-height);
     text-transform: var(--summary-font-case);
+    letter-spacing: 0.04em;
     min-height: var(--minimum-touch-target);
+    padding-block: 14px;
+  }
+
+  .accordion .details-content {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: rgb(var(--color-foreground-rgb) / 0.78);
   }
 
   .details__icon {

@@ -298,10 +298,12 @@
       width: 100%;
       max-width: none;
       border-radius: 0;
+      padding: 10px 14px;
+      gap: 10px;
 
       /* Full-bleed bar touches the physical bottom edge (viewport-fit=cover); keep the
          controls above the home indicator while the background fills the safe area */
-      padding-block-end: calc(var(--padding-sm) + var(--safe-area-inset-bottom));
+      padding-block-end: calc(10px + var(--safe-area-inset-bottom));
 
       &::before {
         --border: 1px;
@@ -309,6 +311,14 @@
     }
 
     .sticky-add-to-cart__bar .add-to-cart-text__content {
+      display: inline;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .sticky-add-to-cart__bar .add-to-cart-text > .svg-wrapper {
       display: none;
     }
 
@@ -317,19 +327,17 @@
     }
 
     .sticky-add-to-cart__title {
-      font-size: var(--font-paragraph--size);
+      font-size: 0.8125rem;
     }
 
     .sticky-add-to-cart__button {
-      padding: var(--padding-lg);
+      padding: 0 18px;
+      width: auto;
+      flex-shrink: 0;
     }
 
     .sticky-add-to-cart__price {
-      font-size: var(--font-paragraph-small--size);
-    }
-
-    .sticky-add-to-cart__button {
-      width: var(--height-buy-buttons);
+      font-size: 0.8125rem;
     }
 
     sticky-add-to-cart:not([data-variant-available='true']) .add-to-cart-text__content {

@@ -49,6 +49,18 @@
   media-gallery.media-gallery--grid .media-gallery__grid .product-media-container {
     /* Needed for safari to stretch to full grid height */
     height: 100%;
+    background-color: #f7f6f4;
+    overflow: hidden;
+  }
+
+  media-gallery.media-gallery--grid .media-gallery__grid .product-media-container img {
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) {
+    media-gallery.media-gallery--grid .media-gallery__grid .product-media-container--zoomable:hover img {
+      transform: scale(1.025);
+    }
   }
 
   @media screen and (min-width: 750px) {

@@ -43,6 +43,26 @@
       "default": true
     },
     {
+      "type": "checkbox",
+      "id": "show_size_guide",
+      "label": "Show size guide on Size option",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "size_guide_label",
+      "label": "Size guide label",
+      "default": "Size Guide",
+      "visible_if": "{{ block.settings.show_size_guide }}"
+    },
+    {
+      "type": "page",
+      "id": "size_guide_page",
+      "label": "Custom size guide page",
+      "info": "Optional. Uses built-in measurement chart when left empty.",
+      "visible_if": "{{ block.settings.show_size_guide }}"
+    },
+    {
       "type": "header",
       "content": "t:content.appearance"
     },

@@ -1,0 +1,443 @@
+{%- liquid
+  assign saree_1_img = 'preview-saree-1.jpg' | asset_url
+  assign saree_2_img = 'preview-saree-2.jpg' | asset_url
+  assign saree_3_img = 'preview-saree-3.jpg' | asset_url
+  assign saree_4_img = 'preview-saree-4.jpg' | asset_url
+  assign detail_base_url = routes.all_products_collection_url | append: '?view=saree-detail&saree='
+-%}
+
+{% render 'price-styles' %}
+
+<div class="section-background" style="background-color: var(--color-background);"></div>
+
+<section class="wishlist-page section section--page-width" data-wishlist-page>
+  <div class="wishlist-page__inner">
+    <nav class="wishlist-page__breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ routes.root_url }}">Home</a>
+      <span>/</span>
+      <a href="{{ routes.all_products_collection_url }}">The Saree Edit</a>
+      <span>/</span>
+      <span aria-current="page">Wishlist</span>
+    </nav>
+
+    <div class="wishlist-page__header">
+      <div>
+        <h1 class="wishlist-page__title">Saved Wishlist</h1>
+        <p class="wishlist-page__subtitle" id="WishlistSubtitle">Your curated favourites, ready in one click.</p>
+      </div>
+
+      <div class="wishlist-page__header-actions" id="WishlistBulkActions" hidden>
+        <button type="button" class="button wishlist-page__move-all" id="WishlistMoveAllBtn">
+          Move All to Bag
+        </button>
+        <a href="{{ routes.cart_url }}?view=checkout" class="button-secondary wishlist-page__checkout-link">
+          Checkout →
+        </a>
+      </div>
+    </div>
+
+    <ul class="wishlist-page__grid" id="WishlistGrid" role="list"></ul>
+
+    <div class="wishlist-page__empty" id="WishlistEmpty" hidden>
+      <h2>Your wishlist is empty</h2>
+      <p>Tap the heart icon on any saree to save it here for quick 1-click checkout later.</p>
+      <a href="{{ routes.all_products_collection_url }}" class="button wishlist-page__explore-btn">
+        Explore The Saree Edit
+      </a>
+
+      <div class="wishlist-page__picks">
+        <h3>Popular Sarees to Save</h3>
+        <ul class="wishlist-page__grid" role="list">
+          <li class="wishlist-card" data-saree-item data-slug="crimson-banarasi-katan-silk-saree" data-title="Crimson Banarasi Katan Silk Saree" data-price-num="14999" data-compare-num="19999" data-off="25% OFF" data-image="{{ saree_1_img }}" data-url="{{ detail_base_url }}crimson-banarasi-katan-silk-saree" data-color="Crimson Red" data-fabric="100% Pure Katan Silk">
+            <a href="{{ detail_base_url }}crimson-banarasi-katan-silk-saree" class="wishlist-card__media">
+              <img src="{{ saree_1_img }}" alt="Crimson Banarasi Katan Silk Saree" loading="lazy" width="768" height="960">
+            </a>
+            <span class="wishlist-card__title">Crimson Banarasi Katan Silk Saree</span>
+            <div class="price-display"><span class="price">₹14,999</span><span class="compare-at-price">₹19,999</span><span class="price-discount-badge">25% OFF</span></div>
+            <div class="wishlist-card__btns">
+              <button type="button" class="button wishlist-card__btn" data-quick-bag-add="crimson-banarasi-katan-silk-saree">Add to Bag</button>
+              <button type="button" class="button-secondary wishlist-card__icon-btn" data-wishlist-toggle="crimson-banarasi-katan-silk-saree" aria-label="Save">♥</button>
+            </div>
+          </li>
+          <li class="wishlist-card" data-saree-item data-slug="ivory-champagne-tissue-organza-saree" data-title="Ivory Champagne Tissue Organza Saree" data-price-num="8999" data-compare-num="11999" data-off="25% OFF" data-image="{{ saree_2_img }}" data-url="{{ detail_base_url }}ivory-champagne-tissue-organza-saree" data-color="Champagne Ivory" data-fabric="Pure Silk Tissue Organza">
+            <a href="{{ detail_base_url }}ivory-champagne-tissue-organza-saree" class="wishlist-card__media">
+              <img src="{{ saree_2_img }}" alt="Ivory Champagne Tissue Organza Saree" loading="lazy" width="768" height="960">
+            </a>
+            <span class="wishlist-card__title">Ivory Champagne Tissue Organza Saree</span>
+            <div class="price-display"><span class="price">₹8,999</span><span class="compare-at-price">₹11,999</span><span class="price-discount-badge">25% OFF</span></div>
+            <div class="wishlist-card__btns">
+              <button type="button" class="button wishlist-card__btn" data-quick-bag-add="ivory-champagne-tissue-organza-saree">Add to Bag</button>
+              <button type="button" class="button-secondary wishlist-card__icon-btn" data-wishlist-toggle="ivory-champagne-tissue-organza-saree" aria-label="Save">♥</button>
+            </div>
+          </li>
+          <li class="wishlist-card" data-saree-item data-slug="emerald-kanjeevaram-temple-silk-saree" data-title="Emerald Kanjeevaram Temple Silk Saree" data-price-num="18999" data-compare-num="24999" data-off="24% OFF" data-image="{{ saree_3_img }}" data-url="{{ detail_base_url }}emerald-kanjeevaram-temple-silk-saree" data-color="Emerald Green" data-fabric="Pure Mulberry Kanjeevaram Silk">
+            <a href="{{ detail_base_url }}emerald-kanjeevaram-temple-silk-saree" class="wishlist-card__media">
+              <img src="{{ saree_3_img }}" alt="Emerald Kanjeevaram Temple Silk Saree" loading="lazy" width="768" height="960">
+            </a>
+            <span class="wishlist-card__title">Emerald Kanjeevaram Temple Silk Saree</span>
+            <div class="price-display"><span class="price">₹18,999</span><span class="compare-at-price">₹24,999</span><span class="price-discount-badge">24% OFF</span></div>
+            <div class="wishlist-card__btns">
+              <button type="button" class="button wishlist-card__btn" data-quick-bag-add="emerald-kanjeevaram-temple-silk-saree">Add to Bag</button>
+              <button type="button" class="button-secondary wishlist-card__icon-btn" data-wishlist-toggle="emerald-kanjeevaram-temple-silk-saree" aria-label="Save">♥</button>
+            </div>
+          </li>
+          <li class="wishlist-card" data-saree-item data-slug="midnight-noir-sequin-georgette-saree" data-title="Midnight Noir Sequin Georgette Saree" data-price-num="7499" data-compare-num="9999" data-off="25% OFF" data-image="{{ saree_4_img }}" data-url="{{ detail_base_url }}midnight-noir-sequin-georgette-saree" data-color="Midnight Black" data-fabric="Pure Viscose Georgette">
+            <a href="{{ detail_base_url }}midnight-noir-sequin-georgette-saree" class="wishlist-card__media">
+              <img src="{{ saree_4_img }}" alt="Midnight Noir Sequin Georgette Saree" loading="lazy" width="768" height="960">
+            </a>
+            <span class="wishlist-card__title">Midnight Noir Sequin Georgette Saree</span>
+            <div class="price-display"><span class="price">₹7,499</span><span class="compare-at-price">₹9,999</span><span class="price-discount-badge">25% OFF</span></div>
+            <div class="wishlist-card__btns">
+              <button type="button" class="button wishlist-card__btn" data-quick-bag-add="midnight-noir-sequin-georgette-saree">Add to Bag</button>
+              <button type="button" class="button-secondary wishlist-card__icon-btn" data-wishlist-toggle="midnight-noir-sequin-georgette-saree" aria-label="Save">♥</button>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const renderWishlist = () => {
+      const store = window.NazarStore;
+      if (!store) return;
+      const items = store.getWishlist();
+      const grid = document.getElementById('WishlistGrid');
+      const empty = document.getElementById('WishlistEmpty');
+      const bulk = document.getElementById('WishlistBulkActions');
+      const subtitle = document.getElementById('WishlistSubtitle');
+      if (!grid || !empty) return;
+
+      if (items.length === 0) {
+        grid.innerHTML = '';
+        grid.hidden = true;
+        empty.hidden = false;
+        if (bulk) bulk.hidden = true;
+        if (subtitle) subtitle.textContent = 'Save sarees you love for instant 1-click checkout.';
+        return;
+      }
+
+      grid.hidden = false;
+      empty.hidden = true;
+      if (bulk) bulk.hidden = false;
+      if (subtitle) subtitle.textContent = `${items.length} saved ${items.length === 1 ? 'drape' : 'drapes'} — move to bag or buy in 1 click.`;
+
+      grid.innerHTML = items
+        .map(
+          (item) => `
+          <li class="wishlist-card" data-wishlist-card="${item.slug}">
+            <div class="wishlist-card__media-wrap">
+              <a href="${item.url || '/collections/all'}" class="wishlist-card__media">
+                <img src="${item.image || ''}" alt="${item.title || ''}" loading="lazy" width="768" height="960">
+              </a>
+              <button type="button" class="wishlist-card__remove" data-wl-remove="${item.slug}" aria-label="Remove ${item.title}">×</button>
+            </div>
+            <a href="${item.url || '/collections/all'}" class="wishlist-card__title">${item.title || ''}</a>
+            ${item.color ? `<span class="wishlist-card__meta">${item.color}</span>` : ''}
+            <div class="price-display">
+              <span class="price">${store.formatINR(item.price)}</span>
+              ${item.compare > item.price ? `<span class="compare-at-price">${store.formatINR(item.compare)}</span>` : ''}
+              ${item.off ? `<span class="price-discount-badge">${item.off}</span>` : ''}
+            </div>
+            <div class="wishlist-card__btns">
+              <button type="button" class="button wishlist-card__btn" data-wl-move="${item.slug}">Move to Bag</button>
+              <button type="button" class="button-secondary wishlist-card__buy-btn" data-wl-buy="${item.slug}">Buy Now</button>
+            </div>
+          </li>`
+        )
+        .join('');
+    };
+
+    document.addEventListener('click', (event) => {
+      const store = window.NazarStore;
+      if (!store) return;
+
+      const removeBtn = event.target.closest('[data-wl-remove]');
+      if (removeBtn) {
+        store.removeFromWishlist(removeBtn.dataset.wlRemove);
+        renderWishlist();
+        return;
+      }
+
+      const moveBtn = event.target.closest('[data-wl-move]');
+      if (moveBtn) {
+        const slug = moveBtn.dataset.wlMove;
+        const item = store.getWishlist().find((x) => x.slug === slug);
+        if (item) {
+          store.addToBag(item, { openToast: true });
+          store.removeFromWishlist(slug);
+          renderWishlist();
+        }
+        return;
+      }
+
+      const buyBtn = event.target.closest('[data-wl-buy]');
+      if (buyBtn) {
+        const slug = buyBtn.dataset.wlBuy;
+        const item = store.getWishlist().find((x) => x.slug === slug);
+        if (item) {
+          store.addToBag(item, { openToast: false });
+          window.location.href = '/cart?view=checkout';
+        }
+        return;
+      }
+
+      if (event.target.closest('#WishlistMoveAllBtn')) {
+        const items = store.getWishlist();
+        items.forEach((item) => store.addToBag(item, { openToast: false }));
+        items.forEach((item) => store.removeFromWishlist(item.slug));
+        renderWishlist();
+        window.location.href = '/cart';
+      }
+    });
+
+    window.addEventListener('nazar:wishlist-updated', renderWishlist);
+    window.addEventListener('nazar:ready', renderWishlist);
+    window.addEventListener('pageshow', renderWishlist);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderWishlist);
+    }
+    renderWishlist();
+  })();
+</script>
+
+{% stylesheet %}
+  .wishlist-page {
+    padding-block: 28px 64px;
+  }
+
+  .wishlist-page__inner {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .wishlist-page__breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.52);
+  }
+
+  .wishlist-page__breadcrumbs a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .wishlist-page__breadcrumbs [aria-current='page'] {
+    color: var(--color-foreground);
+    font-weight: 500;
+  }
+
+  .wishlist-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+  }
+
+  .wishlist-page__title {
+    margin: 0;
+    font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .wishlist-page__subtitle {
+    margin: 6px 0 0;
+    font-size: 0.9rem;
+    color: rgb(var(--color-foreground-rgb) / 0.65);
+  }
+
+  .wishlist-page__header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .wishlist-page__header-actions[hidden],
+  .wishlist-page__grid[hidden],
+  .wishlist-page__empty[hidden] {
+    display: none;
+  }
+
+  .wishlist-page__move-all,
+  .wishlist-page__checkout-link {
+    height: 42px;
+    padding: 0 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .wishlist-page__checkout-link {
+    border: 1px solid var(--color-foreground);
+    color: var(--color-foreground);
+  }
+
+  .wishlist-page__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 16px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  @media screen and (min-width: 750px) {
+    .wishlist-page__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .wishlist-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .wishlist-card__media-wrap {
+    position: relative;
+  }
+
+  .wishlist-card__media {
+    display: block;
+    aspect-ratio: 4 / 5;
+    background: #f7f6f4;
+    overflow: hidden;
+  }
+
+  .wishlist-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .wishlist-card__remove {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(17, 17, 17, 0.14);
+    background: rgba(255, 255, 255, 0.94);
+    color: #111111;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .wishlist-card__title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--color-foreground);
+    text-decoration: none;
+  }
+
+  .wishlist-card__meta {
+    font-size: 0.75rem;
+    color: rgb(var(--color-foreground-rgb) / 0.6);
+  }
+
+  .wishlist-card__btns {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .wishlist-card__btn {
+    flex: 1;
+    height: 38px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .wishlist-card__buy-btn,
+  .wishlist-card__icon-btn {
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--color-foreground);
+    background: transparent;
+    color: var(--color-foreground);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .wishlist-page__empty {
+    text-align: center;
+    padding-block: 36px 12px;
+  }
+
+  .wishlist-page__empty h2 {
+    margin: 0 0 8px;
+    font-size: 1.375rem;
+    font-weight: 600;
+  }
+
+  .wishlist-page__empty p {
+    margin: 0 0 20px;
+    color: rgb(var(--color-foreground-rgb) / 0.65);
+  }
+
+  .wishlist-page__explore-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 24px;
+    text-decoration: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .wishlist-page__picks {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+    text-align: left;
+  }
+
+  .wishlist-page__picks h3 {
+    margin: 0 0 18px;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Wishlist page",
+  "enabled_on": {
+    "templates": ["collection"]
+  },
+  "settings": [],
+  "presets": [
+    {
+      "name": "Wishlist page"
+    }
+  ]
+}
+{% endschema %}

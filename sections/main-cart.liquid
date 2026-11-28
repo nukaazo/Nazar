@@ -62,8 +62,20 @@
   </div>
 {% endcapture %}
 {% render 'cart-items-component', children: cart_items_children, section_id: section.id %}
+{% render 'preview-cart-bag' %}
 
 {% stylesheet %}
+  #MainContent:has(#NazarPreviewCartMount:not([hidden])),
+  .shopify-section:has(#NazarPreviewCartMount:not([hidden])) {
+    flex: 1 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .shopify-section:has(#NazarPreviewCartMount:not([hidden])) .cart-items-component {
+    height: auto;
+  }
+
   .cart-page {
     display: grid;
     grid-template-columns: 1fr;
@@ -75,11 +87,13 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    padding-block: 48px 56px;
+    text-align: center;
   }
 
   .cart-page--empty .cart-page__title,
   .cart-page--empty .cart-page__more-blocks {
-    margin-top: var(--margin-6xl);
+    margin-top: 12px;
   }
 
   .cart-page__more-blocks {

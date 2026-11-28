@@ -1,0 +1,164 @@
+{%- liquid
+  assign block_settings = block.settings
+  assign current_product = closest.product
+  assign crumb_collection = collection
+  if crumb_collection == blank and current_product != blank
+    assign crumb_collection = current_product.collections.first
+  endif
+-%}
+
+<div
+  class="product-breadcrumbs-block spacing-style"
+  style="{% render 'spacing-style', settings: block_settings %}"
+  {{ block.shopify_attributes }}
+>
+  {%- if block_settings.show_breadcrumbs -%}
+    <nav class="product-breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ routes.root_url }}">Home</a>
+      <span class="product-breadcrumbs__sep" aria-hidden="true">/</span>
+      {%- if crumb_collection != blank -%}
+        <a href="{{ crumb_collection.url }}">{{ crumb_collection.title | escape }}</a>
+      {%- else -%}
+        <a href="{{ routes.all_products_collection_url }}">Shop</a>
+      {%- endif -%}
+      {%- if block_settings.show_product_title and current_product != blank -%}
+        <span class="product-breadcrumbs__sep" aria-hidden="true">/</span>
+        <span class="product-breadcrumbs__current" aria-current="page">{{ current_product.title | escape }}</span>
+      {%- endif -%}
+    </nav>
+  {%- endif -%}
+
+  {%- if block_settings.show_vendor and current_product.vendor != blank -%}
+    <div class="product-eyebrow">
+      {{ current_product.vendor | escape }}
+    </div>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .product-breadcrumbs-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .product-breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.52);
+  }
+
+  .product-breadcrumbs a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .product-breadcrumbs a:hover {
+    color: var(--color-foreground);
+  }
+
+  .product-breadcrumbs__sep {
+    opacity: 0.45;
+  }
+
+  .product-breadcrumbs__current {
+    color: rgb(var(--color-foreground-rgb) / 0.85);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 24ch;
+  }
+
+  .product-eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.6);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Product breadcrumbs",
+  "tag": null,
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_breadcrumbs",
+      "label": "Show breadcrumbs",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_product_title",
+      "label": "Show product title in breadcrumbs",
+      "default": true,
+      "visible_if": "{{ block.settings.show_breadcrumbs }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_vendor",
+      "label": "Show brand / vendor label",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-start",
+      "label": "t:settings.left",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-end",
+      "label": "t:settings.right",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product breadcrumbs",
+      "category": "t:categories.product"
+    }
+  ]
+}
+{% endschema %}

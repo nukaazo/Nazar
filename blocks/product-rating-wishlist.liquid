@@ -1,0 +1,319 @@
+{%- liquid
+  assign block_settings = block.settings
+  assign current_product = closest.product
+  assign product_key = current_product.id | default: 'preview-product'
+  assign product_url = current_product.url | default: request.path
+-%}
+
+<div
+  class="pdp-meta-bar spacing-style"
+  style="{% render 'spacing-style', settings: block_settings %}"
+  data-pdp-meta-bar
+  data-product-key="{{ product_key }}"
+  data-product-title="{{ current_product.title | escape }}"
+  data-product-url="{{ shop.url }}{{ product_url }}"
+  {{ block.shopify_attributes }}
+>
+  {%- if block_settings.show_rating -%}
+    <div class="pdp-rating-group" aria-label="Product rating {{ block_settings.rating_value }} out of 5">
+      <span class="pdp-rating-badge">
+        <span class="pdp-rating-star" aria-hidden="true">★</span>
+        <span>{{ block_settings.rating_value | escape }}</span>
+      </span>
+      <span class="pdp-rating-count">{{ block_settings.review_count | escape }}</span>
+      {%- if block_settings.fit_label != blank -%}
+        <span class="pdp-fit-pill">{{ block_settings.fit_label | escape }}</span>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  <div class="pdp-social-actions">
+    {%- if block_settings.show_wishlist -%}
+      <button
+        type="button"
+        class="pdp-icon-action"
+        data-wishlist-toggle="{{ product_key }}"
+        aria-pressed="false"
+        aria-label="Save to wishlist"
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+        </svg>
+        <span data-wishlist-label>Save</span>
+      </button>
+    {%- endif -%}
+
+    {%- if block_settings.show_share -%}
+      <button
+        type="button"
+        class="pdp-icon-action"
+        data-share-trigger
+        aria-label="Share product"
+      >
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"/>
+          <circle cx="6" cy="12" r="3"/>
+          <circle cx="18" cy="19" r="3"/>
+          <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/>
+        </svg>
+        <span data-share-label>Share</span>
+      </button>
+    {%- endif -%}
+  </div>
+</div>
+
+<script>
+  if (!window.__nazarPdpActionsBound) {
+    window.__nazarPdpActionsBound = true;
+
+    const getWishlist = () => {
+      try {
+        return JSON.parse(localStorage.getItem('nazar-wishlist') || '[]');
+      } catch {
+        return [];
+      }
+    };
+
+    const syncWishlistButtons = () => {
+      const saved = getWishlist();
+      document.querySelectorAll('[data-wishlist-toggle]').forEach((btn) => {
+        const key = btn.getAttribute('data-wishlist-toggle');
+        const active = saved.includes(key);
+        btn.classList.toggle('is-saved', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        const label = btn.querySelector('[data-wishlist-label]');
+        if (label) label.textContent = active ? 'Saved' : 'Save';
+      });
+    };
+
+    document.addEventListener('DOMContentLoaded', syncWishlistButtons);
+    if (document.readyState !== 'loading') syncWishlistButtons();
+
+    document.addEventListener('click', async (event) => {
+      const wishBtn = event.target.closest('[data-wishlist-toggle]');
+      if (wishBtn) {
+        const key = wishBtn.getAttribute('data-wishlist-toggle');
+        const list = getWishlist();
+        const idx = list.indexOf(key);
+        if (idx === -1) {
+          list.push(key);
+        } else {
+          list.splice(idx, 1);
+        }
+        try {
+          localStorage.setItem('nazar-wishlist', JSON.stringify(list));
+        } catch {}
+        syncWishlistButtons();
+        return;
+      }
+
+      const shareBtn = event.target.closest('[data-share-trigger]');
+      if (shareBtn) {
+        const bar = shareBtn.closest('[data-pdp-meta-bar]');
+        const title = bar?.dataset.productTitle || document.title;
+        const url = window.location.href;
+        const label = shareBtn.querySelector('[data-share-label]');
+
+        if (navigator.share) {
+          try {
+            await navigator.share({ title, url });
+            return;
+          } catch {}
+        }
+
+        try {
+          await navigator.clipboard.writeText(url);
+          if (label) {
+            label.textContent = 'Copied!';
+            setTimeout(() => {
+              label.textContent = 'Share';
+            }, 1800);
+          }
+        } catch {}
+      }
+    });
+  }
+</script>
+
+{% stylesheet %}
+  .pdp-meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .pdp-rating-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+  }
+
+  .pdp-rating-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    background-color: #111111;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.72rem;
+    border-radius: 2px;
+  }
+
+  .pdp-rating-star {
+    font-size: 0.7rem;
+  }
+
+  .pdp-rating-count {
+    color: rgb(var(--color-foreground-rgb) / 0.68);
+  }
+
+  .pdp-fit-pill {
+    padding: 2px 8px;
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.14);
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: rgb(var(--color-foreground-rgb) / 0.78);
+  }
+
+  .pdp-social-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pdp-icon-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.14);
+    border-radius: 999px;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .pdp-icon-action:hover {
+    border-color: var(--color-foreground);
+  }
+
+  .pdp-icon-action.is-saved {
+    border-color: #8c2d2d;
+    color: #8c2d2d;
+    background-color: #fdf2f2;
+  }
+
+  .pdp-icon-action.is-saved svg {
+    fill: #8c2d2d;
+    stroke: #8c2d2d;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Rating & wishlist",
+  "tag": null,
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_rating",
+      "label": "Show rating summary",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "rating_value",
+      "label": "Rating score",
+      "default": "4.8",
+      "visible_if": "{{ block.settings.show_rating }}"
+    },
+    {
+      "type": "text",
+      "id": "review_count",
+      "label": "Review count label",
+      "default": "124 Reviews",
+      "visible_if": "{{ block.settings.show_rating }}"
+    },
+    {
+      "type": "text",
+      "id": "fit_label",
+      "label": "Fit badge",
+      "default": "True to Drape",
+      "visible_if": "{{ block.settings.show_rating }}"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_wishlist",
+      "label": "Show save / wishlist button",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_share",
+      "label": "Show share button",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-start",
+      "label": "t:settings.left",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-end",
+      "label": "t:settings.right",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Rating & wishlist",
+      "category": "t:categories.product"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,544 @@
+{%- doc -%}
+  Editorial Phone Number Login & Account Profile Modal for NAZAR.
+  Supports 10-digit Indian mobile number OTP sign-in (preview mode with production
+  hooks for SMS OTP apps like Simply OTP / GoKwik) plus link to Shopify Customer Accounts
+  when enabled in Shopify Admin.
+{%- enddoc -%}
+
+<dialog id="NazarAccountDialog" class="nazar-auth-dialog" aria-labelledby="NazarAuthTitle">
+  <div class="nazar-auth-dialog__panel">
+    <button type="button" class="nazar-auth-dialog__close" id="NazarAuthClose" aria-label="Close account dialog">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12"/>
+      </svg>
+    </button>
+
+    <!-- Step 1: Enter Mobile Number -->
+    <div id="NazarAuthStepPhone" class="nazar-auth-dialog__step">
+      <span class="nazar-auth-dialog__eyebrow">NAZAR • Member Access</span>
+      <h2 id="NazarAuthTitle" class="nazar-auth-dialog__title">Login with Mobile Number</h2>
+      <p class="nazar-auth-dialog__sub">Sign in with your phone number for 1-click Cash on Delivery checkout &amp; order tracking.</p>
+
+      <form id="NazarAuthPhoneForm" class="nazar-auth-dialog__form" novalidate>
+        <label class="nazar-auth-dialog__label" for="NazarAuthPhoneInput">Mobile Number</label>
+        <div class="nazar-auth-dialog__phone-wrap">
+          <span class="nazar-auth-dialog__prefix">+91</span>
+          <input
+            id="NazarAuthPhoneInput"
+            type="tel"
+            inputmode="numeric"
+            maxlength="10"
+            autocomplete="tel-national"
+            placeholder="98765 43210"
+            required
+          >
+        </div>
+        <p id="NazarAuthPhoneErr" class="nazar-auth-dialog__err" hidden></p>
+
+        <button type="submit" class="button nazar-auth-dialog__submit">
+          Send Verification Code →
+        </button>
+      </form>
+
+      {% if shop.customer_accounts_enabled %}
+        <div class="nazar-auth-dialog__divider"><span>or</span></div>
+        <a href="{{ routes.account_login_url }}" class="nazar-auth-dialog__alt-link">
+          Sign in with Shopify Email Account
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- Step 2: Verify OTP -->
+    <div id="NazarAuthStepOtp" class="nazar-auth-dialog__step" hidden>
+      <span class="nazar-auth-dialog__eyebrow">Verify Phone</span>
+      <h2 class="nazar-auth-dialog__title">Enter 4-Digit Code</h2>
+      <p class="nazar-auth-dialog__sub">
+        Sent to <strong id="NazarAuthOtpPhoneDisplay">+91 98765 43210</strong>
+        <button type="button" id="NazarAuthChangePhone" class="nazar-auth-dialog__inline-btn">Change</button>
+      </p>
+
+      <div class="nazar-auth-dialog__otp-note">
+        Storefront Preview Mode: enter OTP <strong>1234</strong> to verify.
+      </div>
+
+      <form id="NazarAuthOtpForm" class="nazar-auth-dialog__form" novalidate>
+        <label class="nazar-auth-dialog__label" for="NazarAuthOtpInput">4-Digit OTP</label>
+        <input
+          id="NazarAuthOtpInput"
+          type="text"
+          inputmode="numeric"
+          maxlength="4"
+          placeholder="1234"
+          value="1234"
+          required
+        >
+
+        <label class="nazar-auth-dialog__label" for="NazarAuthNameInput">Full Name (for delivery)</label>
+        <input
+          id="NazarAuthNameInput"
+          type="text"
+          autocomplete="name"
+          placeholder="Ananya Sharma"
+        >
+        <p id="NazarAuthOtpErr" class="nazar-auth-dialog__err" hidden></p>
+
+        <button type="submit" class="button nazar-auth-dialog__submit">
+          Verify &amp; Continue
+        </button>
+      </form>
+    </div>
+
+    <!-- Step 3: Logged-in Account Profile & COD Orders -->
+    <div id="NazarAuthStepProfile" class="nazar-auth-dialog__step" hidden>
+      <span class="nazar-auth-dialog__eyebrow">Signed In</span>
+      <h2 class="nazar-auth-dialog__title" id="NazarProfileName">Welcome</h2>
+      <p class="nazar-auth-dialog__sub" id="NazarProfilePhone">+91 98765 43210</p>
+
+      <div class="nazar-auth-dialog__quick-grid">
+        <a href="{{ routes.all_products_collection_url }}?view=wishlist" class="nazar-auth-dialog__quick-card">
+          <strong>Saved Wishlist</strong>
+          <span>View saved sarees</span>
+        </a>
+        <a href="{{ routes.cart_url }}" class="nazar-auth-dialog__quick-card">
+          <strong>Shopping Bag</strong>
+          <span>Proceed to COD</span>
+        </a>
+      </div>
+
+      <div class="nazar-auth-dialog__orders">
+        <h3>Recent COD Orders</h3>
+        <div id="NazarProfileOrders" class="nazar-auth-dialog__orders-list"></div>
+      </div>
+
+      {% if shop.customer_accounts_enabled and customer == null %}
+        <a href="{{ routes.account_login_url }}" class="nazar-auth-dialog__alt-link">
+          Open Shopify Email Account
+        </a>
+      {% elsif shop.customer_accounts_enabled and customer %}
+        <a href="{{ routes.account_url }}" class="nazar-auth-dialog__alt-link">
+          Manage Shopify Account
+        </a>
+      {% endif %}
+
+      <button type="button" id="NazarAuthLogoutBtn" class="nazar-auth-dialog__logout">
+        Sign Out
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  (() => {
+    const dlg = document.getElementById('NazarAccountDialog');
+    if (!dlg) return;
+
+    const stepPhone = document.getElementById('NazarAuthStepPhone');
+    const stepOtp = document.getElementById('NazarAuthStepOtp');
+    const stepProfile = document.getElementById('NazarAuthStepProfile');
+    const phoneInput = document.getElementById('NazarAuthPhoneInput');
+    const otpInput = document.getElementById('NazarAuthOtpInput');
+    const nameInput = document.getElementById('NazarAuthNameInput');
+    const phoneErr = document.getElementById('NazarAuthPhoneErr');
+    const otpErr = document.getElementById('NazarAuthOtpErr');
+
+    let pendingPhone = '';
+
+    const showStep = (mode) => {
+      stepPhone.hidden = mode !== 'phone';
+      stepOtp.hidden = mode !== 'otp';
+      stepProfile.hidden = mode !== 'profile';
+    };
+
+    const renderProfile = () => {
+      const store = window.NazarStore;
+      if (!store) return;
+      const user = store.getUser();
+      if (!user || !user.phone) {
+        showStep('phone');
+        return;
+      }
+      document.getElementById('NazarProfileName').textContent = user.name || 'NAZAR Member';
+      document.getElementById('NazarProfilePhone').textContent = `+91 ${user.phone}`;
+
+      const ordersEl = document.getElementById('NazarProfileOrders');
+      const orders = store.getOrders();
+      if (orders.length === 0) {
+        ordersEl.innerHTML = '<p class="nazar-auth-dialog__empty-orders">No COD orders placed yet in this browser.</p>';
+      } else {
+        ordersEl.innerHTML = orders
+          .slice(0, 4)
+          .map(
+            (ord) => `
+            <div class="nazar-auth-dialog__order-row">
+              <div>
+                <strong>${ord.id}</strong>
+                <span>${ord.date || ''} · ${ord.itemsCount || 1} item(s)</span>
+              </div>
+              <div class="nazar-auth-dialog__order-meta">
+                <strong>${store.formatINR(ord.total)}</strong>
+                <span>Cash on Delivery</span>
+              </div>
+            </div>`
+          )
+          .join('');
+      }
+      showStep('profile');
+    };
+
+    const openAuthModal = () => {
+      const user = window.NazarStore?.getUser();
+      if (user && user.phone) {
+        renderProfile();
+      } else {
+        phoneErr.hidden = true;
+        otpErr.hidden = true;
+        showStep('phone');
+      }
+      if (!dlg.open) dlg.showModal();
+    };
+
+    window.NazarOpenAccountModal = openAuthModal;
+
+    document.addEventListener('click', (event) => {
+      const trigger = event.target.closest('[data-open-account-modal]');
+      if (trigger) {
+        event.preventDefault();
+        openAuthModal();
+      }
+    });
+
+    document.getElementById('NazarAuthClose')?.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+
+    document.getElementById('NazarAuthPhoneForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const digits = (phoneInput.value || '').replace(/\D/g, '').slice(-10);
+      phoneInput.value = digits;
+      if (!/^[6-9][0-9]{9}$/.test(digits)) {
+        phoneErr.textContent = 'Enter a valid 10-digit Indian mobile number.';
+        phoneErr.hidden = false;
+        return;
+      }
+      phoneErr.hidden = true;
+      pendingPhone = digits;
+      document.getElementById('NazarAuthOtpPhoneDisplay').textContent = `+91 ${digits}`;
+      otpErr.hidden = true;
+      showStep('otp');
+      otpInput?.focus();
+    });
+
+    document.getElementById('NazarAuthChangePhone')?.addEventListener('click', () => {
+      showStep('phone');
+      phoneInput?.focus();
+    });
+
+    document.getElementById('NazarAuthOtpForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = (otpInput.value || '').replace(/\D/g, '');
+      if (code !== '1234' && code.length !== 4) {
+        otpErr.textContent = 'Enter the 4-digit OTP (use 1234 in preview).';
+        otpErr.hidden = false;
+        return;
+      }
+      if (code !== '1234') {
+        otpErr.textContent = 'Incorrect OTP. Enter 1234 for storefront preview.';
+        otpErr.hidden = false;
+        return;
+      }
+      otpErr.hidden = true;
+      const cleanName = (nameInput.value || '').trim() || 'NAZAR Guest';
+      window.NazarStore?.setUser({
+        phone: pendingPhone,
+        fullPhone: `+91 ${pendingPhone}`,
+        name: cleanName,
+        loggedInAt: new Date().toISOString(),
+      });
+      renderProfile();
+    });
+
+    document.getElementById('NazarAuthLogoutBtn')?.addEventListener('click', () => {
+      window.NazarStore?.logout();
+      showStep('phone');
+    });
+  })();
+</script>
+
+{% stylesheet %}
+  .nazar-auth-dialog {
+    padding: 0;
+    border: 1px solid #e5e5e5;
+    border-radius: 2px;
+    width: min(92vw, 430px);
+    max-width: 92vw;
+    margin: auto;
+    background: #ffffff;
+    color: #111111;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+  }
+
+  .nazar-auth-dialog::backdrop {
+    background: rgba(17, 17, 17, 0.48);
+    backdrop-filter: blur(3px);
+  }
+
+  .nazar-auth-dialog__panel {
+    position: relative;
+    padding: 28px 24px 24px;
+  }
+
+  .nazar-auth-dialog__close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: #111111;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .nazar-auth-dialog__close:hover {
+    background: #f3f3f3;
+  }
+
+  .nazar-auth-dialog__step[hidden] {
+    display: none;
+  }
+
+  .nazar-auth-dialog__eyebrow {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #777777;
+    margin-bottom: 6px;
+  }
+
+  .nazar-auth-dialog__title {
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .nazar-auth-dialog__sub {
+    margin: 0 0 18px;
+    font-size: 0.8125rem;
+    color: #555555;
+    line-height: 1.45;
+  }
+
+  .nazar-auth-dialog__form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .nazar-auth-dialog__label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #333333;
+  }
+
+  .nazar-auth-dialog__phone-wrap {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #d4d4d4;
+    height: 44px;
+  }
+
+  .nazar-auth-dialog__prefix {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 12px;
+    background: #fafafa;
+    border-right: 1px solid #e5e5e5;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .nazar-auth-dialog__phone-wrap input,
+  .nazar-auth-dialog__form > input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid #d4d4d4;
+    font-size: 0.9375rem;
+    background: #ffffff;
+  }
+
+  .nazar-auth-dialog__phone-wrap input {
+    border: 0;
+    height: 100%;
+  }
+
+  .nazar-auth-dialog__submit {
+    margin-top: 6px;
+    width: 100%;
+    height: 46px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .nazar-auth-dialog__err {
+    margin: 0;
+    font-size: 0.78rem;
+    color: #9e1b1b;
+  }
+
+  .nazar-auth-dialog__err[hidden] {
+    display: none;
+  }
+
+  .nazar-auth-dialog__otp-note {
+    padding: 9px 12px;
+    background: #f6f8f6;
+    border: 1px solid #dbe5db;
+    font-size: 0.78rem;
+    color: #1c4e2a;
+    margin-bottom: 14px;
+  }
+
+  .nazar-auth-dialog__inline-btn {
+    border: 0;
+    background: transparent;
+    padding: 0 0 0 6px;
+    color: #111111;
+    font-size: 0.78rem;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .nazar-auth-dialog__divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 12px;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: #888888;
+  }
+
+  .nazar-auth-dialog__divider::before,
+  .nazar-auth-dialog__divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #ececec;
+  }
+
+  .nazar-auth-dialog__alt-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 42px;
+    border: 1px solid #d4d4d4;
+    color: #111111;
+    text-decoration: none;
+    font-size: 0.78rem;
+    font-weight: 500;
+    margin-top: 10px;
+  }
+
+  .nazar-auth-dialog__alt-link:hover {
+    border-color: #111111;
+  }
+
+  .nazar-auth-dialog__quick-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .nazar-auth-dialog__quick-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px;
+    border: 1px solid #e5e5e5;
+    background: #fafafa;
+    color: #111111;
+    text-decoration: none;
+  }
+
+  .nazar-auth-dialog__quick-card strong {
+    font-size: 0.8125rem;
+  }
+
+  .nazar-auth-dialog__quick-card span {
+    font-size: 0.72rem;
+    color: #666666;
+  }
+
+  .nazar-auth-dialog__orders h3 {
+    margin: 0 0 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #555555;
+  }
+
+  .nazar-auth-dialog__orders-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .nazar-auth-dialog__order-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border: 1px solid #ececec;
+    font-size: 0.78rem;
+  }
+
+  .nazar-auth-dialog__order-row span {
+    display: block;
+    color: #666666;
+    font-size: 0.72rem;
+  }
+
+  .nazar-auth-dialog__order-meta {
+    text-align: right;
+  }
+
+  .nazar-auth-dialog__empty-orders {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #777777;
+  }
+
+  .nazar-auth-dialog__logout {
+    margin-top: 12px;
+    width: 100%;
+    height: 40px;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+    color: #111111;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .nazar-auth-dialog__logout:hover {
+    border-color: #111111;
+  }
+{% endstylesheet %}

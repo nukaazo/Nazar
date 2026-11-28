@@ -1,0 +1,228 @@
+{%- liquid
+  assign block_settings = block.settings
+-%}
+
+<div
+  class="product-trust-strip spacing-style"
+  style="{% render 'spacing-style', settings: block_settings %}"
+  {{ block.shopify_attributes }}
+>
+  <div class="product-trust-strip__grid">
+    {%- if block_settings.item_1_title != blank -%}
+      <div class="product-trust-strip__item">
+        <span class="product-trust-strip__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 3h15v13H1z"/>
+            <path d="M16 8h4l3 3v5h-7V8z"/>
+            <circle cx="5.5" cy="18.5" r="2.5"/>
+            <circle cx="18.5" cy="18.5" r="2.5"/>
+          </svg>
+        </span>
+        <div class="product-trust-strip__copy">
+          <span class="product-trust-strip__title">{{ block_settings.item_1_title | escape }}</span>
+          {%- if block_settings.item_1_sub != blank -%}
+            <span class="product-trust-strip__sub">{{ block_settings.item_1_sub | escape }}</span>
+          {%- endif -%}
+        </div>
+      </div>
+    {%- endif -%}
+
+    {%- if block_settings.item_2_title != blank -%}
+      <div class="product-trust-strip__item">
+        <span class="product-trust-strip__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </span>
+        <div class="product-trust-strip__copy">
+          <span class="product-trust-strip__title">{{ block_settings.item_2_title | escape }}</span>
+          {%- if block_settings.item_2_sub != blank -%}
+            <span class="product-trust-strip__sub">{{ block_settings.item_2_sub | escape }}</span>
+          {%- endif -%}
+        </div>
+      </div>
+    {%- endif -%}
+
+    {%- if block_settings.item_3_title != blank -%}
+      <div class="product-trust-strip__item">
+        <span class="product-trust-strip__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </span>
+        <div class="product-trust-strip__copy">
+          <span class="product-trust-strip__title">{{ block_settings.item_3_title | escape }}</span>
+          {%- if block_settings.item_3_sub != blank -%}
+            <span class="product-trust-strip__sub">{{ block_settings.item_3_sub | escape }}</span>
+          {%- endif -%}
+        </div>
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .product-trust-strip {
+    width: 100%;
+  }
+
+  .product-trust-strip__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px 12px;
+    background-color: #fafafa;
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.08);
+  }
+
+  @media screen and (max-width: 480px) {
+    .product-trust-strip__grid {
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding: 12px 14px;
+    }
+
+    .product-trust-strip__item {
+      flex-direction: row;
+      align-items: center;
+      text-align: left;
+    }
+  }
+
+  .product-trust-strip__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+  }
+
+  .product-trust-strip__icon {
+    width: 18px;
+    height: 18px;
+    color: var(--color-foreground);
+    flex-shrink: 0;
+  }
+
+  .product-trust-strip__icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .product-trust-strip__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .product-trust-strip__title {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    color: var(--color-foreground);
+    line-height: 1.25;
+  }
+
+  .product-trust-strip__sub {
+    font-size: 0.6875rem;
+    color: rgb(var(--color-foreground-rgb) / 0.6);
+    line-height: 1.3;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Product trust strip",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "item_1_title",
+      "label": "Feature 1 title",
+      "default": "Express Dispatch"
+    },
+    {
+      "type": "text",
+      "id": "item_1_sub",
+      "label": "Feature 1 subtitle",
+      "default": "Ships in 24–48 hrs"
+    },
+    {
+      "type": "text",
+      "id": "item_2_title",
+      "label": "Feature 2 title",
+      "default": "7-Day Easy Returns"
+    },
+    {
+      "type": "text",
+      "id": "item_2_sub",
+      "label": "Feature 2 subtitle",
+      "default": "Hassle-free exchange"
+    },
+    {
+      "type": "text",
+      "id": "item_3_title",
+      "label": "Feature 3 title",
+      "default": "Secure Checkout"
+    },
+    {
+      "type": "text",
+      "id": "item_3_sub",
+      "label": "Feature 3 subtitle",
+      "default": "Cash on Delivery Only"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-start",
+      "label": "t:settings.left",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-end",
+      "label": "t:settings.right",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product trust strip",
+      "category": "t:categories.product"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,796 @@
+{%- doc -%}
+  Renders the NAZAR Shopping Bag experience inside /cart whenever preview sarees
+  have been added via NazarStore, with a sticky Order Summary sidebar, 1-click coupons,
+  inline quantity controls, and real saree recommendations.
+{%- enddoc -%}
+
+{%- liquid
+  assign saree_1_img = 'preview-saree-1.jpg' | asset_url
+  assign saree_2_img = 'preview-saree-2.jpg' | asset_url
+  assign saree_3_img = 'preview-saree-3.jpg' | asset_url
+  assign saree_4_img = 'preview-saree-4.jpg' | asset_url
+  assign detail_base_url = routes.all_products_collection_url | append: '?view=saree-detail&saree='
+-%}
+
+{% render 'price-styles' %}
+
+<div id="NazarPreviewCartMount" class="preview-cart section section--page-width" data-shopify-cart-empty="{% if cart.empty? %}true{% else %}false{% endif %}" hidden>
+  <div class="preview-cart__inner">
+    <nav class="preview-cart__breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ routes.root_url }}">Home</a>
+      <span>/</span>
+      <a href="{{ routes.all_products_collection_url }}">The Saree Edit</a>
+      <span>/</span>
+      <span aria-current="page">Your Bag</span>
+    </nav>
+
+    <div class="preview-cart__header">
+      <div>
+        <h1 class="preview-cart__title">Your Bag <span id="PreviewBagCountLabel"></span></h1>
+        <div class="preview-cart__shipping-bar">
+          <span>✓ <strong>Complimentary Express Delivery</strong> &amp; <strong>7-Day Easy Returns</strong> unlocked</span>
+        </div>
+      </div>
+      <a href="{{ routes.all_products_collection_url }}" class="preview-cart__continue">← Continue Shopping</a>
+    </div>
+
+    <div class="preview-cart__layout">
+      <div class="preview-cart__main">
+        <div class="preview-cart__items" id="PreviewBagItems"></div>
+      </div>
+
+      <aside class="preview-cart__summary">
+        <h2 class="preview-cart__summary-title">Order Summary</h2>
+
+        <div class="preview-cart__coupons">
+          <span class="preview-cart__coupon-label">1-Click Offers</span>
+          <div class="preview-cart__coupon-chips">
+            <button type="button" class="preview-cart__chip" data-apply-coupon="NAZAR10">NAZAR10 · 10% OFF</button>
+            <button type="button" class="preview-cart__chip" data-apply-coupon="FESTIVE500">FESTIVE500 · ₹500 OFF</button>
+          </div>
+          <div class="preview-cart__coupon-form">
+            <input type="text" id="PreviewBagCouponInput" placeholder="Enter coupon code">
+            <button type="button" id="PreviewBagCouponBtn">Apply</button>
+          </div>
+        </div>
+
+        <div class="preview-cart__totals">
+          <div><span>MRP Total</span><span id="BagMrpTotal">₹0</span></div>
+          <div class="is-savings"><span>Saree Discount</span><span id="BagProductSavings">-₹0</span></div>
+          <div id="BagCouponRow" class="is-savings" hidden><span id="BagCouponLabel">Coupon</span><span id="BagCouponAmount">-₹0</span></div>
+          <div><span>Express Shipping</span><span class="is-free">FREE</span></div>
+          <div class="preview-cart__grand-total"><span>Total Payable</span><span id="BagGrandTotal">₹0</span></div>
+        </div>
+
+        <a href="{{ routes.cart_url }}?view=checkout" class="button preview-cart__checkout-btn">
+          Proceed to COD Checkout →
+        </a>
+
+        <p class="preview-cart__trust">Cash on Delivery (COD) only · Pay via cash when your saree arrives.</p>
+      </aside>
+    </div>
+
+    <div class="preview-cart__upsell">
+      <div class="preview-cart__upsell-head">
+        <h2>Complete Your Edit</h2>
+        <a href="{{ routes.all_products_collection_url }}">View All →</a>
+      </div>
+      <div class="preview-cart__upsell-grid">
+        <div class="preview-cart__upsell-card" data-saree-item data-slug="crimson-banarasi-katan-silk-saree" data-title="Crimson Banarasi Katan Silk Saree" data-price-num="14999" data-compare-num="19999" data-off="25% OFF" data-image="{{ saree_1_img }}" data-url="{{ detail_base_url }}crimson-banarasi-katan-silk-saree" data-color="Crimson Red" data-fabric="100% Pure Katan Silk">
+          <a href="{{ detail_base_url }}crimson-banarasi-katan-silk-saree" class="preview-cart__upsell-media">
+            <img src="{{ saree_1_img }}" alt="Crimson Banarasi Katan Silk Saree" loading="lazy" width="384" height="480">
+          </a>
+          <div class="preview-cart__upsell-info">
+            <a href="{{ detail_base_url }}crimson-banarasi-katan-silk-saree" class="preview-cart__upsell-title">Crimson Banarasi Katan Silk Saree</a>
+            <span class="preview-cart__upsell-price">₹14,999 <small>₹19,999</small></span>
+            <button type="button" class="preview-cart__upsell-btn" data-quick-bag-add="crimson-banarasi-katan-silk-saree">+ Add to Bag</button>
+          </div>
+        </div>
+
+        <div class="preview-cart__upsell-card" data-saree-item data-slug="ivory-champagne-tissue-organza-saree" data-title="Ivory Champagne Tissue Organza Saree" data-price-num="8999" data-compare-num="11999" data-off="25% OFF" data-image="{{ saree_2_img }}" data-url="{{ detail_base_url }}ivory-champagne-tissue-organza-saree" data-color="Champagne Ivory" data-fabric="Pure Silk Tissue Organza">
+          <a href="{{ detail_base_url }}ivory-champagne-tissue-organza-saree" class="preview-cart__upsell-media">
+            <img src="{{ saree_2_img }}" alt="Ivory Champagne Tissue Organza Saree" loading="lazy" width="384" height="480">
+          </a>
+          <div class="preview-cart__upsell-info">
+            <a href="{{ detail_base_url }}ivory-champagne-tissue-organza-saree" class="preview-cart__upsell-title">Ivory Champagne Tissue Organza Saree</a>
+            <span class="preview-cart__upsell-price">₹8,999 <small>₹11,999</small></span>
+            <button type="button" class="preview-cart__upsell-btn" data-quick-bag-add="ivory-champagne-tissue-organza-saree">+ Add to Bag</button>
+          </div>
+        </div>
+
+        <div class="preview-cart__upsell-card" data-saree-item data-slug="emerald-kanjeevaram-temple-silk-saree" data-title="Emerald Kanjeevaram Temple Silk Saree" data-price-num="18999" data-compare-num="24999" data-off="24% OFF" data-image="{{ saree_3_img }}" data-url="{{ detail_base_url }}emerald-kanjeevaram-temple-silk-saree" data-color="Emerald Green" data-fabric="Pure Mulberry Kanjeevaram Silk">
+          <a href="{{ detail_base_url }}emerald-kanjeevaram-temple-silk-saree" class="preview-cart__upsell-media">
+            <img src="{{ saree_3_img }}" alt="Emerald Kanjeevaram Temple Silk Saree" loading="lazy" width="384" height="480">
+          </a>
+          <div class="preview-cart__upsell-info">
+            <a href="{{ detail_base_url }}emerald-kanjeevaram-temple-silk-saree" class="preview-cart__upsell-title">Emerald Kanjeevaram Temple Silk Saree</a>
+            <span class="preview-cart__upsell-price">₹18,999 <small>₹24,999</small></span>
+            <button type="button" class="preview-cart__upsell-btn" data-quick-bag-add="emerald-kanjeevaram-temple-silk-saree">+ Add to Bag</button>
+          </div>
+        </div>
+
+        <div class="preview-cart__upsell-card" data-saree-item data-slug="midnight-noir-sequin-georgette-saree" data-title="Midnight Noir Sequin Georgette Saree" data-price-num="7499" data-compare-num="9999" data-off="25% OFF" data-image="{{ saree_4_img }}" data-url="{{ detail_base_url }}midnight-noir-sequin-georgette-saree" data-color="Midnight Black" data-fabric="Pure Viscose Georgette">
+          <a href="{{ detail_base_url }}midnight-noir-sequin-georgette-saree" class="preview-cart__upsell-media">
+            <img src="{{ saree_4_img }}" alt="Midnight Noir Sequin Georgette Saree" loading="lazy" width="384" height="480">
+          </a>
+          <div class="preview-cart__upsell-info">
+            <a href="{{ detail_base_url }}midnight-noir-sequin-georgette-saree" class="preview-cart__upsell-title">Midnight Noir Sequin Georgette Saree</a>
+            <span class="preview-cart__upsell-price">₹7,499 <small>₹9,999</small></span>
+            <button type="button" class="preview-cart__upsell-btn" data-quick-bag-add="midnight-noir-sequin-georgette-saree">+ Add to Bag</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const syncPreviewCart = () => {
+      const store = window.NazarStore;
+      const mount = document.getElementById('NazarPreviewCartMount');
+      if (!store || !mount) return;
+      const shopSection = mount.closest('.shopify-section') || document;
+      const nativeComp = shopSection.querySelector('cart-items-component');
+      const nativeEmpty = shopSection.querySelector('.cart-page--empty')?.closest('.section');
+      const isShopifyEmpty = mount.dataset.shopifyCartEmpty !== 'false';
+
+      const items = store.getBag();
+      if (items.length === 0) {
+        mount.hidden = true;
+        mount.style.display = 'none';
+        if (nativeComp) {
+          nativeComp.hidden = false;
+          nativeComp.style.display = '';
+        }
+        if (nativeEmpty) {
+          nativeEmpty.hidden = false;
+          nativeEmpty.style.display = '';
+        }
+        return;
+      }
+
+      if (isShopifyEmpty) {
+        if (nativeComp) {
+          nativeComp.hidden = true;
+          nativeComp.style.display = 'none';
+        }
+        if (nativeEmpty) {
+          nativeEmpty.hidden = true;
+          nativeEmpty.style.display = 'none';
+        }
+      } else if (nativeComp) {
+        nativeComp.style.height = 'auto';
+      }
+      mount.hidden = false;
+      mount.style.display = '';
+
+      const count = items.reduce((s, x) => s + Number(x.qty || 1), 0);
+      document.getElementById('PreviewBagCountLabel').textContent = `(${count} ${count === 1 ? 'Item' : 'Items'})`;
+
+      const itemsEl = document.getElementById('PreviewBagItems');
+      itemsEl.innerHTML = items
+        .map(
+          (item) => `
+          <article class="preview-cart__row" data-bag-row>
+            <a href="${item.url || '/collections/all'}" class="preview-cart__thumb">
+              <img src="${item.image || ''}" alt="${item.title || ''}" width="108" height="135">
+            </a>
+            <div class="preview-cart__info">
+              <div class="preview-cart__info-top">
+                <div>
+                  <a href="${item.url || '/collections/all'}" class="preview-cart__name">${item.title || ''}</a>
+                  <p class="preview-cart__meta">${[item.color, item.fabric].filter(Boolean).join(' · ')}</p>
+                  ${item.option ? `<span class="preview-cart__option-pill">${item.option}</span>` : ''}
+                </div>
+                <div class="preview-cart__line-pricing">
+                  <span class="preview-cart__line-total">${store.formatINR(item.price * item.qty)}</span>
+                  ${item.compare > item.price ? `<span class="preview-cart__line-mrp">${store.formatINR(item.compare * item.qty)}</span>` : ''}
+                </div>
+              </div>
+
+              <div class="preview-cart__controls">
+                <div class="preview-cart__qty">
+                  <button type="button" data-bag-dec="${item.slug}" data-bag-opt="${item.option || ''}" aria-label="Decrease quantity">−</button>
+                  <span>${item.qty}</span>
+                  <button type="button" data-bag-inc="${item.slug}" data-bag-opt="${item.option || ''}" aria-label="Increase quantity">+</button>
+                </div>
+                <div class="preview-cart__row-actions">
+                  <button type="button" class="preview-cart__text-btn" data-bag-save="${item.slug}" data-bag-opt="${item.option || ''}">Move to Wishlist</button>
+                  <button type="button" class="preview-cart__text-btn" data-bag-rem="${item.slug}" data-bag-opt="${item.option || ''}">Remove</button>
+                </div>
+              </div>
+            </div>
+          </article>`
+        )
+        .join('');
+
+      let mrp = 0;
+      let sub = 0;
+      items.forEach((x) => {
+        const q = Number(x.qty || 1);
+        const p = Number(x.price || 0);
+        const c = Math.max(p, Number(x.compare || p));
+        mrp += c * q;
+        sub += p * q;
+      });
+      const savings = mrp - sub;
+
+      const coupon = store.getCoupon();
+      let couponDisc = 0;
+      if (coupon === 'NAZAR10') couponDisc = Math.round(sub * 0.1);
+      else if (coupon === 'FESTIVE500') couponDisc = Math.min(500, sub);
+
+      document.querySelectorAll('[data-apply-coupon]').forEach((chip) => {
+        chip.classList.toggle('is-active', chip.dataset.applyCoupon === coupon);
+      });
+      const cInput = document.getElementById('PreviewBagCouponInput');
+      if (cInput && coupon) cInput.value = coupon;
+
+      document.getElementById('BagMrpTotal').textContent = store.formatINR(mrp);
+      document.getElementById('BagProductSavings').textContent = `-${store.formatINR(savings)}`;
+      const cRow = document.getElementById('BagCouponRow');
+      if (couponDisc > 0) {
+        cRow.hidden = false;
+        document.getElementById('BagCouponLabel').textContent = `Coupon (${coupon})`;
+        document.getElementById('BagCouponAmount').textContent = `-${store.formatINR(couponDisc)}`;
+      } else {
+        cRow.hidden = true;
+      }
+      document.getElementById('BagGrandTotal').textContent = store.formatINR(Math.max(0, sub - couponDisc));
+    };
+
+    document.addEventListener('click', (event) => {
+      const store = window.NazarStore;
+      if (!store) return;
+
+      const dec = event.target.closest('[data-bag-dec]');
+      if (dec) { store.updateBagQty(dec.dataset.bagDec, dec.dataset.bagOpt, -1); return; }
+
+      const inc = event.target.closest('[data-bag-inc]');
+      if (inc) { store.updateBagQty(inc.dataset.bagInc, inc.dataset.bagOpt, 1); return; }
+
+      const rem = event.target.closest('[data-bag-rem]');
+      if (rem) { store.removeFromBag(rem.dataset.bagRem, rem.dataset.bagOpt); return; }
+
+      const save = event.target.closest('[data-bag-save]');
+      if (save) {
+        const item = store.getBag().find((x) => x.slug === save.dataset.bagSave && (x.option || '') === (save.dataset.bagOpt || ''));
+        if (item) {
+          store.toggleWishlist(item);
+          store.removeFromBag(save.dataset.bagSave, save.dataset.bagOpt);
+        }
+        return;
+      }
+
+      const chip = event.target.closest('[data-apply-coupon]');
+      if (chip) {
+        const next = store.getCoupon() === chip.dataset.applyCoupon ? '' : chip.dataset.applyCoupon;
+        store.setCoupon(next);
+        return;
+      }
+
+      if (event.target.closest('#PreviewBagCouponBtn')) {
+        const val = document.getElementById('PreviewBagCouponInput')?.value || '';
+        store.setCoupon(val);
+      }
+    });
+
+    window.addEventListener('nazar:bag-updated', syncPreviewCart);
+    window.addEventListener('nazar:ready', syncPreviewCart);
+    window.addEventListener('pageshow', syncPreviewCart);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', syncPreviewCart);
+    }
+    syncPreviewCart();
+  })();
+</script>
+
+{% stylesheet %}
+  .preview-cart {
+    padding-block: 24px 64px;
+  }
+
+  .preview-cart[hidden] {
+    display: none;
+  }
+
+  .preview-cart__inner {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .preview-cart__breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.52);
+  }
+
+  .preview-cart__breadcrumbs a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .preview-cart__breadcrumbs [aria-current='page'] {
+    color: var(--color-foreground);
+    font-weight: 500;
+  }
+
+  .preview-cart__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #ececec;
+  }
+
+  .preview-cart__title {
+    margin: 0;
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .preview-cart__title span {
+    font-size: 1rem;
+    font-weight: 400;
+    color: #666666;
+    margin-left: 4px;
+  }
+
+  .preview-cart__shipping-bar {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 6px 12px;
+    background: #f4f8f4;
+    border: 1px solid #dbe6db;
+    font-size: 0.78rem;
+    color: #1c4e2a;
+  }
+
+  .preview-cart__continue {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-foreground);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .preview-cart__layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  @media screen and (min-width: 900px) {
+    .preview-cart__layout {
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.85fr);
+      align-items: start;
+      gap: 36px;
+    }
+  }
+
+  .preview-cart__items {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .preview-cart__row {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid #eaeaea;
+    background: #ffffff;
+    align-items: start;
+  }
+
+  @media screen and (min-width: 600px) {
+    .preview-cart__row {
+      grid-template-columns: 108px 1fr;
+      gap: 20px;
+      padding: 18px;
+    }
+  }
+
+  .preview-cart__thumb {
+    display: block;
+    aspect-ratio: 4 / 5;
+    background: #f7f6f4;
+    overflow: hidden;
+  }
+
+  .preview-cart__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .preview-cart__info {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .preview-cart__info-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .preview-cart__name {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--color-foreground);
+    text-decoration: none;
+  }
+
+  .preview-cart__name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .preview-cart__meta {
+    margin: 4px 0 0;
+    font-size: 0.78rem;
+    color: #666666;
+  }
+
+  .preview-cart__option-pill {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 9px;
+    background: #f5f5f5;
+    border: 1px solid #e5e5e5;
+    font-size: 0.72rem;
+    color: #333333;
+  }
+
+  .preview-cart__line-pricing {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .preview-cart__line-total {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .preview-cart__line-mrp {
+    font-size: 0.75rem;
+    color: #888888;
+    text-decoration: line-through;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .preview-cart__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #f2f2f2;
+  }
+
+  .preview-cart__qty {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #d4d4d4;
+    height: 34px;
+    background: #ffffff;
+  }
+
+  .preview-cart__qty button {
+    width: 32px;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    color: #111111;
+    font-size: 0.95rem;
+  }
+
+  .preview-cart__qty button:hover {
+    background: #f5f5f5;
+  }
+
+  .preview-cart__qty span {
+    min-width: 28px;
+    text-align: center;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .preview-cart__row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .preview-cart__text-btn {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #555555;
+    font-size: 0.75rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .preview-cart__text-btn:hover {
+    color: #111111;
+  }
+
+  .preview-cart__summary {
+    padding: 24px;
+    background: #fafafa;
+    border: 1px solid #e6e6e6;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  @media screen and (min-width: 900px) {
+    .preview-cart__summary {
+      position: sticky;
+      top: calc(var(--header-height, 64px) + 24px);
+    }
+  }
+
+  .preview-cart__summary-title {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .preview-cart__coupon-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    color: #444444;
+  }
+
+  .preview-cart__coupon-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .preview-cart__chip {
+    padding: 6px 10px;
+    border: 1px dashed #999999;
+    background: #ffffff;
+    color: #111111;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .preview-cart__chip.is-active {
+    background: #111111;
+    color: #ffffff;
+    border-style: solid;
+    border-color: #111111;
+  }
+
+  .preview-cart__coupon-form {
+    display: flex;
+    gap: 8px;
+  }
+
+  .preview-cart__coupon-form input {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+    font-size: 0.8125rem;
+  }
+
+  .preview-cart__coupon-form button {
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid #111111;
+    background: transparent;
+    color: #111111;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .preview-cart__totals {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid #e5e5e5;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .preview-cart__totals > div {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .preview-cart__totals > div[hidden] {
+    display: none;
+  }
+
+  .preview-cart__totals .is-savings,
+  .preview-cart__totals .is-free {
+    color: #1c4e2a;
+    font-weight: 500;
+  }
+
+  .preview-cart__grand-total {
+    padding-top: 12px;
+    border-top: 1px solid #d9d9d9;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  .preview-cart__checkout-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 48px;
+    text-decoration: none;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .preview-cart__trust {
+    margin: 0;
+    text-align: center;
+    font-size: 0.75rem;
+    color: #555555;
+  }
+
+  .preview-cart__upsell {
+    margin-top: 16px;
+    padding-top: 28px;
+    border-top: 1px solid #ececec;
+  }
+
+  .preview-cart__upsell-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .preview-cart__upsell-head h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .preview-cart__upsell-head a {
+    font-size: 0.78rem;
+    color: #111111;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .preview-cart__upsell-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .preview-cart__upsell-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+  }
+
+  .preview-cart__upsell-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .preview-cart__upsell-media {
+    display: block;
+    aspect-ratio: 4 / 5;
+    background: #f7f6f4;
+    overflow: hidden;
+  }
+
+  .preview-cart__upsell-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s ease;
+  }
+
+  .preview-cart__upsell-card:hover .preview-cart__upsell-media img {
+    transform: scale(1.03);
+  }
+
+  .preview-cart__upsell-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .preview-cart__upsell-title {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #111111;
+    text-decoration: none;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .preview-cart__upsell-price {
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .preview-cart__upsell-price small {
+    color: #888888;
+    text-decoration: line-through;
+    font-weight: 400;
+    margin-left: 4px;
+  }
+
+  .preview-cart__upsell-btn {
+    margin-top: 2px;
+    height: 34px;
+    border: 1px solid #111111;
+    background: #ffffff;
+    color: #111111;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+
+  .preview-cart__upsell-btn:hover {
+    background: #111111;
+    color: #ffffff;
+  }
+{% endstylesheet %}

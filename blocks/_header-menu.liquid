@@ -59,6 +59,20 @@
                 </a>
               </li>
             {% endfor %}
+            {% if block_settings.menu.links.size <= 3 %}
+              <li>
+                <a href="{{ routes.all_products_collection_url }}?category=silk" class="menu-list__item">Silk Sarees</a>
+              </li>
+              <li>
+                <a href="{{ routes.all_products_collection_url }}?category=bridal" class="menu-list__item">Bridal Edit</a>
+              </li>
+              <li>
+                <a href="{{ routes.all_products_collection_url }}?category=organza" class="menu-list__item">Organza</a>
+              </li>
+              <li>
+                <a href="{{ routes.all_products_collection_url }}?category=handloom" class="menu-list__item">Handloom</a>
+              </li>
+            {% endif %}
           </ul>
         </div>
       </div>
@@ -169,6 +183,23 @@
           {%- endif -%}
         </li>
       {% endfor %}
+      {% if block_settings.menu.links.size <= 3 %}
+        <li class="menu-list__list-item">
+          <a href="{{ routes.all_products_collection_url }}?category=silk" class="menu-list__link" data-nav-category="silk">
+            <span class="menu-list__link-title">Silk</span>
+          </a>
+        </li>
+        <li class="menu-list__list-item">
+          <a href="{{ routes.all_products_collection_url }}?category=bridal" class="menu-list__link" data-nav-category="bridal">
+            <span class="menu-list__link-title">Bridal</span>
+          </a>
+        </li>
+        <li class="menu-list__list-item">
+          <a href="{{ routes.all_products_collection_url }}?category=organza" class="menu-list__link" data-nav-category="organza">
+            <span class="menu-list__link-title">Organza</span>
+          </a>
+        </li>
+      {% endif %}
       <li
         class="menu-list__list-item"
         slot="more"
@@ -208,7 +239,7 @@
             class: class,
             ref: 'overflowMenu',
             children: children,
-            minimum-items: 2,
+            minimum-items: 3,
             data-testid: 'header-menu-overflow-list',
             attributes: 'data-skip-node-update'
           %}
@@ -400,7 +431,48 @@
   }
 
   .menu-list__link-title {
+    position: relative;
     padding-inline: var(--gap-sm);
+    letter-spacing: 0.08em;
+  }
+
+  .menu-list__link-title::after {
+    content: '';
+    position: absolute;
+    left: var(--gap-sm);
+    right: var(--gap-sm);
+    bottom: -6px;
+    height: 1.5px;
+    background-color: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .menu-list__list-item:where(:hover, :focus-within) .menu-list__link-title::after,
+  .menu-list__link--active .menu-list__link-title::after,
+  .menu-list__link[aria-current='page'] .menu-list__link-title::after {
+    transform: scaleX(1);
+  }
+
+  .menu-list--mobile .menu-list__item {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 999px;
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.12);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .menu-list--mobile .menu-list__item[aria-current='page'] {
+    background-color: var(--color-foreground);
+    color: var(--color-background);
+    border-color: var(--color-foreground);
   }
   [slot='overflow'] .menu-list__link-title {
     padding-inline: 0;

@@ -86,22 +86,26 @@ class CartIcon extends Component {
    * @param {boolean} [animate=true] - Whether to animate the bubble.
    */
   renderCartBubble = async (itemCount, animate = true) => {
-    this.refs.cartBubbleCount.classList.toggle('hidden', itemCount === 0);
-    this.refs.cartBubble.classList.toggle('visually-hidden', itemCount === 0);
+    const previewCount = window.NazarStore ? window.NazarStore.getBagCount() : 0;
+    const totalCount = itemCount + previewCount;
+    this.dataset.realCartCount = String(itemCount);
 
-    this.currentCartCount = itemCount;
+    this.refs.cartBubbleCount.classList.toggle('hidden', totalCount === 0);
+    this.refs.cartBubble.classList.toggle('visually-hidden', totalCount === 0);
 
-    this.classList.toggle('header-actions__cart-icon--has-cart', itemCount > 0);
+    this.currentCartCount = totalCount;
+
+    this.classList.toggle('header-actions__cart-icon--has-cart', totalCount > 0);
 
     sessionStorage.setItem(
       'cart-count',
       JSON.stringify({
-        value: String(this.currentCartCount),
+        value: String(itemCount),
         timestamp: Date.now(),
       })
     );
 
-    if (!animate || itemCount === 0) return;
+    if (!animate || totalCount === 0) return;
 
     // Ensure element is visible before starting animation
     // Use requestAnimationFrame to ensure the browser sees the state change
@@ -119,6 +123,12 @@ class CartIcon extends Component {
   ensureCartBubbleIsCorrect = () => {
     // Ensure refs are available
     if (!this.refs.cartBubbleCount) return;
+
+    const previewCount = window.NazarStore ? window.NazarStore.getBagCount() : 0;
+    if (previewCount > 0) {
+      window.NazarStore.syncUI();
+      return;
+    }
 
     const sessionStorageCount = sessionStorage.getItem('cart-count');
 

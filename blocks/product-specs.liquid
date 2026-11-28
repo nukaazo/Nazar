@@ -1,0 +1,197 @@
+{%- liquid
+  assign block_settings = block.settings
+  assign current_product = closest.product
+  assign spec_fabric = current_product.metafields.custom.fabric.value | default: block_settings.fabric_default
+  assign spec_weave = current_product.metafields.custom.weave.value | default: block_settings.weave_default
+  assign spec_length = current_product.metafields.custom.length.value | default: block_settings.length_default
+  assign spec_blouse = current_product.metafields.custom.blouse.value | default: block_settings.blouse_default
+  assign spec_occasion = current_product.metafields.custom.occasion.value | default: current_product.type | default: block_settings.occasion_default
+  assign spec_care = current_product.metafields.custom.care.value | default: block_settings.care_default
+-%}
+
+<div
+  class="pdp-specs spacing-style"
+  style="{% render 'spacing-style', settings: block_settings %}"
+  {{ block.shopify_attributes }}
+>
+  {%- if block_settings.heading != blank -%}
+    <h2 class="pdp-specs__heading">{{ block_settings.heading | escape }}</h2>
+  {%- endif -%}
+
+  <dl class="pdp-specs__grid">
+    <div class="pdp-specs__item">
+      <dt>Fabric</dt>
+      <dd>{{ spec_fabric | escape }}</dd>
+    </div>
+    <div class="pdp-specs__item">
+      <dt>Craft &amp; Weave</dt>
+      <dd>{{ spec_weave | escape }}</dd>
+    </div>
+    <div class="pdp-specs__item">
+      <dt>Drape Length</dt>
+      <dd>{{ spec_length | escape }}</dd>
+    </div>
+    <div class="pdp-specs__item">
+      <dt>Blouse Piece</dt>
+      <dd>{{ spec_blouse | escape }}</dd>
+    </div>
+    <div class="pdp-specs__item">
+      <dt>Category / Occasion</dt>
+      <dd>{{ spec_occasion | escape }}</dd>
+    </div>
+    <div class="pdp-specs__item">
+      <dt>Wash Care</dt>
+      <dd>{{ spec_care | escape }}</dd>
+    </div>
+  </dl>
+</div>
+
+{% stylesheet %}
+  .pdp-specs {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pdp-specs__heading {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.75);
+  }
+
+  .pdp-specs__grid {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+    border-left: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+  }
+
+  .pdp-specs__item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px 12px;
+    border-right: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+    border-bottom: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
+  }
+
+  .pdp-specs__item dt {
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: rgb(var(--color-foreground-rgb) / 0.55);
+  }
+
+  .pdp-specs__item dd {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-foreground);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Product specifications",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Product Highlights"
+    },
+    {
+      "type": "text",
+      "id": "fabric_default",
+      "label": "Default fabric",
+      "default": "Pure Silk / Handloom Blend"
+    },
+    {
+      "type": "text",
+      "id": "weave_default",
+      "label": "Default weave",
+      "default": "Artisanal Zari & Handwoven Border"
+    },
+    {
+      "type": "text",
+      "id": "length_default",
+      "label": "Default length",
+      "default": "5.5 Meters (Saree)"
+    },
+    {
+      "type": "text",
+      "id": "blouse_default",
+      "label": "Default blouse piece",
+      "default": "0.9 Meters Unstitched Included"
+    },
+    {
+      "type": "text",
+      "id": "occasion_default",
+      "label": "Default occasion",
+      "default": "Festive, Wedding & Evening"
+    },
+    {
+      "type": "text",
+      "id": "care_default",
+      "label": "Default care",
+      "default": "Dry Clean Recommended"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-start",
+      "label": "t:settings.left",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-end",
+      "label": "t:settings.right",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product specifications",
+      "category": "t:categories.product"
+    }
+  ]
+}
+{% endschema %}

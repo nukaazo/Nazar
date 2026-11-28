@@ -1,0 +1,432 @@
+{%- comment -%}
+  Collection Header: clean, uncluttered luxury header with minimal breadcrumb,
+  title + style count, concise 1-line subtitle, and scrollable category pills.
+{%- endcomment -%}
+
+{%- liquid
+  assign section_width = section.settings.section_width | default: 'page-width'
+  assign show_breadcrumbs = section.settings.show_breadcrumbs
+  assign show_count = section.settings.show_product_count
+  assign show_description = section.settings.show_description
+  assign show_pills = section.settings.show_category_pills
+  assign show_preview_categories = section.settings.show_preview_categories
+  assign curated_collections = section.settings.collection_list
+  assign fallback_menu = linklists[section.settings.menu]
+
+  assign display_title = collection.title
+  if collection.handle == 'all' and collection.title == 'Products' and section.settings.all_collection_title != blank
+    assign display_title = section.settings.all_collection_title
+  endif
+
+  assign display_description = collection.description
+  if display_description == blank and section.settings.default_subtitle != blank
+    assign display_description = '<p>' | append: section.settings.default_subtitle | append: '</p>'
+  endif
+
+  assign base_count = collection.all_products_count | default: collection.products_count
+  if show_preview_categories and base_count < 8
+    assign display_count = base_count | plus: 8
+  else
+    assign display_count = base_count
+  endif
+
+  assign real_collection_pills_count = 0
+  if curated_collections != blank
+    assign real_collection_pills_count = curated_collections.size
+  elsif fallback_menu != blank and fallback_menu.links.size > 0
+    for link in fallback_menu.links
+      if link.url != routes.root_url and link.url != routes.all_products_collection_url
+        assign real_collection_pills_count = real_collection_pills_count | plus: 1
+      endif
+    endfor
+  else
+    for col in collections limit: 10
+      if col.handle != 'all' and col.products_count > 0
+        assign real_collection_pills_count = real_collection_pills_count | plus: 1
+      endif
+    endfor
+  endif
+-%}
+
+<div class="section-background" style="background-color: {{ section.settings.background_color | default: 'var(--color-background)' }};"></div>
+<section
+  class="collection-editorial-header section section--{{ section_width }} spacing-style"
+  style="
+    --padding-block-start: {{ section.settings.padding-block-start }}px;
+    --padding-block-end: {{ section.settings.padding-block-end }}px;
+  "
+  aria-label="{{ display_title | escape }}"
+>
+  <div class="collection-editorial-header__inner">
+    {%- if show_breadcrumbs -%}
+      <nav class="collection-editorial-header__breadcrumbs" aria-label="Breadcrumb">
+        <a href="{{ routes.root_url }}">Home</a>
+        <span class="collection-editorial-header__crumb-sep" aria-hidden="true">/</span>
+        {%- if collection.handle != 'all' -%}
+          <a href="{{ routes.all_products_collection_url }}">Sarees</a>
+          <span class="collection-editorial-header__crumb-sep" aria-hidden="true">/</span>
+        {%- endif -%}
+        <span aria-current="page">{{ display_title | escape }}</span>
+      </nav>
+    {%- endif -%}
+
+    <div class="collection-editorial-header__top">
+      <div class="collection-editorial-header__copy">
+        <h1 class="collection-editorial-header__title">{{ display_title | escape }}</h1>
+        {%- if show_description and display_description != blank -%}
+          <div class="collection-editorial-header__description rte">
+            {{ display_description }}
+          </div>
+        {%- endif -%}
+      </div>
+
+      {%- if show_count -%}
+        <span class="collection-editorial-header__count">
+          {{ display_count }} {% if display_count == 1 %}Style{% else %}Styles{% endif %}
+        </span>
+      {%- endif -%}
+    </div>
+
+    {%- if show_pills -%}
+      {%- capture pills_markup -%}
+        {%- if show_preview_categories and real_collection_pills_count < 2 -%}
+          <button type="button" class="collection-pill is-active" data-preview-cat="all" aria-current="page">All Sarees</button>
+          <button type="button" class="collection-pill" data-preview-cat="silk">Silk Sarees</button>
+          <button type="button" class="collection-pill" data-preview-cat="bridal">Bridal Edit</button>
+          <button type="button" class="collection-pill" data-preview-cat="organza">Organza &amp; Tissue</button>
+          <button type="button" class="collection-pill" data-preview-cat="banarasi">Banarasi Weaves</button>
+          <button type="button" class="collection-pill" data-preview-cat="festive">Festive Drapes</button>
+          <button type="button" class="collection-pill" data-preview-cat="handloom">Handloom Linen</button>
+          <button type="button" class="collection-pill" data-preview-cat="ready-to-wear">Ready-to-Wear</button>
+        {%- else -%}
+          <a
+            href="{{ routes.all_products_collection_url }}"
+            class="collection-pill{% if collection.handle == 'all' %} is-active{% endif %}"
+            {% if collection.handle == 'all' %}aria-current="page"{% endif %}
+          >
+            All Styles
+          </a>
+
+          {%- if curated_collections != blank -%}
+            {%- for col in curated_collections -%}
+              {%- unless col.handle == 'all' -%}
+                <a
+                  href="{{ col.url }}"
+                  class="collection-pill{% if col.id == collection.id %} is-active{% endif %}"
+                  {% if col.id == collection.id %}aria-current="page"{% endif %}
+                >
+                  {{ col.title | escape }}
+                </a>
+              {%- endunless -%}
+            {%- endfor -%}
+          {%- elsif fallback_menu != blank and fallback_menu.links.size > 0 -%}
+            {%- for link in fallback_menu.links -%}
+              {%- if link.url != routes.root_url and link.url != routes.all_products_collection_url -%}
+                <a
+                  href="{{ link.url }}"
+                  class="collection-pill{% if link.active or link.current %} is-active{% endif %}"
+                  {% if link.active or link.current %}aria-current="page"{% endif %}
+                >
+                  {{ link.title | escape }}
+                </a>
+              {%- endif -%}
+            {%- endfor -%}
+          {%- else -%}
+            {%- for col in collections limit: 10 -%}
+              {%- if col.handle != 'all' and col.products_count > 0 -%}
+                <a
+                  href="{{ col.url }}"
+                  class="collection-pill{% if col.id == collection.id %} is-active{% endif %}"
+                  {% if col.id == collection.id %}aria-current="page"{% endif %}
+                >
+                  {{ col.title | escape }}
+                </a>
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endcapture -%}
+
+      <nav class="collection-editorial-header__pills-nav" aria-label="Collection categories">
+        <div class="collection-editorial-header__pills">
+          {{ pills_markup }}
+        </div>
+      </nav>
+    {%- endif -%}
+  </div>
+</section>
+
+{% stylesheet %}
+  .collection-editorial-header {
+    padding-block: var(--padding-block-start, 28px) var(--padding-block-end, 16px);
+  }
+
+  .collection-editorial-header__inner {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .section--full-width .collection-editorial-header__inner {
+    grid-column: 1 / -1;
+    padding-inline: var(--page-margin, 24px);
+  }
+
+  .collection-editorial-header__breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.5);
+  }
+
+  .collection-editorial-header__breadcrumbs a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .collection-editorial-header__breadcrumbs a:hover {
+    color: var(--color-foreground);
+  }
+
+  .collection-editorial-header__breadcrumbs [aria-current='page'] {
+    color: var(--color-foreground);
+    font-weight: 500;
+  }
+
+  .collection-editorial-header__crumb-sep {
+    opacity: 0.45;
+  }
+
+  .collection-editorial-header__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 24px;
+  }
+
+  .collection-editorial-header__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .collection-editorial-header__title {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-size: clamp(1.75rem, 3vw, 2.375rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--color-foreground);
+  }
+
+  .collection-editorial-header__count {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.62);
+    white-space: nowrap;
+  }
+
+  .collection-editorial-header__description {
+    margin: 0;
+    max-width: 60ch;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: rgb(var(--color-foreground-rgb) / 0.64);
+  }
+
+  .collection-editorial-header__description p {
+    margin: 0;
+  }
+
+  .collection-editorial-header__pills-nav {
+    margin-top: 2px;
+    margin-inline: calc(var(--page-margin, 16px) * -1);
+    padding-inline: var(--page-margin, 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .collection-editorial-header__pills-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media screen and (min-width: 750px) {
+    .collection-editorial-header__pills-nav {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+  }
+
+  .collection-editorial-header__pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: max-content;
+    padding-block: 2px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .collection-editorial-header__pills {
+      display: flex;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+  }
+
+  .collection-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding-inline: 16px;
+    font-family: var(--font-body--family);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.015em;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    color: var(--color-foreground);
+    background-color: var(--color-background);
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.16);
+    border-radius: 999px;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  }
+
+  .collection-pill:hover {
+    border-color: var(--color-foreground);
+    transform: translateY(-1px);
+  }
+
+  .collection-pill.is-active {
+    background-color: var(--color-foreground);
+    border-color: var(--color-foreground);
+    color: var(--color-background);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Collection header",
+  "enabled_on": {
+    "templates": ["collection"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "all_collection_title",
+      "label": "Title override for 'Products'",
+      "info": "Replaces the default Shopify 'Products' heading on /collections/all.",
+      "default": "The Saree Edit"
+    },
+    {
+      "type": "text",
+      "id": "default_subtitle",
+      "label": "Fallback subtitle",
+      "info": "Shown when the collection has no description.",
+      "default": "Handpicked Banarasi, Kanjeevaram, Organza & handloom sarees."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_breadcrumbs",
+      "label": "Show breadcrumbs",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_product_count",
+      "label": "Show style count",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_description",
+      "label": "Show collection description",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_category_pills",
+      "label": "Show quick category pills",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_preview_categories",
+      "label": "Show saree preview categories",
+      "info": "Shows curated saree categories for preview when fewer than 2 store collections exist.",
+      "default": true,
+      "visible_if": "{{ section.settings.show_category_pills }}"
+    },
+    {
+      "type": "collection_list",
+      "id": "collection_list",
+      "label": "Curated category pills",
+      "info": "Leave empty to pull categories from the selected menu or store collections."
+    },
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Fallback navigation menu",
+      "default": "main-menu"
+    },
+    {
+      "type": "select",
+      "id": "section_width",
+      "label": "t:settings.width",
+      "options": [
+        {
+          "value": "page-width",
+          "label": "t:options.page"
+        },
+        {
+          "value": "full-width",
+          "label": "t:options.full"
+        }
+      ],
+      "default": "page-width"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 16
+    }
+  ],
+  "presets": [
+    {
+      "name": "Collection header"
+    }
+  ]
+}
+{% endschema %}

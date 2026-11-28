@@ -11,10 +11,65 @@
 {%- enddoc -%}
 
 {% stylesheet %}
+  .price-display {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35em 0.5em;
+    font-variant-numeric: tabular-nums;
+  }
+
   .price,
   .compare-at-price,
   .unit-price {
     white-space: nowrap;
+  }
+
+  .price-discount-badge {
+    font-size: 0.78em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #8c2d2d;
+    white-space: nowrap;
+  }
+
+  .product-details h1 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .product-details .price-display {
+    gap: 0.45em 0.65em;
+    align-items: center;
+  }
+
+  .product-details .price-display .price {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .product-details .price-display .compare-at-price {
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+
+  .product-details .price-display .price-discount-badge {
+    font-size: 0.6875rem;
+    padding: 3px 8px;
+    background-color: #fdf2f2;
+    border: 1px solid rgba(140, 45, 45, 0.22);
+    border-radius: 2px;
+    letter-spacing: 0.06em;
+  }
+
+  .product-details .tax-note.tax-note.tax-note {
+    margin-top: 4px;
+    font-size: 0.75rem;
+    letter-spacing: 0.01em;
+    color: rgb(var(--color-rgb, var(--color-foreground-rgb)) / 0.6);
   }
 
   .unit-price {

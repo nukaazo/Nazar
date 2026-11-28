@@ -11,12 +11,13 @@
     display: flex;
     flex-flow: column nowrap;
     gap: var(--product-card-gap);
-    align-items: var(--product-card-alignment);
+    align-items: var(--product-card-alignment, flex-start);
     text-decoration: none;
     color: var(--color, var(--color-foreground));
     padding-block: var(--padding-block-start) var(--padding-block-end);
     padding-inline: var(--padding-inline-start) var(--padding-inline-end);
     overflow: hidden;
+    width: 100%;
   }
 
   .product-grid__card swatches-variant-picker-component overflow-list::part(list) {
@@ -40,15 +41,28 @@
     height: 100%;
   }
 
-  /* Product card title truncation - applied on mobile regardless of view */
-  @media screen and (max-width: 749px) {
-    :is(.product-card, .product-grid__card) :is(h4, .h4) {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      -webkit-line-clamp: 3;
+  /* Product card title truncation and editorial refinement */
+  :is(.product-card, .product-grid__card) :is(h4, .h4, [role='heading']) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  :is(.product-card, .product-grid__card) .product-media img {
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) {
+    .product-card:hover .card-gallery .product-media img {
+      transform: scale(1.035);
     }
+  }
+
+  .product-card .card-gallery {
+    background-color: #f7f6f4;
   }
 
   .product-card__placeholder-image svg {

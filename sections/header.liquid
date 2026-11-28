@@ -105,7 +105,7 @@
     render 'header-actions', customer_account_menu: section.settings.customer_account_menu, display_style: section.settings.actions_display_style, section: section
   endcapture
 
-  if shop.customer_accounts_enabled
+  if shop.customer_accounts_enabled and section.settings.search_position != 'right'
     assign search_class = 'search-action--hidden-on-drawer'
   endif
 
@@ -141,7 +141,9 @@
   # Always render if search_row is bottom
   # Don't render when shop.customer_accounts_enabled is false and search_position is left and search_style is not none
   assign skip_drawer_search = false
-  if shop.customer_accounts_enabled == false and section.settings.search_position == 'left' and search_style != 'none'
+  if section.settings.search_position == 'right' and search_style != 'none'
+    assign skip_drawer_search = true
+  elsif shop.customer_accounts_enabled == false and section.settings.search_position == 'left' and search_style != 'none'
     assign skip_drawer_search = true
   endif
 
@@ -543,8 +545,10 @@
     }
   }
 
-  #header-component[data-menu-style='drawer'] .header__column {
-    display: contents;
+  @media screen and (max-width: 749px) {
+    #header-component[data-menu-style='drawer'] .header__column {
+      display: contents;
+    }
   }
 
   @media screen and (min-width: 750px) {
@@ -678,6 +682,20 @@
 
   .header[data-sticky-state='active'] {
     view-transition-name: sticky-header;
+    box-shadow: 0 4px 24px rgba(17, 17, 17, 0.06);
+  }
+
+  .header[data-sticky-state='active'] .header__underlay-closed {
+    backdrop-filter: blur(14px) saturate(160%);
+  }
+
+  .header .header-actions__action {
+    border-radius: 999px;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .header .header-actions__action:hover {
+    background-color: rgb(var(--color-foreground-rgb) / 0.05);
   }
 
   :active-view-transition-type(empty-cart-drawer) {
@@ -852,8 +870,9 @@
   }
 
   .header__column--right {
-    gap: var(--gap-xl);
+    gap: 2px;
     justify-content: flex-end;
+    align-items: center;
     grid-area: right;
 
     .overflow-menu::part(list) {
@@ -905,12 +924,11 @@
     }
 
     @media screen and (max-width: 749px) {
-      --header-template-columns: var(--header-mobile-bookend) var(--header-mobile-bookend) 1fr
-        var(--header-mobile-bookend) var(--header-mobile-bookend);
+      --header-template-columns: auto 1fr auto max-content max-content;
 
       grid-template-areas: 'leftA leftB center rightA rightB';
       grid-column: span 3;
-      column-gap: 0;
+      column-gap: 4px;
       align-items: center;
       padding-block: 0;
 
@@ -922,16 +940,8 @@
         grid-area: center;
       }
 
-      &:not(:has(header-actions)) .search-action {
-        grid-area: leftB;
-      }
-
-      &:not(:has(shopify-account)) .search-action {
-        grid-area: rightA;
-      }
-
       .search-action {
-        grid-area: leftB;
+        grid-area: rightA;
       }
 
       .header__icon--menu {
@@ -946,47 +956,43 @@
     }
   }
 
-  /* not ideal but we need to duplicate these styles for when touch comes into play
-    We could avoid the duplication using js to set the data-menu-style attribute on small screens instead of using @media queries */
-  #header-component[data-menu-style='drawer'] .header__columns {
-    --header-template-columns: var(--header-mobile-bookend) var(--header-mobile-bookend) 1fr
-      var(--header-mobile-bookend) var(--header-mobile-bookend);
+  /* Drawer mode uses 3 balanced columns on desktop so NAZAR stays dead center and right icons never overlap */
+  @media screen and (max-width: 749px) {
+    #header-component[data-menu-style='drawer'] .header__columns {
+      --header-template-columns: auto 1fr auto max-content max-content;
 
-    grid-template-areas: 'leftA leftB center rightA rightB';
-    grid-column: span 3;
-    column-gap: 0;
-    align-items: center;
-    padding-block: 0;
+      grid-template-areas: 'leftA leftB center rightA rightB';
+      grid-column: span 3;
+      column-gap: 4px;
+      align-items: center;
+      padding-block: 0;
+      padding-inline: var(--page-margin);
 
-    /* Match the page gutter so edge icons visually align with in-flow content.
-       --page-margin already includes the larger safe-area inset at this breakpoint. */
-    padding-inline: var(--page-margin);
+      .header-logo {
+        grid-area: center;
+      }
 
-    .header-logo {
-      grid-area: center;
+      .search-action {
+        grid-area: rightA;
+      }
+
+      .header__icon--menu {
+        justify-content: flex-start;
+        padding-inline: 0;
+      }
+
+      header-actions {
+        grid-area: rightB;
+        justify-content: flex-end;
+      }
     }
+  }
 
-    &:not(:has(header-actions)) .search-action {
-      grid-area: leftB;
-    }
-
-    &:not(:has(shopify-account)) .search-action {
-      grid-area: rightA;
-    }
-
-    .search-action {
-      grid-area: leftB;
-    }
-
-    /* Pin glyphs to the content edge of the 44px bookend; keep the full tap target */
-    .header__icon--menu {
-      justify-content: flex-start;
-      padding-inline: 0;
-    }
-
-    header-actions {
-      grid-area: rightB;
-      justify-content: flex-end;
+  @media screen and (min-width: 750px) {
+    #header-component[data-menu-style='drawer'] .header__columns {
+      grid-template-columns: 1fr auto 1fr;
+      grid-template-areas: 'left center right';
+      align-items: center;
     }
   }
 
@@ -1023,22 +1029,44 @@
     --button-color: var(--color-foreground);
     color: var(--button-color);
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 999px;
+    transition: background-color 0.18s ease, opacity var(--animation-speed) var(--animation-easing);
 
     &:hover {
       --button-color: var(--color-foreground);
+      background-color: rgba(17, 17, 17, 0.055);
     }
   }
 
   .header-actions__action:not(.account-button) .svg-wrapper {
-    height: var(--button-size);
-    width: var(--button-size);
+    height: 20px;
+    width: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .header-actions__action:not(.account-button) svg {
-    width: var(--icon-size-md);
-    height: var(--icon-size-md);
+    width: 20px;
+    height: 20px;
+  }
+
+  @media screen and (max-width: 749px) {
+    .header-actions__action {
+      width: 36px;
+      height: 36px;
+    }
+
+    .header-actions__cart-icon {
+      width: 36px;
+      height: 36px;
+    }
   }
 
   .header:has(#Details-menu-drawer-container[open]) {

@@ -588,6 +588,22 @@
             {%- endfor -%}
           {% endif %}
         </ul>
+        <div class="nazar-drawer-curated">
+          {% if linklist.links.size <= 4 %}
+            <p class="nazar-drawer-curated__eyebrow">The Saree Edit</p>
+            <ul class="nazar-drawer-curated__list list-unstyled" role="list">
+              <li><a href="/collections/all" class="nazar-drawer-curated__link">All Sarees <span aria-hidden="true">&rarr;</span></a></li>
+              <li><a href="/collections/all?category=silk" class="nazar-drawer-curated__link">Silk &amp; Banarasi <span aria-hidden="true">&rarr;</span></a></li>
+              <li><a href="/collections/all?category=bridal" class="nazar-drawer-curated__link">Bridal Edit <span aria-hidden="true">&rarr;</span></a></li>
+              <li><a href="/collections/all?category=organza" class="nazar-drawer-curated__link">Organza &amp; Tissue <span aria-hidden="true">&rarr;</span></a></li>
+              <li><a href="/collections/all?category=handloom" class="nazar-drawer-curated__link">Handloom &amp; Linen <span aria-hidden="true">&rarr;</span></a></li>
+            </ul>
+          {% endif %}
+          <div class="nazar-drawer-curated__actions">
+            <a href="/collections/all?view=wishlist" class="nazar-drawer-curated__btn">Saved Wishlist</a>
+            <a href="/cart" class="nazar-drawer-curated__btn nazar-drawer-curated__btn--dark">Shopping Bag</a>
+          </div>
+        </div>
       </nav>
       <div
         class="menu-drawer__utility-links menu-drawer__animated-element"
@@ -808,16 +824,40 @@
 
   .menu-drawer-container .header__icon--summary {
     color: var(--color-foreground);
-    display: flex;
+    display: inline-flex;
     justify-content: center;
     align-items: center;
-    padding: var(--padding-lg);
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 999px;
+    transition: background-color 0.18s ease, transform 0.18s ease;
+  }
+
+  .menu-drawer-container .header__icon--summary:hover {
+    background-color: rgba(17, 17, 17, 0.055);
   }
 
   .header__icon--summary .header-drawer-icon {
     margin: auto;
     width: var(--icon-size-xs);
     height: var(--icon-size-xs);
+  }
+
+  .header__icon--summary .header-drawer-icon--open {
+    width: 18px;
+    height: 14px;
+  }
+
+  .header__icon--summary .header-drawer-icon--open svg {
+    width: 18px;
+    height: 14px;
+    transition: transform 0.18s ease;
+  }
+
+  .menu-drawer-container .header__icon--summary:hover .header-drawer-icon--open svg path:nth-child(2) {
+    transform: scaleX(1.22);
+    transform-origin: left center;
   }
 
   .menu-drawer__featured-content {
@@ -1538,5 +1578,85 @@
 
   .drawer-localization .language-selector .svg-wrapper.icon-caret svg {
     transform: none;
+  }
+
+  .nazar-drawer-curated {
+    padding: 18px var(--padding-xl) 22px;
+    border-top: 1px solid #ececec;
+    margin-top: 8px;
+  }
+
+  .nazar-drawer-curated__eyebrow {
+    margin: 0 0 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #777777;
+  }
+
+  .nazar-drawer-curated__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 0 18px;
+    padding: 0;
+  }
+
+  .nazar-drawer-curated__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 2px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #111111;
+    text-decoration: none;
+    border-bottom: 1px solid #f4f4f4;
+    transition: padding-inline-start 0.16s ease, color 0.16s ease;
+  }
+
+  .nazar-drawer-curated__link:hover {
+    padding-inline-start: 6px;
+    color: #555555;
+  }
+
+  .nazar-drawer-curated__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .nazar-drawer-curated__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #111111;
+    background: #ffffff;
+    border: 1px solid #d9d9d9;
+    border-radius: 2px;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+  }
+
+  .nazar-drawer-curated__btn:hover {
+    background: #f5f5f5;
+    border-color: #111111;
+  }
+
+  .nazar-drawer-curated__btn--dark {
+    background: #111111;
+    color: #ffffff;
+    border-color: #111111;
+  }
+
+  .nazar-drawer-curated__btn--dark:hover {
+    background: #2b2b2b;
+    color: #ffffff;
   }
 {% endstylesheet %}

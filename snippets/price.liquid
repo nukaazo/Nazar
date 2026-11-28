@@ -13,12 +13,18 @@
   assign show_unit_price = show_unit_price | default: false
   assign show_sale_price_first = show_sale_price_first | default: false
   assign selected_variant = product_resource.selected_or_first_available_variant
-  assign price = selected_variant.price
-  assign compare_at_price = selected_variant.compare_at_price
+  assign raw_price = selected_variant.price
+  assign raw_compare_at_price = selected_variant.compare_at_price
+  assign price = raw_price
+  assign compare_at_price = raw_compare_at_price
 
   assign show_compare_price = false
+  assign discount_percent = 0
   if compare_at_price > price
     assign show_compare_price = true
+    if raw_compare_at_price > 0
+      assign discount_percent = raw_compare_at_price | minus: raw_price | times: 100.0 | divided_by: raw_compare_at_price | round
+    endif
   endif
 
   if product_resource == blank
@@ -74,7 +80,7 @@
   endif
 -%}
 
-<div ref="priceContainer">
+<div ref="priceContainer" class="price-display">
   {% if has_volume_pricing %}
     {% comment %} Volume pricing display {% endcomment %}
     {% if show_compare_price %}
@@ -109,6 +115,9 @@
           <bdi>{{ price | default: '&nbsp;' }}</bdi>
         </span>
       {% endif %}
+      {%- if discount_percent > 0 -%}
+        <span class="price-discount-badge">{{ discount_percent }}% OFF</span>
+      {%- endif -%}
     {% else %}
       <span class="price"
         ><bdi>{{ price | default: '&nbsp;' }}</bdi></span

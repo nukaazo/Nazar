@@ -61,16 +61,21 @@
     align-items: center;
     justify-content: flex-start;
     gap: 0;
-    background: linear-gradient(var(--quick-add-background, var(--color-background)) 0 100%) padding-box;
+    background: rgba(255, 255, 255, 0.94);
     padding: 0;
     border-radius: 50px;
-    border: 2px solid hsl(0 0% 0% / 0.15);
+    border: 1px solid rgba(17, 17, 17, 0.14);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
     height: var(--button-size-md);
     width: var(--quick-add-collapsed-width);
     cursor: pointer;
     opacity: var(--quick-add-mobile-opacity, 0);
     overflow: hidden;
     color: var(--quick-add-foreground, var(--color-foreground));
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     pointer-events: all;
     position: absolute;
     inset-inline-end: var(--quick-add-inset-inline-end);
@@ -78,7 +83,7 @@
     max-inline-size: calc(100% - var(--quick-add-inset-inline-end));
     min-inline-size: 0;
     white-space: nowrap;
-    backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(160%);
     interpolate-size: allow-keywords;
 
     &:hover {
