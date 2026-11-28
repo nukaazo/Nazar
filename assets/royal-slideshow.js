@@ -2,7 +2,7 @@
  * <royal-slideshow>
  *
  * Fading hero carousel. Autoplay timing is driven by the CSS progress animation on the active
- * tab (`.royal-hero__tab-fill`): when it ends, the slideshow advances. Pausing therefore only
+ * tab (`.hero-slider__dot-fill`): when it ends, the slideshow advances. Pausing therefore only
  * needs `animation-play-state: paused` (via [data-paused]), and the progress bar always matches
  * the real timing.
  */
@@ -141,7 +141,7 @@ class RoyalSlideshow extends HTMLElement {
 
   /** @param {AnimationEvent} event */
   #onAnimationEnd = (event) => {
-    if (!this.autoplay || event.animationName !== 'rh-progress') return;
+    if (!this.autoplay || event.animationName !== 'hs-progress') return;
     this.next();
   };
 

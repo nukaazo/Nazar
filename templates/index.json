@@ -11,86 +11,54 @@
     "royal_hero": {
       "type": "royal-hero-slideshow",
       "blocks": {
-        "slide_banarasi": {
+        "slide_silk": {
           "type": "slide",
           "settings": {
-            "placeholder_tone": "maroon",
-            "eyebrow": "The Banarasi Edit",
-            "heading": "Woven in <em>Gold</em>, Worn with Grace",
-            "text": "<p>Handwoven silk sarees with real zari, made by master weavers of Varanasi.</p>",
-            "nav_label": "Banarasi Silk",
-            "button_label": "Shop the collection",
+            "heading": "The Silk Edit",
+            "button_label": "Shop now",
             "button_link": "shopify://collections/all",
-            "button_2_label": "Explore lookbook",
-            "content_horizontal": "left",
-            "content_vertical": "middle",
-            "text_tone": "light"
-          }
-        },
-        "slide_kanjeevaram": {
-          "type": "slide",
-          "settings": {
-            "placeholder_tone": "emerald",
-            "eyebrow": "Kanjeevaram Heritage",
-            "heading": "Temple Borders, <em>Timeless</em> Silk",
-            "text": "<p>Pure mulberry silk from Kanchipuram, made for wedding days and celebrations.</p>",
-            "nav_label": "Kanjeevaram",
-            "button_label": "Discover Kanjeevaram",
-            "button_link": "shopify://collections/all",
-            "button_2_label": "",
-            "content_horizontal": "center",
-            "content_vertical": "middle",
-            "text_tone": "light"
+            "full_slide_link": true,
+            "content_position": "bottom-center",
+            "text_tone": "light",
+            "image_position": "object-position: center"
           }
         },
         "slide_bridal": {
           "type": "slide",
           "settings": {
-            "placeholder_tone": "rani",
-            "eyebrow": "The Bridal Trousseau",
-            "heading": "For the Bride Who <em>Shines</em>",
-            "text": "<p>Heirloom sarees picked for your most special day. Buy 2, get 1 free this season.</p>",
-            "nav_label": "Bridal",
-            "button_label": "Shop bridal",
+            "heading": "Bridal Collection",
+            "button_label": "Shop now",
             "button_link": "shopify://collections/all",
-            "button_2_label": "Book a video call",
-            "content_horizontal": "right",
-            "content_vertical": "middle",
-            "text_tone": "light"
+            "full_slide_link": true,
+            "content_position": "bottom-center",
+            "text_tone": "light",
+            "image_position": "object-position: center"
           }
         },
         "slide_festive": {
           "type": "slide",
           "settings": {
-            "placeholder_tone": "peacock",
-            "eyebrow": "Festive Season",
-            "heading": "Celebrate in <em>Colour</em>",
-            "text": "<p>Light organza, soft georgette and Chanderi for every festive gathering.</p>",
-            "nav_label": "Festive Wear",
-            "button_label": "Shop festive",
+            "heading": "Festive Wear",
+            "button_label": "Shop now",
             "button_link": "shopify://collections/all",
-            "button_2_label": "",
-            "content_horizontal": "left",
-            "content_vertical": "bottom",
-            "text_tone": "light"
+            "full_slide_link": true,
+            "content_position": "bottom-center",
+            "text_tone": "light",
+            "image_position": "object-position: center"
           }
         }
       },
       "block_order": [
-        "slide_banarasi",
-        "slide_kanjeevaram",
+        "slide_silk",
         "slide_bridal",
         "slide_festive"
       ],
       "settings": {
-        "height": "full",
+        "height": "large",
         "autoplay": true,
-        "speed": 6,
+        "speed": 5,
         "show_arrows": true,
-        "show_tab_labels": true,
-        "show_frame": true,
-        "overlay_opacity": 70,
-        "accent_color": "#d4af61",
+        "overlay": true,
         "aria_label": "Featured collections"
       }
     },

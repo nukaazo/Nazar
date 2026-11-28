@@ -348,6 +348,9 @@
   {% if sticky %}
     sticky="{{ sticky }}"
   {% endif %}
+  {% if section.settings.always_use_drawer %}
+    data-force-drawer
+  {% endif %}
   data-skip-node-update
   data-scroll-direction="none"
   {% if section.settings.menu_row == 'top' and bottom_row_blocks.size > 0 %}
@@ -393,7 +396,8 @@
       if (!headerComponent) return;
 
       const isTouchDevice = 'ontouchstart' in window && navigator.maxTouchPoints > 0;
-      headerComponent.dataset.menuStyle = isTouchDevice ? 'drawer' : 'menu';
+      const forceDrawer = headerComponent.hasAttribute('data-force-drawer');
+      headerComponent.dataset.menuStyle = isTouchDevice || forceDrawer ? 'drawer' : 'menu';
     })();
   </script>
   <div class="header__underlay header__underlay-closed"></div>
@@ -1304,6 +1308,13 @@
     {
       "type": "header",
       "content": "t:content.menu"
+    },
+    {
+      "type": "checkbox",
+      "id": "always_use_drawer",
+      "label": "Show menu as a hamburger on all screens",
+      "info": "Puts the menu icon on the left, the logo in the center, and opens all menus in a side drawer.",
+      "default": true
     },
     {
       "type": "select",

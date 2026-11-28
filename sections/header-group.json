@@ -17,41 +17,25 @@
         "offer_b2g1": {
           "type": "offer",
           "settings": {
-            "badge": "Festive Offer",
-            "text": "<b>Buy 2, Get 1 Free</b> on all silk sarees",
-            "code": "",
-            "link_label": "Shop now",
+            "text": "Buy 2 Get 1 Free",
             "link": "shopify://collections/all"
-          }
-        },
-        "offer_shipping": {
-          "type": "offer",
-          "settings": {
-            "badge": "Royal Welcome",
-            "text": "Extra <b>10% off</b> your first order",
-            "code": "NAZAR10",
-            "link_label": "",
-            "link": ""
           }
         }
       },
       "block_order": [
-        "offer_b2g1",
-        "offer_shipping"
+        "offer_b2g1"
       ],
       "settings": {
         "timer_mode": "first_visit",
         "duration_minutes": 30,
         "after_expiry": "midnight",
-        "timer_label": "Offer ends in",
-        "midnight_label": "Today only · ends in",
-        "campaign_id": "festive-1",
+        "timer_label": "Ends in",
+        "midnight_label": "Ends tonight",
+        "campaign_id": "offer-1",
         "rotate_speed": 5,
-        "dismissible": true,
-        "background_color": "#4a0a14",
-        "background_color_2": "#7a1424",
-        "text_color": "#fbf3e2",
-        "accent_color": "#d4af61"
+        "dismissible": false,
+        "background_color": "#000000",
+        "text_color": "#ffffff"
       }
     },
     "header_section": {
@@ -111,7 +95,8 @@
         "background_color_top": "{{ settings.color_palette.background }}",
         "enable_transparent_header_home": false,
         "enable_transparent_header_product": false,
-        "enable_transparent_header_collection": false
+        "enable_transparent_header_collection": false,
+        "always_use_drawer": true
       }
     }
   },
