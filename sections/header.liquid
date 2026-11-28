@@ -137,20 +137,10 @@
     render 'search', style: search_style, class: search_class, display_style: section.settings.actions_display_style
   endcapture
 
-  # Skip drawer search under specific conditions:
-  # Always render if search_row is bottom
-  # Don't render when shop.customer_accounts_enabled is false and search_position is left and search_style is not none
-  assign skip_drawer_search = false
-  if section.settings.search_position == 'right' and search_style != 'none'
-    assign skip_drawer_search = true
-  elsif shop.customer_accounts_enabled == false and section.settings.search_position == 'left' and search_style != 'none'
-    assign skip_drawer_search = true
-  endif
-
-  if section.settings.search_row == 'bottom' or search_style != 'none' and skip_drawer_search == false
-    # Mobile search duplicate for when search is not in the right order for mobile layout
+  if section.settings.search_row == 'bottom' or search_style != 'none'
+    # Mobile search icon placed symmetrically in leftB beside hamburger on <750px
     capture drawer_search
-      render 'search', class: 'search-action--hidden-on-menu', style: search_style, display_style: section.settings.actions_display_style
+      render 'search', class: 'search-action--mobile-left', style: search_style, display_style: 'icon'
     endcapture
   endif
 
@@ -924,9 +914,9 @@
     }
 
     @media screen and (max-width: 749px) {
-      --header-template-columns: auto 1fr auto max-content max-content;
+      --header-template-columns: 40px 40px 1fr 84px;
 
-      grid-template-areas: 'leftA leftB center rightA rightB';
+      grid-template-areas: 'leftA leftB center right';
       grid-column: span 3;
       column-gap: 4px;
       align-items: center;
@@ -940,17 +930,26 @@
         grid-area: center;
       }
 
-      .search-action {
-        grid-area: rightA;
+      .search-action--mobile-left {
+        display: flex;
+        grid-area: leftB;
+      }
+
+      .search-action:not(.search-action--mobile-left),
+      .header-actions__account-trigger,
+      .account-button {
+        display: none !important;
       }
 
       .header__icon--menu {
         justify-content: flex-start;
         padding-inline: 0;
+        width: 40px;
+        height: 40px;
       }
 
       header-actions {
-        grid-area: rightB;
+        grid-area: right;
         justify-content: flex-end;
       }
     }
@@ -959,9 +958,9 @@
   /* Drawer mode uses 3 balanced columns on desktop so NAZAR stays dead center and right icons never overlap */
   @media screen and (max-width: 749px) {
     #header-component[data-menu-style='drawer'] .header__columns {
-      --header-template-columns: auto 1fr auto max-content max-content;
+      --header-template-columns: 40px 40px 1fr 84px;
 
-      grid-template-areas: 'leftA leftB center rightA rightB';
+      grid-template-areas: 'leftA leftB center right';
       grid-column: span 3;
       column-gap: 4px;
       align-items: center;
@@ -972,23 +971,36 @@
         grid-area: center;
       }
 
-      .search-action {
-        grid-area: rightA;
+      .search-action--mobile-left {
+        display: flex;
+        grid-area: leftB;
+      }
+
+      .search-action:not(.search-action--mobile-left),
+      .header-actions__account-trigger,
+      .account-button {
+        display: none !important;
       }
 
       .header__icon--menu {
         justify-content: flex-start;
         padding-inline: 0;
+        width: 40px;
+        height: 40px;
       }
 
       header-actions {
-        grid-area: rightB;
+        grid-area: right;
         justify-content: flex-end;
       }
     }
   }
 
   @media screen and (min-width: 750px) {
+    .search-action--mobile-left {
+      display: none !important;
+    }
+
     #header-component[data-menu-style='drawer'] .header__columns {
       grid-template-columns: 1fr auto 1fr;
       grid-template-areas: 'left center right';
@@ -1059,13 +1071,13 @@
 
   @media screen and (max-width: 749px) {
     .header-actions__action {
-      width: 36px;
-      height: 36px;
+      width: 40px;
+      height: 40px;
     }
 
     .header-actions__cart-icon {
-      width: 36px;
-      height: 36px;
+      width: 40px;
+      height: 40px;
     }
   }
 

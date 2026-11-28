@@ -203,6 +203,11 @@
       const trigger = event.target.closest('[data-open-account-modal]');
       if (trigger) {
         event.preventDefault();
+        const openDrawer = document.querySelector('#Details-menu-drawer-container[open]');
+        if (openDrawer) {
+          openDrawer.removeAttribute('open');
+          openDrawer.classList.remove('menu-open');
+        }
         openAuthModal();
       }
     });

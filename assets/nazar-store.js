@@ -225,6 +225,10 @@ const NazarStore = {
       btn.classList.toggle('is-signed-in', signedIn);
       btn.setAttribute('aria-label', signedIn ? `Account (${user.name || '+91 ' + user.phone})` : 'Login with Phone Number');
       btn.setAttribute('title', signedIn ? `Signed in: +91 ${user.phone}` : 'Login with Phone Number');
+      const drawerLbl = btn.querySelector('[data-drawer-account-label]');
+      if (drawerLbl) {
+        drawerLbl.textContent = signedIn ? `${user.name || 'Account'} (+91 ${user.phone})` : 'Login / My Account';
+      }
     });
   },
 
