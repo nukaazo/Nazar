@@ -1,85 +1,140 @@
 {%- doc -%}
   Editorial Customer Reviews section for Product Details Page.
-  Includes verified buyer summary, rating breakdown bars, calm monochrome cards,
-  and an inline browser-persisted Write a Review drawer form.
+  Inspired by Oyela's high-trust customer proof & social ribbon:
+  features an overall 4.9/5 verified rating header, interactive filter chips,
+  an infinite auto-scrolling horizontal marquee track with pause-on-hover & manual step controls,
+  and an inline browser-persisted Write a Review form.
 
   @param {string} [product_handle] - Optional handle key for per-product stored reviews
   @param {string} [product_title] - Optional product title displayed in review header or empty state
 {%- enddoc -%}
 
 <div class="pdp-reviews" data-pdp-reviews data-review-key="{{ product_handle | default: 'saree-collection' | escape }}">
-  <div class="pdp-reviews__header">
-    <div class="pdp-reviews__score-block">
-      <div class="pdp-reviews__eyebrow">Verified Buyer Feedback</div>
-      <h2 class="pdp-reviews__heading">Customer Reviews</h2>
-      <div class="pdp-reviews__summary-row">
-        <span class="pdp-reviews__avg" id="ReviewsAvgScore">4.9</span>
-        <div class="pdp-reviews__stars" aria-label="4.9 out of 5 stars">
-          {%- for i in (1..5) -%}
-            <svg viewBox="0 0 20 20" width="14" height="14" fill="#111111" aria-hidden="true">
-              <path d="M10 2.2l2.35 4.76 5.25.76-3.8 3.7.9 5.23L10 14.18l-4.7 2.47.9-5.23-3.8-3.7 5.25-.76L10 2.2Z"/>
-            </svg>
-          {%- endfor -%}
+  <div class="pdp-reviews__inner">
+    <!-- Header: Oyela-Inspired Social Proof & Rating Overview -->
+    <div class="pdp-reviews__hero">
+      <div class="pdp-reviews__score-col">
+        <div class="pdp-reviews__eyebrow">100% Authentic Buyer Feedback</div>
+        <h2 class="pdp-reviews__heading">Customer Reviews</h2>
+        <div class="pdp-reviews__rating-box">
+          <span class="pdp-reviews__big-score" id="ReviewsAvgScore">4.9</span>
+          <div class="pdp-reviews__score-meta">
+            <div class="pdp-reviews__stars-row" aria-label="4.9 out of 5 stars">
+              {%- for i in (1..5) -%}
+                <svg viewBox="0 0 20 20" width="14" height="14" fill="#111111" aria-hidden="true">
+                  <path d="M10 2.2l2.35 4.76 5.25.76-3.8 3.7.9 5.23L10 14.18l-4.7 2.47.9-5.23-3.8-3.7 5.25-.76L10 2.2Z"/>
+                </svg>
+              {%- endfor -%}
+            </div>
+            <span class="pdp-reviews__verified-count" id="ReviewsTotalCount">Based on 142 verified orders</span>
+          </div>
         </div>
-        <span class="pdp-reviews__total" id="ReviewsTotalCount">Based on 142 reviews</span>
+        <div class="pdp-reviews__recommend-pill">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 8.5 6.5 12 13 4"/>
+          </svg>
+          <span>98% of customers recommend our sarees</span>
+        </div>
       </div>
-      <p class="pdp-reviews__fit-note">94% of buyers say the weave, zari work &amp; drape match as shown.</p>
+
+      <!-- Rating Breakdown Bars -->
+      <div class="pdp-reviews__bars-col" aria-label="Rating breakdown">
+        <div class="pdp-reviews__bar-row">
+          <span>5 stars</span>
+          <div class="pdp-reviews__bar-track"><span style="width: 88%;"></span></div>
+          <span>88%</span>
+        </div>
+        <div class="pdp-reviews__bar-row">
+          <span>4 stars</span>
+          <div class="pdp-reviews__bar-track"><span style="width: 9%;"></span></div>
+          <span>9%</span>
+        </div>
+        <div class="pdp-reviews__bar-row">
+          <span>3 stars</span>
+          <div class="pdp-reviews__bar-track"><span style="width: 3%;"></span></div>
+          <span>3%</span>
+        </div>
+      </div>
+
+      <!-- Action & Controls -->
+      <div class="pdp-reviews__cta-col">
+        <button type="button" class="pdp-reviews__write-btn" id="ToggleWriteReviewBtn">
+          + Write a Review
+        </button>
+        <div class="pdp-reviews__manual-nav">
+          <button type="button" class="pdp-reviews__nav-btn" id="PdpReviewsPrevBtn" aria-label="Previous reviews">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="10 3 5 8 10 13"/>
+            </svg>
+          </button>
+          <button type="button" class="pdp-reviews__nav-btn" id="PdpReviewsNextBtn" aria-label="Next reviews">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 3 11 8 6 13"/>
+            </svg>
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div class="pdp-reviews__bars" aria-label="Rating breakdown">
-      <div class="pdp-reviews__bar-row"><span>5 stars</span><div class="pdp-reviews__bar-track"><span style="width: 88%;"></span></div><span>88%</span></div>
-      <div class="pdp-reviews__bar-row"><span>4 stars</span><div class="pdp-reviews__bar-track"><span style="width: 9%;"></span></div><span>9%</span></div>
-      <div class="pdp-reviews__bar-row"><span>3 stars</span><div class="pdp-reviews__bar-track"><span style="width: 3%;"></span></div><span>3%</span></div>
+    <!-- Filter Pills (Oyela Reference) -->
+    <div class="pdp-reviews__filters" role="tablist" aria-label="Filter customer reviews">
+      <button type="button" class="pdp-reviews__filter-chip is-active" data-rev-filter="all">All Reviews (142)</button>
+      <button type="button" class="pdp-reviews__filter-chip" data-rev-filter="5star">5 Star Ratings (126)</button>
+      <button type="button" class="pdp-reviews__filter-chip" data-rev-filter="drape">Drape &amp; Fall (84)</button>
+      <button type="button" class="pdp-reviews__filter-chip" data-rev-filter="fabric">Silk &amp; Zari (92)</button>
+      <button type="button" class="pdp-reviews__filter-chip" data-rev-filter="delivery">Fast Delivery (110)</button>
     </div>
 
-    <div class="pdp-reviews__cta-col">
-      <button type="button" class="pdp-reviews__write-btn" id="ToggleWriteReviewBtn">
-        Write a Review
-      </button>
+    <!-- Write a Review Form (Hidden by default) -->
+    <form id="PdpWriteReviewForm" class="pdp-reviews__form" hidden novalidate>
+      <div class="pdp-reviews__form-head">
+        <h3>Share Your Verified Experience</h3>
+        <p>Help other buyers with insights on fabric texture, zari sheen, blouse fit, and delivery.</p>
+      </div>
+      <div class="pdp-reviews__form-grid">
+        <div class="pdp-reviews__field">
+          <label for="RevName">Your Name</label>
+          <input id="RevName" type="text" required placeholder="e.g. Meera Kapoor">
+        </div>
+        <div class="pdp-reviews__field">
+          <label for="RevCity">City</label>
+          <input id="RevCity" type="text" placeholder="e.g. New Delhi">
+        </div>
+        <div class="pdp-reviews__field">
+          <label for="RevRating">Rating</label>
+          <select id="RevRating">
+            <option value="5">5 Stars — Excellent &amp; Authentic</option>
+            <option value="4">4 Stars — Very Good</option>
+            <option value="3">3 Stars — Good</option>
+            <option value="2">2 Stars — Fair</option>
+            <option value="1">1 Star — Needs Improvement</option>
+          </select>
+        </div>
+        <div class="pdp-reviews__field">
+          <label for="RevVariant">Option Purchased</label>
+          <input id="RevVariant" type="text" placeholder="e.g. Unstitched Blouse Piece">
+        </div>
+        <div class="pdp-reviews__field pdp-reviews__field--full">
+          <label for="RevTitle">Review Headline</label>
+          <input id="RevTitle" type="text" required placeholder="e.g. Heirloom drape without feeling heavy">
+        </div>
+        <div class="pdp-reviews__field pdp-reviews__field--full">
+          <label for="RevBody">Your Experience</label>
+          <textarea id="RevBody" rows="3" required placeholder="Share your experience wearing the saree, the zari finishing, delivery speed, and how it draped..."></textarea>
+        </div>
+      </div>
+      <p id="RevFormErr" class="pdp-reviews__err" hidden></p>
+      <div class="pdp-reviews__form-actions">
+        <button type="submit" class="button pdp-reviews__submit-btn">Publish Review</button>
+        <button type="button" class="pdp-reviews__cancel-btn" id="CancelWriteReviewBtn">Cancel</button>
+      </div>
+    </form>
+
+    <!-- Auto-Scrolling Marquee Track -->
+    <div class="pdp-reviews__carousel-wrapper" id="PdpReviewsCarouselWrapper">
+      <div class="pdp-reviews__track" id="PdpReviewsTrack" role="region" aria-label="Customer review cards auto-scrolling ticker"></div>
     </div>
   </div>
-
-  <form id="PdpWriteReviewForm" class="pdp-reviews__form" hidden novalidate>
-    <div class="pdp-reviews__form-grid">
-      <div class="pdp-reviews__field">
-        <label for="RevName">Your Name</label>
-        <input id="RevName" type="text" required placeholder="e.g. Meera Kapoor">
-      </div>
-      <div class="pdp-reviews__field">
-        <label for="RevCity">City</label>
-        <input id="RevCity" type="text" placeholder="e.g. New Delhi">
-      </div>
-      <div class="pdp-reviews__field">
-        <label for="RevRating">Rating</label>
-        <select id="RevRating">
-          <option value="5">5 Stars — Excellent</option>
-          <option value="4">4 Stars — Very Good</option>
-          <option value="3">3 Stars — Good</option>
-          <option value="2">2 Stars — Fair</option>
-          <option value="1">1 Star — Needs Improvement</option>
-        </select>
-      </div>
-      <div class="pdp-reviews__field">
-        <label for="RevVariant">Option Purchased</label>
-        <input id="RevVariant" type="text" placeholder="e.g. Unstitched Blouse Piece">
-      </div>
-      <div class="pdp-reviews__field pdp-reviews__field--full">
-        <label for="RevTitle">Headline</label>
-        <input id="RevTitle" type="text" required placeholder="Summary of your experience">
-      </div>
-      <div class="pdp-reviews__field pdp-reviews__field--full">
-        <label for="RevBody">Review</label>
-        <textarea id="RevBody" rows="3" required placeholder="Share your thoughts on fabric weight, fall, zari finish, and delivery..."></textarea>
-      </div>
-    </div>
-    <p id="RevFormErr" class="pdp-reviews__err" hidden></p>
-    <div class="pdp-reviews__form-actions">
-      <button type="submit" class="button pdp-reviews__submit-btn">Submit Review</button>
-      <button type="button" class="pdp-reviews__cancel-btn" id="CancelWriteReviewBtn">Cancel</button>
-    </div>
-  </form>
-
-  <div class="pdp-reviews__grid" id="PdpReviewsGrid"></div>
 </div>
 
 <script>
@@ -87,9 +142,11 @@
     const STORAGE_KEY = 'nazar-reviews-v1';
     const DEFAULT_REVIEWS = [
       {
+        id: 'rev-1',
         name: 'Meera Kapoor',
         city: 'New Delhi',
         rating: 5,
+        tag: 'drape',
         option: 'Unstitched Blouse Piece',
         title: 'Heirloom drape without feeling heavy',
         body: 'Wore this to an evening reception and the zari border caught warm lighting effortlessly. The selvedge finishing and fall around the pleats look custom tailored.',
@@ -97,42 +154,74 @@
         verified: true,
       },
       {
+        id: 'rev-2',
         name: 'Ananya Iyer',
         city: 'Bengaluru',
         rating: 5,
+        tag: 'fabric',
         option: 'Pre-Stitched Blouse',
         title: 'True to shade and crisp dispatch',
-        body: 'Arrived in 3 days in protective muslin packaging. The silk weight feels authentic and breathable even after wearing it for six hours.',
+        body: 'Arrived in 3 days in protective muslin packaging. The silk weight feels authentic and breathable even after wearing it for six continuous hours.',
         date: '09 Nov 2026',
         verified: true,
       },
       {
+        id: 'rev-3',
         name: 'Kavya Deshmukh',
         city: 'Pune',
         rating: 5,
+        tag: 'delivery',
         option: 'Unstitched Blouse Piece',
-        title: 'Clean editorial finish, subtle sheen',
-        body: 'Loved that the metallic work is understated rather than brassy. Cash on delivery worked seamlessly at doorstep.',
+        title: 'Clean editorial finish, subtle metallic sheen',
+        body: 'Loved that the metallic work is understated rather than brassy. Cash on delivery worked seamlessly at doorstep with instant tracking.',
         date: '02 Nov 2026',
         verified: true,
       },
       {
+        id: 'rev-4',
         name: 'Rhea Malhotra',
         city: 'Mumbai',
         rating: 4,
+        tag: 'drape',
         option: 'Pre-Draped Ready-to-Wear',
-        title: 'Saves so much draping time',
+        title: 'Saves so much draping time for weddings',
         body: 'The pre-pleated waist stays neat all night and pairs cleanly with heirloom jewellery. Slightly long pallu which actually drapes nicely.',
         date: '26 Oct 2026',
         verified: true,
       },
+      {
+        id: 'rev-5',
+        name: 'Pooja Venkatesh',
+        city: 'Chennai',
+        rating: 5,
+        tag: 'fabric',
+        option: 'Unstitched Blouse Piece',
+        title: 'Pure Katan silk handfeel is unmistakable',
+        body: 'The kadwa antique gold zari has genuine craftsmanship depth. Soft to touch, doesn’t snag on bangles, and the color matches the photographs 100%.',
+        date: '18 Oct 2026',
+        verified: true,
+      },
+      {
+        id: 'rev-6',
+        name: 'Shreya Singhania',
+        city: 'Kolkata',
+        rating: 5,
+        tag: 'delivery',
+        option: 'Pre-Draped Ready-to-Wear',
+        title: 'Compliments all evening, zero hassle',
+        body: 'Ordered with express delivery for a festive dinner. Delivered in 2 days across Kolkata. Beautiful fall, rich Banarasi border, and very comfortable.',
+        date: '12 Oct 2026',
+        verified: true,
+      },
     ];
+
+    let currentFilter = 'all';
 
     const renderStars = (n) => {
       const count = Math.max(1, Math.min(5, Number(n || 5)));
       let out = '';
       for (let i = 0; i < 5; i++) {
-        out += `<svg viewBox="0 0 20 20" width="12" height="12" fill="${i < count ? '#111111' : '#dcdcdc'}" aria-hidden="true"><path d="M10 2.2l2.35 4.76 5.25.76-3.8 3.7.9 5.23L10 14.18l-4.7 2.47.9-5.23-3.8-3.7 5.25-.76L10 2.2Z"/></svg>`;
+        out += `<svg viewBox="0 0 20 20" width="13" height="13" fill="${i < count ? '#111111' : '#d8d8d8'}" aria-hidden="true"><path d="M10 2.2l2.35 4.76 5.25.76-3.8 3.7.9 5.23L10 14.18l-4.7 2.47.9-5.23-3.8-3.7 5.25-.76L10 2.2Z"/></svg>`;
       }
       return out;
     };
@@ -147,44 +236,84 @@
       }
     };
 
+    const buildCardHtml = (rev) => `
+      <article class="pdp-reviews__card" data-rev-id="${rev.id || ''}">
+        <div class="pdp-reviews__card-head">
+          <div class="pdp-reviews__card-rating">
+            <div class="pdp-reviews__card-stars" aria-label="${rev.rating} out of 5 stars">${renderStars(rev.rating)}</div>
+            ${rev.verified ? `
+              <span class="pdp-reviews__verified-tag">
+                <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="3 8.5 6.5 12 13 4"/>
+                </svg>
+                Verified Buyer
+              </span>` : ''}
+          </div>
+          <span class="pdp-reviews__date">${rev.date || 'Recent'}</span>
+        </div>
+
+        <h3 class="pdp-reviews__card-title">${rev.title}</h3>
+        <p class="pdp-reviews__card-body">${rev.body}</p>
+
+        <div class="pdp-reviews__card-foot">
+          <div class="pdp-reviews__card-author">
+            <strong>${rev.name}</strong>
+            ${rev.city ? `<span> · ${rev.city}</span>` : ''}
+          </div>
+          ${rev.option ? `<span class="pdp-reviews__card-variant">${rev.option}</span>` : ''}
+        </div>
+      </article>`;
+
     const renderReviews = () => {
-      const grid = document.getElementById('PdpReviewsGrid');
-      if (!grid) return;
+      const track = document.getElementById('PdpReviewsTrack');
+      if (!track) return;
       const custom = getCustomReviews();
       const all = [...custom, ...DEFAULT_REVIEWS];
 
       const totalEl = document.getElementById('ReviewsTotalCount');
       if (totalEl) {
-        totalEl.textContent = `Based on ${142 + custom.length} reviews`;
+        totalEl.textContent = `Based on ${142 + custom.length} verified orders`;
       }
 
-      grid.innerHTML = all
-        .map(
-          (rev) => `
-          <article class="pdp-reviews__card">
-            <div class="pdp-reviews__card-top">
-              <div class="pdp-reviews__card-stars" aria-label="${rev.rating} out of 5 stars">${renderStars(rev.rating)}</div>
-              <span class="pdp-reviews__date">${rev.date || 'Recent'}</span>
-            </div>
-            <h3 class="pdp-reviews__card-title">${rev.title}</h3>
-            <p class="pdp-reviews__card-body">${rev.body}</p>
-            <div class="pdp-reviews__card-foot">
-              <div>
-                <strong>${rev.name}</strong>${rev.city ? `<span> · ${rev.city}</span>` : ''}
-                ${rev.verified ? '<span class="pdp-reviews__verified">Verified Buyer</span>' : ''}
-              </div>
-              ${rev.option ? `<span class="pdp-reviews__variant">${rev.option}</span>` : ''}
-            </div>
-          </article>`
-        )
-        .join('');
+      let filtered = all;
+      if (currentFilter === '5star') filtered = all.filter((r) => Number(r.rating) === 5);
+      else if (currentFilter === 'drape') filtered = all.filter((r) => r.tag === 'drape' || (r.title + r.body).toLowerCase().includes('drape'));
+      else if (currentFilter === 'fabric') filtered = all.filter((r) => r.tag === 'fabric' || (r.title + r.body).toLowerCase().includes('silk') || (r.title + r.body).toLowerCase().includes('zari'));
+      else if (currentFilter === 'delivery') filtered = all.filter((r) => r.tag === 'delivery' || (r.title + r.body).toLowerCase().includes('delivery') || (r.title + r.body).toLowerCase().includes('dispatch'));
+
+      if (filtered.length === 0) filtered = all;
+
+      // Duplicate cards to form a continuous infinite auto-scrolling loop
+      const cardsHtml = filtered.map(buildCardHtml).join('');
+      track.innerHTML = `
+        <div class="pdp-reviews__marquee-group" aria-hidden="false">
+          ${cardsHtml}
+        </div>
+        <div class="pdp-reviews__marquee-group" aria-hidden="true">
+          ${cardsHtml}
+        </div>`;
     };
 
+    // Filter Chips
+    document.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-rev-filter]');
+      if (!chip) return;
+      document.querySelectorAll('[data-rev-filter]').forEach((c) => c.classList.remove('is-active'));
+      chip.classList.add('is-active');
+      currentFilter = chip.dataset.revFilter || 'all';
+      renderReviews();
+    });
+
+    // Form Handlers
     const form = document.getElementById('PdpWriteReviewForm');
     document.getElementById('ToggleWriteReviewBtn')?.addEventListener('click', () => {
       if (!form) return;
       form.hidden = !form.hidden;
+      if (!form.hidden) {
+        form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     });
+
     document.getElementById('CancelWriteReviewBtn')?.addEventListener('click', () => {
       if (!form) return;
       form.hidden = true;
@@ -201,7 +330,7 @@
       const body = document.getElementById('RevBody').value.trim();
 
       if (name.length < 2 || title.length < 3 || body.length < 10) {
-        err.textContent = 'Please enter your name, a brief headline, and at least 10 characters for your review.';
+        err.textContent = 'Please enter your name, headline, and at least 10 characters for your review.';
         err.hidden = false;
         return;
       }
@@ -209,21 +338,39 @@
 
       const list = getCustomReviews();
       list.unshift({
+        id: `custom-${Date.now()}`,
         name,
-        city,
+        city: city || 'Verified Buyer',
         rating,
+        tag: 'drape',
         option: option || 'Saree Purchase',
         title,
         body,
         date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
         verified: true,
       });
+
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 20)));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 30)));
       } catch {}
+
       form.reset();
       form.hidden = true;
+      currentFilter = 'all';
+      document.querySelectorAll('[data-rev-filter]').forEach((c) => c.classList.toggle('is-active', c.dataset.revFilter === 'all'));
       renderReviews();
+    });
+
+    // Manual Previous / Next Scroll Controls
+    const wrapper = document.getElementById('PdpReviewsCarouselWrapper');
+    document.getElementById('PdpReviewsPrevBtn')?.addEventListener('click', () => {
+      if (!wrapper) return;
+      wrapper.scrollBy({ left: -360, behavior: 'smooth' });
+    });
+
+    document.getElementById('PdpReviewsNextBtn')?.addEventListener('click', () => {
+      if (!wrapper) return;
+      wrapper.scrollBy({ left: 360, behavior: 'smooth' });
     });
 
     if (document.readyState === 'loading') {
@@ -236,81 +383,104 @@
 
 {% stylesheet %}
   .pdp-reviews {
-    margin-top: 48px;
-    padding-top: 40px;
-    border-top: 1px solid #eaeaea;
+    margin-top: 52px;
+    padding-top: 48px;
+    border-top: 1px solid #ebebeb;
+    background: #ffffff;
+    overflow-x: clip;
   }
 
   .pdp-reviews [hidden] {
-    display: none;
+    display: none !important;
   }
 
-  .pdp-reviews__header {
+  .pdp-reviews__inner {
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  /* Oyela-style Header */
+  .pdp-reviews__hero {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 24px;
     padding-bottom: 24px;
-    margin-bottom: 24px;
     border-bottom: 1px solid #f0f0f0;
   }
 
-  @media screen and (min-width: 820px) {
-    .pdp-reviews__header {
-      grid-template-columns: 1.2fr 1fr auto;
+  @media screen and (min-width: 860px) {
+    .pdp-reviews__hero {
+      grid-template-columns: 1.4fr 1fr auto;
       align-items: center;
-      gap: 32px;
+      gap: 36px;
     }
   }
 
   .pdp-reviews__eyebrow {
     font-size: 0.6875rem;
     font-weight: 500;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #6b6b6b;
-    margin-bottom: 4px;
+    color: #666666;
+    margin-bottom: 6px;
   }
 
   .pdp-reviews__heading {
-    margin: 0 0 10px;
-    font-size: 1.25rem;
+    margin: 0 0 12px;
+    font-size: 1.35rem;
     font-weight: 500;
     letter-spacing: -0.015em;
+    color: #111111;
   }
 
-  .pdp-reviews__summary-row {
+  .pdp-reviews__rating-box {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
   }
 
-  .pdp-reviews__avg {
-    font-size: 1.5rem;
+  .pdp-reviews__big-score {
+    font-size: 2rem;
     font-weight: 500;
     line-height: 1;
+    color: #111111;
     font-variant-numeric: tabular-nums;
   }
 
-  .pdp-reviews__stars {
-    display: inline-flex;
-    gap: 2px;
-  }
-
-  .pdp-reviews__total {
-    font-size: 0.8125rem;
-    color: #555555;
-  }
-
-  .pdp-reviews__fit-note {
-    margin: 8px 0 0;
-    font-size: 0.8125rem;
-    color: #555555;
-  }
-
-  .pdp-reviews__bars {
+  .pdp-reviews__score-meta {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 3px;
+  }
+
+  .pdp-reviews__stars-row {
+    display: inline-flex;
+    gap: 2.5px;
+  }
+
+  .pdp-reviews__verified-count {
+    font-size: 0.8125rem;
+    color: #555555;
+  }
+
+  .pdp-reviews__recommend-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding: 4px 10px;
+    background: #f4f8f5;
+    border: 1px solid #d8e8dc;
+    color: #194a26;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  /* Breakdown Bars */
+  .pdp-reviews__bars-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .pdp-reviews__bar-row {
@@ -325,7 +495,7 @@
 
   .pdp-reviews__bar-track {
     height: 4px;
-    background: #ededed;
+    background: #eeeeee;
     overflow: hidden;
   }
 
@@ -335,30 +505,268 @@
     background: #111111;
   }
 
+  /* Actions & Manual Navigation */
+  .pdp-reviews__cta-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  @media screen and (min-width: 860px) {
+    .pdp-reviews__cta-col {
+      align-items: flex-end;
+    }
+  }
+
   .pdp-reviews__write-btn {
     height: 40px;
-    padding: 0 18px;
+    padding: 0 20px;
+    background: #111111;
+    color: #ffffff;
     border: 1px solid #111111;
-    background: #ffffff;
-    color: #111111;
     font-size: 0.75rem;
     font-weight: 500;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: background-color 0.18s ease, color 0.18s ease;
+    transition: opacity 0.2s ease, transform 0.15s ease;
+    white-space: nowrap;
   }
 
   .pdp-reviews__write-btn:hover {
+    opacity: 0.9;
+  }
+
+  .pdp-reviews__manual-nav {
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .pdp-reviews__nav-btn {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+    color: #111111;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+  }
+
+  .pdp-reviews__nav-btn:hover {
+    background: #f7f7f7;
+    border-color: #111111;
+  }
+
+  /* Filter Chips */
+  .pdp-reviews__filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding-block: 16px 20px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pdp-reviews__filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pdp-reviews__filter-chip {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid #e2e2e2;
+    background: #fafafa;
+    color: #444444;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .pdp-reviews__filter-chip:hover {
+    background: #f0f0f0;
+    color: #111111;
+  }
+
+  .pdp-reviews__filter-chip.is-active {
     background: #111111;
+    border-color: #111111;
     color: #ffffff;
   }
 
+  /* Auto-Scrolling Marquee Track Container */
+  .pdp-reviews__carousel-wrapper {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-block: 6px 16px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+  }
+
+  .pdp-reviews__carousel-wrapper::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pdp-reviews__track {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+  }
+
+  .pdp-reviews__marquee-group {
+    display: flex;
+    gap: 16px;
+    padding-inline-end: 16px;
+    animation: pdpReviewsMarquee 38s linear infinite;
+    will-change: transform;
+  }
+
+  .pdp-reviews__track:hover .pdp-reviews__marquee-group,
+  .pdp-reviews__track:active .pdp-reviews__marquee-group {
+    animation-play-state: paused;
+  }
+
+  @keyframes pdpReviewsMarquee {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-100%);
+    }
+  }
+
+  /* Card Design (Oyela Reference) */
+  .pdp-reviews__card {
+    width: 320px;
+    min-width: 320px;
+    padding: 20px 22px;
+    background: #ffffff;
+    border: 1px solid #e7e7e7;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+    transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+
+  .pdp-reviews__card:hover {
+    border-color: #111111;
+  }
+
+  @media screen and (max-width: 600px) {
+    .pdp-reviews__card {
+      width: 285px;
+      min-width: 285px;
+      padding: 18px 18px;
+    }
+  }
+
+  .pdp-reviews__card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pdp-reviews__card-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pdp-reviews__card-stars {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .pdp-reviews__verified-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    background: #f2f7f4;
+    border: 1px solid #d4e5da;
+    color: #194a26;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .pdp-reviews__date {
+    font-size: 0.75rem;
+    color: #777777;
+    white-space: nowrap;
+  }
+
+  .pdp-reviews__card-title {
+    margin: 2px 0 0;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: #111111;
+  }
+
+  .pdp-reviews__card-body {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: #4a4a4a;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .pdp-reviews__card-foot {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid #f2f2f2;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.75rem;
+    color: #666666;
+  }
+
+  .pdp-reviews__card-author strong {
+    font-weight: 500;
+    color: #111111;
+  }
+
+  .pdp-reviews__card-variant {
+    color: #777777;
+    font-size: 0.72rem;
+  }
+
+  /* Write Form */
   .pdp-reviews__form {
-    padding: 22px;
+    padding: 24px;
     margin-bottom: 24px;
     background: #fafafa;
-    border: 1px solid #e6e6e6;
+    border: 1px solid #e4e4e4;
+  }
+
+  .pdp-reviews__form-head h3 {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    font-weight: 500;
+  }
+
+  .pdp-reviews__form-head p {
+    margin: 0 0 16px;
+    font-size: 0.8125rem;
+    color: #666666;
   }
 
   .pdp-reviews__form-grid {
@@ -399,6 +807,7 @@
     background: #ffffff;
     font-size: 0.875rem;
     color: #111111;
+    border-radius: 0;
   }
 
   .pdp-reviews__err {
@@ -415,7 +824,7 @@
 
   .pdp-reviews__submit-btn {
     height: 40px;
-    padding: 0 20px;
+    padding: 0 22px;
     font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.06em;
@@ -430,89 +839,5 @@
     color: #111111;
     font-size: 0.75rem;
     cursor: pointer;
-  }
-
-  .pdp-reviews__grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  @media screen and (min-width: 750px) {
-    .pdp-reviews__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
-    }
-  }
-
-  .pdp-reviews__card {
-    padding: 20px;
-    border: 1px solid #eaeaea;
-    background: #ffffff;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .pdp-reviews__card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .pdp-reviews__card-stars {
-    display: inline-flex;
-    gap: 2px;
-  }
-
-  .pdp-reviews__date {
-    font-size: 0.75rem;
-    color: #777777;
-  }
-
-  .pdp-reviews__card-title {
-    margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    line-height: 1.35;
-    color: #111111;
-  }
-
-  .pdp-reviews__card-body {
-    margin: 0;
-    font-size: 0.84rem;
-    line-height: 1.65;
-    color: #4a4a4a;
-  }
-
-  .pdp-reviews__card-foot {
-    margin-top: auto;
-    padding-top: 12px;
-    border-top: 1px solid #f4f4f4;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.75rem;
-    color: #555555;
-  }
-
-  .pdp-reviews__card-foot strong {
-    font-weight: 500;
-    color: #111111;
-  }
-
-  .pdp-reviews__verified {
-    margin-left: 8px;
-    padding: 1px 6px;
-    border: 1px solid #dce6df;
-    background: #f5f9f6;
-    color: #1c4e2a;
-    font-size: 0.6875rem;
-  }
-
-  .pdp-reviews__variant {
-    color: #777777;
   }
 {% endstylesheet %}

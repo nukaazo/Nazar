@@ -120,6 +120,10 @@
             {% assign first_accordion_open = false %}
             {% assign animation_index = 0 %}
             {%- for link in linklist.links -%}
+              {% assign link_title_down = link.title | downcase | strip %}
+              {% if link_title_down == 'home' or link_title_down == 'collection' or link_title_down == 'collections' or link_title_down == 'catalog' or link.url == routes.root_url %}
+                {% continue %}
+              {% endif %}
               {% assign animation_index = animation_index | plus: 1 %}
               <li
                 style="--menu-drawer-animation-index: {{ animation_index }};"
@@ -273,6 +277,10 @@
             {%- endcomment -%}
             {% assign animation_index = 0 %}
             {%- for link in linklist.links -%}
+              {% assign link_title_down = link.title | downcase | strip %}
+              {% if link_title_down == 'home' or link_title_down == 'collection' or link_title_down == 'collections' or link_title_down == 'catalog' or link.url == routes.root_url %}
+                {% continue %}
+              {% endif %}
               {% assign animation_index = animation_index | plus: 1 %}
               <li
                 class="menu-drawer__list-item"
@@ -1624,8 +1632,16 @@
     color: #666666;
   }
 
+  .menu-drawer__menu:empty {
+    display: none;
+  }
+
   .nazar-drawer-curated {
-    padding: 18px var(--padding-xl) 22px;
+    padding: 8px var(--padding-xl) 22px;
+  }
+
+  .menu-drawer__menu:not(:empty) + .nazar-drawer-curated {
+    padding-top: 18px;
     border-top: 1px solid #ececec;
     margin-top: 8px;
   }

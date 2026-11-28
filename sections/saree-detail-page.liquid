@@ -29,20 +29,42 @@
     </nav>
 
     <div class="saree-pdp__grid">
-      <!-- Left: 2-column Editorial 4:5 Gallery -->
-      <div class="saree-pdp__gallery" id="DetailGallery">
-        <button type="button" class="saree-pdp__media-card" data-zoom-open="0" aria-label="Zoom view 1">
-          <img id="DetailImg0" src="{{ saree_1_img }}" alt="Crimson Banarasi Katan Silk Saree" width="768" height="960">
+      <!-- Left: 2-column Editorial 4:5 Gallery (Desktop) / Horizontal Swipe Slider (Mobile) -->
+      <div class="saree-pdp__gallery-wrap">
+        <div class="saree-pdp__gallery" id="DetailGallery">
+          <button type="button" class="saree-pdp__media-card" data-zoom-open="0" aria-label="Zoom view 1">
+            <img id="DetailImg0" src="{{ saree_1_img }}" alt="Crimson Banarasi Katan Silk Saree" width="768" height="960">
+          </button>
+          <button type="button" class="saree-pdp__media-card" data-zoom-open="1" aria-label="Zoom view 2">
+            <img id="DetailImg1" src="{{ saree_3_img }}" alt="Crimson Banarasi Katan Silk Saree detail" width="768" height="960">
+          </button>
+          <button type="button" class="saree-pdp__media-card" data-zoom-open="2" aria-label="Zoom view 3">
+            <img id="DetailImg2" src="{{ saree_5_img }}" alt="Crimson Banarasi Katan Silk Saree drape" width="768" height="960">
+          </button>
+          <button type="button" class="saree-pdp__media-card" data-zoom-open="3" aria-label="Zoom view 4">
+            <img id="DetailImg3" src="{{ saree_2_img }}" alt="Crimson Banarasi Katan Silk Saree pallu" width="768" height="960">
+          </button>
+        </div>
+
+        <button type="button" class="saree-pdp__slider-arrow saree-pdp__slider-arrow--prev" id="DetailGalleryPrev" aria-label="Previous image" disabled>
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="10 3 5 8 10 13"/>
+          </svg>
         </button>
-        <button type="button" class="saree-pdp__media-card" data-zoom-open="1" aria-label="Zoom view 2">
-          <img id="DetailImg1" src="{{ saree_3_img }}" alt="Crimson Banarasi Katan Silk Saree detail" width="768" height="960">
+        <button type="button" class="saree-pdp__slider-arrow saree-pdp__slider-arrow--next" id="DetailGalleryNext" aria-label="Next image">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 3 11 8 6 13"/>
+          </svg>
         </button>
-        <button type="button" class="saree-pdp__media-card" data-zoom-open="2" aria-label="Zoom view 3">
-          <img id="DetailImg2" src="{{ saree_5_img }}" alt="Crimson Banarasi Katan Silk Saree drape" width="768" height="960">
-        </button>
-        <button type="button" class="saree-pdp__media-card" data-zoom-open="3" aria-label="Zoom view 4">
-          <img id="DetailImg3" src="{{ saree_2_img }}" alt="Crimson Banarasi Katan Silk Saree pallu" width="768" height="960">
-        </button>
+
+        <span class="saree-pdp__slider-counter" id="DetailGalleryCounter" aria-live="polite">1 / 4</span>
+
+        <div class="saree-pdp__slider-dots" id="DetailGalleryDots" role="tablist" aria-label="Select product image">
+          <button type="button" class="saree-pdp__slider-dot is-active" data-slide-idx="0" aria-label="Show image 1" aria-selected="true"></button>
+          <button type="button" class="saree-pdp__slider-dot" data-slide-idx="1" aria-label="Show image 2" aria-selected="false"></button>
+          <button type="button" class="saree-pdp__slider-dot" data-slide-idx="2" aria-label="Show image 3" aria-selected="false"></button>
+          <button type="button" class="saree-pdp__slider-dot" data-slide-idx="3" aria-label="Show image 4" aria-selected="false"></button>
+        </div>
       </div>
 
       <!-- Right: Sticky Buy Box -->
@@ -127,10 +149,18 @@
 
         <!-- Quantity + Add to Bag + 1-Click Buy Now -->
         <div class="saree-pdp__actions">
-          <div class="saree-pdp__qty">
-            <button type="button" id="DetailQtyDec" aria-label="Decrease quantity">−</button>
-            <span id="DetailQtyVal">1</span>
-            <button type="button" id="DetailQtyInc" aria-label="Increase quantity">+</button>
+          <div class="saree-pdp__qty" role="group" aria-label="Quantity selector">
+            <button type="button" id="DetailQtyDec" aria-label="Decrease quantity" disabled>
+              <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 6h8"/>
+              </svg>
+            </button>
+            <span id="DetailQtyVal" aria-live="polite">1</span>
+            <button type="button" id="DetailQtyInc" aria-label="Increase quantity">
+              <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 2v8M2 6h8"/>
+              </svg>
+            </button>
           </div>
           <button type="button" class="button saree-pdp__atc" id="DetailAddBtn">
             Add to Bag
@@ -251,7 +281,22 @@
       <strong id="StickyTitle">Crimson Banarasi Katan Silk Saree</strong>
       <span id="StickyMeta">Unstitched Blouse Piece · <span id="StickyPrice">₹14,999</span></span>
     </div>
-    <button type="button" class="button saree-pdp__sticky-btn" id="StickyAddBtn">Add to Bag</button>
+    <div class="saree-pdp__sticky-actions">
+      <div class="saree-pdp__qty saree-pdp__qty--compact" role="group" aria-label="Sticky quantity selector">
+        <button type="button" id="StickyQtyDec" aria-label="Decrease quantity" disabled>
+          <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M2 6h8"/>
+          </svg>
+        </button>
+        <span id="StickyQtyVal" aria-live="polite">1</span>
+        <button type="button" id="StickyQtyInc" aria-label="Increase quantity">
+          <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 2v8M2 6h8"/>
+          </svg>
+        </button>
+      </div>
+      <button type="button" class="button saree-pdp__sticky-btn" id="StickyAddBtn">Add to Bag</button>
+    </div>
   </div>
 
   <!-- Lightbox Zoom Dialog -->
@@ -547,16 +592,70 @@
       updatePrice();
     });
 
-    document.getElementById('DetailQtyDec').addEventListener('click', () => {
-      if (qty > 1) {
-        qty -= 1;
-        document.getElementById('DetailQtyVal').textContent = String(qty);
-      }
+    const syncQtyUI = () => {
+      const valEl = document.getElementById('DetailQtyVal');
+      const stickyValEl = document.getElementById('StickyQtyVal');
+      const decBtn = document.getElementById('DetailQtyDec');
+      const stickyDecBtn = document.getElementById('StickyQtyDec');
+      if (valEl) valEl.textContent = String(qty);
+      if (stickyValEl) stickyValEl.textContent = String(qty);
+      if (decBtn) decBtn.disabled = qty <= 1;
+      if (stickyDecBtn) stickyDecBtn.disabled = qty <= 1;
+    };
+    const changeQty = (delta) => {
+      qty = Math.max(1, Math.min(20, qty + delta));
+      syncQtyUI();
+    };
+    document.getElementById('DetailQtyDec')?.addEventListener('click', () => changeQty(-1));
+    document.getElementById('DetailQtyInc')?.addEventListener('click', () => changeQty(1));
+    document.getElementById('StickyQtyDec')?.addEventListener('click', () => changeQty(-1));
+    document.getElementById('StickyQtyInc')?.addEventListener('click', () => changeQty(1));
+    syncQtyUI();
+
+    // Mobile gallery swipe slider sync (dots + counter + prev/next arrows)
+    const galleryEl = document.getElementById('DetailGallery');
+    const dotsWrap = document.getElementById('DetailGalleryDots');
+    const counterEl = document.getElementById('DetailGalleryCounter');
+    const prevArrow = document.getElementById('DetailGalleryPrev');
+    const nextArrow = document.getElementById('DetailGalleryNext');
+    const totalSlides = current.images?.length || 4;
+    let activeSlide = 0;
+
+    const updateSliderState = (idx) => {
+      activeSlide = Math.max(0, Math.min(totalSlides - 1, idx));
+      if (counterEl) counterEl.textContent = `${activeSlide + 1} / ${totalSlides}`;
+      if (prevArrow) prevArrow.disabled = activeSlide === 0;
+      if (nextArrow) nextArrow.disabled = activeSlide >= totalSlides - 1;
+      dotsWrap?.querySelectorAll('.saree-pdp__slider-dot').forEach((dot, i) => {
+        const isActive = i === activeSlide;
+        dot.classList.toggle('is-active', isActive);
+        dot.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+    };
+
+    const goToSlide = (idx) => {
+      if (!galleryEl) return;
+      const clamped = Math.max(0, Math.min(totalSlides - 1, idx));
+      const slideWidth = galleryEl.clientWidth || 1;
+      galleryEl.scrollTo({ left: clamped * slideWidth, behavior: 'smooth' });
+      updateSliderState(clamped);
+    };
+
+    galleryEl?.addEventListener('scroll', () => {
+      const w = galleryEl.clientWidth;
+      if (!w) return;
+      const idx = Math.round(galleryEl.scrollLeft / w);
+      if (idx !== activeSlide) updateSliderState(idx);
+    }, { passive: true });
+
+    dotsWrap?.addEventListener('click', (e) => {
+      const dot = e.target.closest('[data-slide-idx]');
+      if (!dot) return;
+      goToSlide(Number(dot.dataset.slideIdx || 0));
     });
-    document.getElementById('DetailQtyInc').addEventListener('click', () => {
-      qty += 1;
-      document.getElementById('DetailQtyVal').textContent = String(qty);
-    });
+    prevArrow?.addEventListener('click', () => goToSlide(activeSlide - 1));
+    nextArrow?.addEventListener('click', () => goToSlide(activeSlide + 1));
+    updateSliderState(0);
 
     const buildBagPayload = () => ({
       slug: current.slug,
@@ -765,25 +864,130 @@
     }
   }
 
-  .saree-pdp__gallery {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 8px;
+  .saree-pdp__gallery-wrap {
+    position: relative;
+    min-width: 0;
   }
 
-  @media screen and (min-width: 640px) {
-    .saree-pdp__gallery {
-      grid-template-columns: repeat(2, 1fr);
-    }
+  .saree-pdp__gallery {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 0;
+  }
+
+  .saree-pdp__gallery::-webkit-scrollbar {
+    display: none;
   }
 
   .saree-pdp__media-card {
+    flex: 0 0 100%;
+    width: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
     padding: 0;
     border: 0;
     background: #f7f6f4;
     aspect-ratio: 4 / 5;
     overflow: hidden;
     cursor: zoom-in;
+  }
+
+  .saree-pdp__slider-arrow {
+    position: absolute;
+    top: calc(50% - 34px);
+    z-index: 3;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(17, 17, 17, 0.14);
+    background: rgba(255, 255, 255, 0.92);
+    color: #111111;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: opacity 0.18s ease, background-color 0.18s ease;
+  }
+
+  .saree-pdp__slider-arrow:disabled {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .saree-pdp__slider-arrow--prev {
+    left: 10px;
+  }
+
+  .saree-pdp__slider-arrow--next {
+    right: 10px;
+  }
+
+  .saree-pdp__slider-counter {
+    position: absolute;
+    right: 12px;
+    bottom: 38px;
+    z-index: 3;
+    padding: 4px 10px;
+    background: rgba(17, 17, 17, 0.72);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  .saree-pdp__slider-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding-top: 12px;
+  }
+
+  .saree-pdp__slider-dot {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #d0d0d0;
+    cursor: pointer;
+    transition: width 0.22s ease, background-color 0.22s ease;
+  }
+
+  .saree-pdp__slider-dot.is-active {
+    width: 20px;
+    background: #111111;
+  }
+
+  @media screen and (min-width: 750px) {
+    .saree-pdp__gallery {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+
+    .saree-pdp__media-card {
+      flex: initial;
+      width: auto;
+    }
+
+    .saree-pdp__slider-arrow,
+    .saree-pdp__slider-counter,
+    .saree-pdp__slider-dots {
+      display: none;
+    }
   }
 
   .saree-pdp__media-card img {
@@ -1043,25 +1247,70 @@
   .saree-pdp__qty {
     display: inline-flex;
     align-items: center;
-    border: 1px solid rgb(var(--color-foreground-rgb) / 0.22);
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
     height: 48px;
+    flex-shrink: 0;
   }
 
   .saree-pdp__qty button {
-    width: 38px;
+    width: 40px;
     height: 100%;
+    padding: 0;
     border: 0;
     background: transparent;
-    color: var(--color-foreground);
-    font-size: 1rem;
+    color: #111111;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
+    transition: background-color 0.16s ease, opacity 0.16s ease;
+  }
+
+  .saree-pdp__qty button:first-child {
+    border-right: 1px solid #eeeeee;
+  }
+
+  .saree-pdp__qty button:last-child {
+    border-left: 1px solid #eeeeee;
+  }
+
+  .saree-pdp__qty button:hover:not(:disabled) {
+    background: #f5f5f5;
+  }
+
+  .saree-pdp__qty button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
   }
 
   .saree-pdp__qty span {
-    min-width: 28px;
+    min-width: 34px;
     text-align: center;
     font-size: 0.875rem;
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+
+  .saree-pdp__qty--compact {
+    height: 42px;
+  }
+
+  .saree-pdp__qty--compact button {
+    width: 32px;
+  }
+
+  .saree-pdp__qty--compact span {
+    min-width: 26px;
+    font-size: 0.8125rem;
+  }
+
+  .saree-pdp__sticky-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
   }
 
   .saree-pdp__atc {

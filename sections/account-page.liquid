@@ -295,6 +295,18 @@
       }
     };
 
+    // Instant prefetch of return target to eliminate any delay going back to checkout
+    const returnTargetForPrefetch = getPostLoginReturnTo();
+    if (returnTargetForPrefetch) {
+      try {
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.href = returnTargetForPrefetch;
+        document.head.appendChild(link);
+        fetch(returnTargetForPrefetch, { priority: 'high', cache: 'force-cache' }).catch(() => {});
+      } catch (e) {}
+    }
+
     const clearPostLoginReturn = () => {
       try { sessionStorage.removeItem(RETURN_STORAGE_KEY); } catch (e) {}
     };
@@ -510,6 +522,11 @@
         return;
       }
       err.hidden = true;
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Returning to Order...';
+      }
       const name = (document.getElementById('AccNameInput').value || '').trim() || 'NAZAR Member';
       window.NazarStore?.setUser({
         phone: pendingPhone,

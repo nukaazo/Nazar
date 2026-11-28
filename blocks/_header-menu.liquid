@@ -46,6 +46,10 @@
             role="list"
           >
             {% for link in block_settings.menu.links %}
+              {% assign link_title_down = link.title | downcase | strip %}
+              {% if link_title_down == 'home' or link_title_down == 'collection' or link_title_down == 'collections' or link_title_down == 'catalog' or link.url == routes.root_url %}
+                {% continue %}
+              {% endif %}
               <li>
                 <a
                   href="{{ link.url }}"
@@ -59,20 +63,12 @@
                 </a>
               </li>
             {% endfor %}
-            {% if block_settings.menu.links.size <= 3 %}
-              <li>
-                <a href="{{ routes.all_products_collection_url }}?category=silk" class="menu-list__item">Silk Sarees</a>
-              </li>
-              <li>
-                <a href="{{ routes.all_products_collection_url }}?category=bridal" class="menu-list__item">Bridal Edit</a>
-              </li>
-              <li>
-                <a href="{{ routes.all_products_collection_url }}?category=organza" class="menu-list__item">Organza</a>
-              </li>
-              <li>
-                <a href="{{ routes.all_products_collection_url }}?category=handloom" class="menu-list__item">Handloom</a>
-              </li>
-            {% endif %}
+            <li><a href="{{ routes.all_products_collection_url }}" class="menu-list__item">All Sarees</a></li>
+            <li><a href="{{ routes.all_products_collection_url }}?category=silk" class="menu-list__item">Silk &amp; Banarasi</a></li>
+            <li><a href="{{ routes.all_products_collection_url }}?category=bridal" class="menu-list__item">Bridal Edit</a></li>
+            <li><a href="{{ routes.all_products_collection_url }}?category=organza" class="menu-list__item">Organza &amp; Tissue</a></li>
+            <li><a href="{{ routes.all_products_collection_url }}?category=handloom" class="menu-list__item">Handloom &amp; Linen</a></li>
+            <li><a href="{{ routes.all_products_collection_url }}?category=bestsellers" class="menu-list__item">Best Sellers</a></li>
           </ul>
         </div>
       </div>
@@ -108,6 +104,10 @@
 
     {% capture children %}
       {% for link in block_settings.menu.links %}
+        {% assign link_title_down = link.title | downcase | strip %}
+        {% if link_title_down == 'home' or link_title_down == 'collection' or link_title_down == 'collections' or link_title_down == 'catalog' or link.url == routes.root_url %}
+          {% continue %}
+        {% endif %}
         <li
           class="menu-list__list-item"
           on:blur="/deactivate"
@@ -183,23 +183,37 @@
           {%- endif -%}
         </li>
       {% endfor %}
-      {% if block_settings.menu.links.size <= 3 %}
-        <li class="menu-list__list-item">
-          <a href="{{ routes.all_products_collection_url }}?category=silk" class="menu-list__link" data-nav-category="silk">
-            <span class="menu-list__link-title">Silk</span>
-          </a>
-        </li>
-        <li class="menu-list__list-item">
-          <a href="{{ routes.all_products_collection_url }}?category=bridal" class="menu-list__link" data-nav-category="bridal">
-            <span class="menu-list__link-title">Bridal</span>
-          </a>
-        </li>
-        <li class="menu-list__list-item">
-          <a href="{{ routes.all_products_collection_url }}?category=organza" class="menu-list__link" data-nav-category="organza">
-            <span class="menu-list__link-title">Organza</span>
-          </a>
-        </li>
-      {% endif %}
+      {% comment %} Curated High-Fashion Saree Categories {% endcomment %}
+      <li class="menu-list__list-item">
+        <a href="{{ routes.all_products_collection_url }}" class="menu-list__link" data-nav-category="all">
+          <span class="menu-list__link-title">All Sarees</span>
+        </a>
+      </li>
+      <li class="menu-list__list-item">
+        <a href="{{ routes.all_products_collection_url }}?category=silk" class="menu-list__link" data-nav-category="silk">
+          <span class="menu-list__link-title">Silk &amp; Banarasi</span>
+        </a>
+      </li>
+      <li class="menu-list__list-item">
+        <a href="{{ routes.all_products_collection_url }}?category=bridal" class="menu-list__link" data-nav-category="bridal">
+          <span class="menu-list__link-title">Bridal Edit</span>
+        </a>
+      </li>
+      <li class="menu-list__list-item">
+        <a href="{{ routes.all_products_collection_url }}?category=organza" class="menu-list__link" data-nav-category="organza">
+          <span class="menu-list__link-title">Organza &amp; Tissue</span>
+        </a>
+      </li>
+      <li class="menu-list__list-item">
+        <a href="{{ routes.all_products_collection_url }}?category=handloom" class="menu-list__link" data-nav-category="handloom">
+          <span class="menu-list__link-title">Handloom &amp; Linen</span>
+        </a>
+      </li>
+      <li class="menu-list__list-item">
+        <a href="{{ routes.all_products_collection_url }}?category=bestsellers" class="menu-list__link" data-nav-category="bestsellers">
+          <span class="menu-list__link-title">Best Sellers</span>
+        </a>
+      </li>
       <li
         class="menu-list__list-item"
         slot="more"

@@ -116,6 +116,43 @@
         <a href="{{ routes.all_products_collection_url }}" class="express-checkout__secondary-btn">Continue Shopping</a>
       </div>
     </div>
+
+    <!-- Instant 1-Click Login Dialog for Zero-Delay Address Access -->
+    <div id="CheckoutLoginModal" class="express-checkout__modal-backdrop" hidden>
+      <div class="express-checkout__modal-card" role="dialog" aria-modal="true" aria-labelledby="ChkModalTitle">
+        <div class="express-checkout__modal-head">
+          <h3 id="ChkModalTitle">Sign in for Saved Addresses</h3>
+          <button type="button" id="CheckoutCloseModalBtn" class="express-checkout__modal-close" aria-label="Close dialog">&times;</button>
+        </div>
+        <p class="express-checkout__modal-sub">Instant login with your 10-digit mobile number. No password required.</p>
+
+        <form id="CheckoutQuickLoginForm" novalidate>
+          <div class="express-checkout__field">
+            <label for="ModalChkPhone">Mobile Number</label>
+            <div class="express-checkout__phone-wrap">
+              <span>+91</span>
+              <input id="ModalChkPhone" type="tel" maxlength="10" inputmode="numeric" placeholder="Enter 10-digit number" required>
+            </div>
+          </div>
+          <div class="express-checkout__field">
+            <label for="ModalChkName">Full Name</label>
+            <input id="ModalChkName" type="text" placeholder="Your name (optional)">
+          </div>
+          <div class="express-checkout__field">
+            <label for="ModalChkOtp">4-Digit OTP <small>(Preview OTP: 1234)</small></label>
+            <input id="ModalChkOtp" type="text" inputmode="numeric" maxlength="4" value="1234" required>
+          </div>
+          <p id="ModalChkErr" class="express-checkout__error" hidden></p>
+          <button type="submit" class="button express-checkout__modal-submit">Verify &amp; Apply Address</button>
+        </form>
+
+        <div class="express-checkout__modal-foot">
+          <a href="{{ routes.all_products_collection_url }}?view=account&amp;return_to={{ routes.cart_url | append: '?view=checkout' | url_encode }}" class="express-checkout__modal-alt">
+            Or open full Account Hub &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -168,6 +205,7 @@
         placeBtn.disabled = true;
       } else {
         placeBtn.disabled = false;
+        const fromLocalBag = store.getBag().length > 0;
         itemsEl.innerHTML = items
           .map(
             (it) => `
@@ -175,7 +213,18 @@
               <img src="${it.image || ''}" alt="${it.title}" width="56" height="70">
               <div class="express-checkout__item-copy">
                 <strong>${it.title}</strong>
-                <span>Qty ${it.qty}${it.option ? ' · ' + it.option : ''}</span>
+                ${it.option ? `<span>${it.option}</span>` : ''}
+                ${fromLocalBag ? `
+                  <div class="express-checkout__qty" role="group" aria-label="Quantity selector">
+                    <button type="button" data-chk-dec="${String(it.slug || '').replace(/"/g, '&quot;')}" data-chk-opt="${String(it.option || '').replace(/"/g, '&quot;')}" aria-label="Decrease quantity">
+                      <svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 6h8"/></svg>
+                    </button>
+                    <span aria-live="polite">${it.qty}</span>
+                    <button type="button" data-chk-inc="${String(it.slug || '').replace(/"/g, '&quot;')}" data-chk-opt="${String(it.option || '').replace(/"/g, '&quot;')}" aria-label="Increase quantity">
+                      <svg viewBox="0 0 12 12" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 2v8M2 6h8"/></svg>
+                    </button>
+                  </div>
+                ` : `<span>Qty ${it.qty}</span>`}
               </div>
               <span class="express-checkout__item-price">${store.formatINR(it.price * it.qty)}</span>
             </div>`
@@ -260,11 +309,88 @@
       }
     };
 
-    document.addEventListener('click', (event) => {
-      const chip = event.target.closest('[data-pick-addr]');
-      if (!chip) return;
+    document.getElementById('CheckoutAuthHintLink')?.addEventListener('click', (e) => {
+      const store = window.NazarStore;
+      const user = store?.getUser();
+      if (!user) {
+        e.preventDefault();
+        const modal = document.getElementById('CheckoutLoginModal');
+        if (modal) {
+          modal.hidden = false;
+          const phoneInput = document.getElementById('ModalChkPhone');
+          if (phoneInput && !phoneInput.value) {
+            const raw = (document.getElementById('ChkPhone').value || '').replace(/\D/g, '').slice(-10);
+            if (raw) phoneInput.value = raw;
+            phoneInput.focus();
+          }
+        }
+      }
+    });
+
+    document.getElementById('CheckoutCloseModalBtn')?.addEventListener('click', () => {
+      const modal = document.getElementById('CheckoutLoginModal');
+      if (modal) modal.hidden = true;
+    });
+
+    document.getElementById('CheckoutLoginModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'CheckoutLoginModal') {
+        e.target.hidden = true;
+      }
+    });
+
+    document.getElementById('CheckoutQuickLoginForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
       const store = window.NazarStore;
       if (!store) return;
+      const phone = (document.getElementById('ModalChkPhone').value || '').replace(/\D/g, '').slice(-10);
+      const name = (document.getElementById('ModalChkName').value || '').trim() || 'NAZAR Member';
+      const otp = (document.getElementById('ModalChkOtp').value || '').replace(/\D/g, '');
+      const err = document.getElementById('ModalChkErr');
+
+      if (!/^[6-9][0-9]{9}$/.test(phone)) {
+        err.textContent = 'Please enter a valid 10-digit Indian mobile number.';
+        err.hidden = false;
+        return;
+      }
+      if (otp !== '1234') {
+        err.textContent = 'Enter preview OTP 1234.';
+        err.hidden = false;
+        return;
+      }
+      err.hidden = true;
+
+      store.setUser({
+        phone,
+        fullPhone: `+91 ${phone}`,
+        name,
+        email: '',
+        loggedInAt: new Date().toISOString(),
+      });
+
+      document.getElementById('CheckoutLoginModal').hidden = true;
+      renderCheckout();
+    });
+
+    document.addEventListener('click', (event) => {
+      const store = window.NazarStore;
+      if (!store) return;
+
+      const dec = event.target.closest('[data-chk-dec]');
+      if (dec) {
+        store.updateBagQty(dec.dataset.chkDec, dec.dataset.chkOpt, -1);
+        renderCheckout();
+        return;
+      }
+
+      const inc = event.target.closest('[data-chk-inc]');
+      if (inc) {
+        store.updateBagQty(inc.dataset.chkInc, inc.dataset.chkOpt, 1);
+        renderCheckout();
+        return;
+      }
+
+      const chip = event.target.closest('[data-pick-addr]');
+      if (!chip) return;
       const addr = store.getAddresses().find((a) => a.id === chip.dataset.pickAddr);
       if (addr) {
         fillAddressFields(addr);
@@ -660,6 +786,49 @@
     font-weight: 500;
   }
 
+  .express-checkout__qty {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    margin-top: 4px;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+    height: 28px;
+  }
+
+  .express-checkout__qty button {
+    width: 26px;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #111111;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .express-checkout__qty button:first-child {
+    border-right: 1px solid #eeeeee;
+  }
+
+  .express-checkout__qty button:last-child {
+    border-left: 1px solid #eeeeee;
+  }
+
+  .express-checkout__qty button:hover {
+    background: #f5f5f5;
+  }
+
+  .express-checkout__qty span {
+    min-width: 24px;
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
   .express-checkout__coupon [hidden] {
     display: none;
   }
@@ -830,6 +999,108 @@
     border: 1px solid #111111;
     color: #111111;
     background: #ffffff;
+  }
+
+  .express-checkout [hidden] {
+    display: none !important;
+  }
+
+  .express-checkout__modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .express-checkout__modal-card {
+    background: #ffffff;
+    border: 1px solid #111111;
+    width: 100%;
+    max-width: 440px;
+    padding: 28px;
+    position: relative;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  }
+
+  .express-checkout__modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .express-checkout__modal-head h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 500;
+  }
+
+  .express-checkout__modal-close {
+    background: none;
+    border: none;
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+    color: #444444;
+  }
+
+  .express-checkout__modal-sub {
+    margin: 0 0 18px;
+    font-size: 0.8125rem;
+    color: #666666;
+  }
+
+  .express-checkout__phone-wrap {
+    display: flex;
+    align-items: center;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+  }
+
+  .express-checkout__phone-wrap span {
+    padding-inline: 12px;
+    font-size: 0.875rem;
+    color: #555555;
+    background: #f7f7f7;
+    border-right: 1px solid #e0e0e0;
+    height: 42px;
+    display: flex;
+    align-items: center;
+  }
+
+  .express-checkout__phone-wrap input {
+    border: none !important;
+    outline: none !important;
+    flex: 1;
+    height: 42px;
+    padding-inline: 10px;
+    font-size: 0.875rem;
+  }
+
+  .express-checkout__modal-submit {
+    width: 100%;
+    height: 44px;
+    margin-top: 14px;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+  }
+
+  .express-checkout__modal-foot {
+    margin-top: 14px;
+    text-align: center;
+  }
+
+  .express-checkout__modal-alt {
+    font-size: 0.75rem;
+    color: #555555;
+    text-decoration: underline;
   }
 {% endstylesheet %}
 

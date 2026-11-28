@@ -211,10 +211,18 @@
               </div>
 
               <div class="preview-cart__controls">
-                <div class="preview-cart__qty">
-                  <button type="button" data-bag-dec="${item.slug}" data-bag-opt="${item.option || ''}" aria-label="Decrease quantity">−</button>
-                  <span>${item.qty}</span>
-                  <button type="button" data-bag-inc="${item.slug}" data-bag-opt="${item.option || ''}" aria-label="Increase quantity">+</button>
+                <div class="preview-cart__qty" role="group" aria-label="Quantity selector">
+                  <button type="button" data-bag-dec="${String(item.slug || '').replace(/"/g, '&quot;')}" data-bag-opt="${String(item.option || '').replace(/"/g, '&quot;')}" aria-label="Decrease quantity">
+                    <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                      <path d="M2 6h8"/>
+                    </svg>
+                  </button>
+                  <span aria-live="polite">${item.qty}</span>
+                  <button type="button" data-bag-inc="${String(item.slug || '').replace(/"/g, '&quot;')}" data-bag-opt="${String(item.option || '').replace(/"/g, '&quot;')}" aria-label="Increase quantity">
+                    <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                      <path d="M6 2v8M2 6h8"/>
+                    </svg>
+                  </button>
                 </div>
                 <div class="preview-cart__row-actions">
                   <button type="button" class="preview-cart__text-btn" data-bag-save="${item.slug}" data-bag-opt="${item.option || ''}">Move to Wishlist</button>
@@ -552,18 +560,30 @@
     display: inline-flex;
     align-items: center;
     border: 1px solid #d4d4d4;
-    height: 34px;
+    height: 36px;
     background: #ffffff;
   }
 
   .preview-cart__qty button {
-    width: 32px;
+    width: 34px;
     height: 100%;
+    padding: 0;
     border: 0;
     background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     color: #111111;
-    font-size: 0.95rem;
+    transition: background-color 0.16s ease;
+  }
+
+  .preview-cart__qty button:first-child {
+    border-right: 1px solid #eeeeee;
+  }
+
+  .preview-cart__qty button:last-child {
+    border-left: 1px solid #eeeeee;
   }
 
   .preview-cart__qty button:hover {
@@ -571,10 +591,12 @@
   }
 
   .preview-cart__qty span {
-    min-width: 28px;
+    min-width: 30px;
     text-align: center;
     font-size: 0.8125rem;
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
   }
 
   .preview-cart__row-actions {
