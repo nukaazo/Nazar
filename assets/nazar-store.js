@@ -7,6 +7,7 @@ const BAG_KEY = 'nazar-preview-bag-v1';
 const COUPON_KEY = 'nazar-coupon-v1';
 const USER_KEY = 'nazar-user-v1';
 const ORDERS_KEY = 'nazar-orders-v1';
+const ADDRESSES_KEY = 'nazar-addresses-v1';
 
 const readStore = (key, fallback = []) => {
   try {
@@ -179,7 +180,60 @@ const NazarStore = {
     if (!order) return;
     const orders = this.getOrders();
     orders.unshift(order);
-    writeStore(ORDERS_KEY, orders.slice(0, 15));
+    writeStore(ORDERS_KEY, orders.slice(0, 20));
+    window.dispatchEvent(new CustomEvent('nazar:orders-updated', { detail: orders }));
+  },
+
+  cancelOrder(orderId) {
+    const orders = this.getOrders().map((ord) =>
+      ord.id === orderId ? { ...ord, status: 'Cancelled' } : ord
+    );
+    writeStore(ORDERS_KEY, orders);
+    window.dispatchEvent(new CustomEvent('nazar:orders-updated', { detail: orders }));
+  },
+
+  getAddresses() {
+    return readStore(ADDRESSES_KEY, []);
+  },
+
+  getDefaultAddress() {
+    const list = this.getAddresses();
+    return list.find((a) => a.isDefault) || list[0] || null;
+  },
+
+  saveAddress(addr) {
+    if (!addr || !addr.address || !addr.pincode) return null;
+    let list = this.getAddresses();
+    const id = addr.id || `addr-${Date.now()}`;
+    const makeDefault = addr.isDefault || list.length === 0;
+    if (makeDefault) {
+      list = list.map((a) => ({ ...a, isDefault: false }));
+    }
+    const existingIdx = list.findIndex((a) => a.id === id);
+    const record = { ...addr, id, isDefault: makeDefault };
+    if (existingIdx !== -1) {
+      list[existingIdx] = record;
+    } else {
+      list.unshift(record);
+    }
+    writeStore(ADDRESSES_KEY, list.slice(0, 8));
+    window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: list }));
+    return record;
+  },
+
+  setDefaultAddress(id) {
+    const list = this.getAddresses().map((a) => ({ ...a, isDefault: a.id === id }));
+    writeStore(ADDRESSES_KEY, list);
+    window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: list }));
+  },
+
+  removeAddress(id) {
+    let list = this.getAddresses().filter((a) => a.id !== id);
+    if (list.length > 0 && !list.some((a) => a.isDefault)) {
+      list[0].isDefault = true;
+    }
+    writeStore(ADDRESSES_KEY, list);
+    window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: list }));
   },
 
   syncUI() {

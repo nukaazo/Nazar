@@ -6,7 +6,13 @@
   <div class="express-checkout__inner">
     <div class="express-checkout__topbar">
       <a href="{{ routes.cart_url }}" class="express-checkout__back">← Back to Bag</a>
-      <span class="express-checkout__secure">🔒 100% Secure Express Checkout</span>
+      <span class="express-checkout__secure">
+        <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="9" width="12" height="8" rx="1"/>
+          <path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>
+        </svg>
+        100% Secure Cash on Delivery Checkout
+      </span>
     </div>
 
     <div id="CheckoutFormContainer" class="express-checkout__layout">
@@ -14,10 +20,12 @@
         <div class="express-checkout__card">
           <div class="express-checkout__card-head">
             <h2>1. Contact &amp; Delivery Address</h2>
-            <button type="button" class="express-checkout__autofill" id="CheckoutAutofillBtn">
-              1-Click Fill Sample Address
-            </button>
+            <a href="{{ routes.all_products_collection_url }}?view=account" id="CheckoutAuthHintLink" class="express-checkout__account-link">
+              Sign in / Saved Addresses →
+            </a>
           </div>
+
+          <div id="CheckoutSavedAddresses" class="express-checkout__saved-addrs" hidden></div>
 
           <div class="express-checkout__fields">
             <div class="express-checkout__field">
@@ -26,21 +34,23 @@
             </div>
             <div class="express-checkout__field">
               <label for="ChkName">Full Name</label>
-              <input id="ChkName" type="text" required placeholder="Ananya Sharma">
+              <input id="ChkName" type="text" required placeholder="Recipient full name">
             </div>
             <div class="express-checkout__field express-checkout__field--half">
               <label for="ChkPin">6-Digit Pincode</label>
-              <input id="ChkPin" type="text" inputmode="numeric" maxlength="6" required placeholder="110001">
+              <input id="ChkPin" type="text" inputmode="numeric" maxlength="6" required placeholder="e.g. 110001">
             </div>
             <div class="express-checkout__field express-checkout__field--half">
               <label for="ChkCity">City &amp; State</label>
-              <input id="ChkCity" type="text" required placeholder="New Delhi, DL">
+              <input id="ChkCity" type="text" required placeholder="e.g. New Delhi, DL">
             </div>
             <div class="express-checkout__field">
-              <label for="ChkAddress">House / Street / Landmark</label>
-              <input id="ChkAddress" type="text" required placeholder="42 Mehrauli Heritage Lane, Block B">
+              <label for="ChkAddress">House / Flat / Street / Landmark</label>
+              <input id="ChkAddress" type="text" required placeholder="House no., building, street, landmark">
             </div>
           </div>
+
+          <p id="CheckoutFormError" class="express-checkout__error" hidden></p>
           <p class="express-checkout__eta" id="CheckoutEta">Express Delivery in 3–5 business days · Free Insured Shipping</p>
         </div>
 
@@ -76,19 +86,25 @@
           <div><span>Items Subtotal</span><span id="ChkSubtotal">₹0</span></div>
           <div id="ChkCouponRow" class="is-savings" hidden><span>Coupon Discount</span><span id="ChkDiscount">-₹0</span></div>
           <div><span>Express Shipping</span><span class="is-free">FREE</span></div>
-          <div class="express-checkout__total-row"><span>Total Payable</span><span id="ChkGrandTotal">₹0</span></div>
+          <div class="express-checkout__total-row"><span>Total Payable (COD)</span><span id="ChkGrandTotal">₹0</span></div>
         </div>
       </aside>
     </div>
 
     <!-- Confirmation Screen -->
     <div id="CheckoutConfirmed" class="express-checkout__confirmed" hidden>
-      <span class="express-checkout__check">✓</span>
+      <div class="express-checkout__check" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 10.5 8.25 14.25 15.5 6.5"/>
+        </svg>
+      </div>
       <h1>Order Confirmed</h1>
       <p class="express-checkout__order-id">Order <strong id="ConfirmedOrderId">#NZR-10482</strong></p>
-      <p id="ConfirmedSummaryText"></p>
+      <p id="ConfirmedSummaryText" class="express-checkout__confirm-text"></p>
+      <div id="ConfirmedOrderMeta" class="express-checkout__confirm-box"></div>
       <div class="express-checkout__confirmed-actions">
-        <a href="{{ routes.all_products_collection_url }}" class="button">Continue Shopping</a>
+        <a href="{{ routes.all_products_collection_url }}?view=account#orders" class="button">View Order in Account →</a>
+        <a href="{{ routes.all_products_collection_url }}" class="express-checkout__secondary-btn">Continue Shopping</a>
       </div>
     </div>
   </div>
@@ -100,10 +116,7 @@
 
 <script>
   (() => {
-    const renderCheckout = () => {
-      const store = window.NazarStore;
-      if (!store) return;
-
+    const getEffectiveItems = (store) => {
       const realCartRaw = document.getElementById('CheckoutRealCartData')?.textContent || '[]';
       let realItems = [];
       try { realItems = JSON.parse(realCartRaw) || []; } catch {}
@@ -116,15 +129,36 @@
           price: Math.round((it.final_price || it.price || 0) / 100),
           compare: Math.round((it.original_price || it.final_price || 0) / 100),
           image: it.featured_image?.url || it.image || '',
+          url: it.url || '/collections/all',
           option: it.variant_title && it.variant_title !== 'Default Title' ? it.variant_title : '',
           qty: it.quantity || 1,
         }));
       }
+      return items;
+    };
 
+    const fillAddressFields = (addr) => {
+      if (!addr) return;
+      if (addr.phone) document.getElementById('ChkPhone').value = addr.phone;
+      if (addr.name) document.getElementById('ChkName').value = addr.name;
+      if (addr.pincode) document.getElementById('ChkPin').value = addr.pincode;
+      if (addr.city) document.getElementById('ChkCity').value = addr.city;
+      if (addr.address) document.getElementById('ChkAddress').value = addr.address;
+    };
+
+    const renderCheckout = () => {
+      const store = window.NazarStore;
+      if (!store) return;
+
+      const items = getEffectiveItems(store);
       const itemsEl = document.getElementById('CheckoutSummaryItems');
+      const placeBtn = document.getElementById('CheckoutPlaceOrderBtn');
+
       if (items.length === 0) {
         itemsEl.innerHTML = '<p class="express-checkout__empty-note">Your bag is empty. <a href="/collections/all">Add a saree</a> to checkout.</p>';
+        placeBtn.disabled = true;
       } else {
+        placeBtn.disabled = false;
         itemsEl.innerHTML = items
           .map(
             (it) => `
@@ -156,24 +190,57 @@
         cRow.hidden = true;
       }
       document.getElementById('ChkGrandTotal').textContent = store.formatINR(total);
-      document.getElementById('CheckoutPlaceOrderBtn').textContent = total > 0 ? `Place COD Order · ${store.formatINR(total)}` : 'Place COD Order';
+      placeBtn.textContent = total > 0 ? `Place COD Order · ${store.formatINR(total)}` : 'Place COD Order';
       document.getElementById('CheckoutQuickCoupon').classList.toggle('is-active', coupon === 'NAZAR10');
 
       const user = store.getUser();
-      if (user) {
-        const pInput = document.getElementById('ChkPhone');
-        const nInput = document.getElementById('ChkName');
-        if (pInput && !pInput.value && user.phone) pInput.value = `+91 ${user.phone}`;
-        if (nInput && !nInput.value && user.name) nInput.value = user.name;
+      const authLink = document.getElementById('CheckoutAuthHintLink');
+      if (authLink) {
+        authLink.textContent = user?.phone ? `Account: +91 ${user.phone}` : 'Sign in / Saved Addresses →';
+      }
+
+      const savedAddrs = store.getAddresses();
+      const addrWrap = document.getElementById('CheckoutSavedAddresses');
+      if (addrWrap) {
+        if (savedAddrs.length > 0) {
+          addrWrap.hidden = false;
+          addrWrap.innerHTML = `
+            <span class="express-checkout__saved-label">Saved Addresses:</span>
+            ${savedAddrs
+              .map(
+                (a, idx) =>
+                  `<button type="button" class="express-checkout__saved-chip ${a.isDefault || idx === 0 ? 'is-active' : ''}" data-pick-addr="${a.id}">${a.label || 'Home'} · ${a.pincode}</button>`
+              )
+              .join('')}`;
+        } else {
+          addrWrap.hidden = true;
+        }
+      }
+
+      const pInput = document.getElementById('ChkPhone');
+      const nInput = document.getElementById('ChkName');
+      const pinInput = document.getElementById('ChkPin');
+      if (!pInput.value && !pinInput.value) {
+        const defAddr = store.getDefaultAddress();
+        if (defAddr) {
+          fillAddressFields(defAddr);
+        } else if (user) {
+          if (user.phone) pInput.value = `+91 ${user.phone}`;
+          if (user.name) nInput.value = user.name;
+        }
       }
     };
 
-    document.getElementById('CheckoutAutofillBtn')?.addEventListener('click', () => {
-      document.getElementById('ChkPhone').value = '+91 98110 24680';
-      document.getElementById('ChkName').value = 'Ananya Sharma';
-      document.getElementById('ChkPin').value = '110001';
-      document.getElementById('ChkCity').value = 'New Delhi, DL';
-      document.getElementById('ChkAddress').value = '42 Mehrauli Heritage Lane, Block B';
+    document.addEventListener('click', (event) => {
+      const chip = event.target.closest('[data-pick-addr]');
+      if (!chip) return;
+      const store = window.NazarStore;
+      if (!store) return;
+      const addr = store.getAddresses().find((a) => a.id === chip.dataset.pickAddr);
+      if (addr) {
+        fillAddressFields(addr);
+        document.querySelectorAll('[data-pick-addr]').forEach((b) => b.classList.toggle('is-active', b === chip));
+      }
     });
 
     document.getElementById('CheckoutQuickCoupon')?.addEventListener('click', () => {
@@ -185,39 +252,102 @@
 
     document.getElementById('ExpressCheckoutForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const form = e.currentTarget;
-      if (!form.reportValidity()) return;
+      const store = window.NazarStore;
+      if (!store) return;
 
+      const errEl = document.getElementById('CheckoutFormError');
+      const items = getEffectiveItems(store);
+      if (items.length === 0) {
+        errEl.textContent = 'Your bag is empty. Add a saree before placing an order.';
+        errEl.hidden = false;
+        return;
+      }
+
+      const contact = document.getElementById('ChkPhone').value.trim();
       const name = document.getElementById('ChkName').value.trim();
+      const pincode = document.getElementById('ChkPin').value.replace(/\D/g, '').trim();
       const city = document.getElementById('ChkCity').value.trim();
+      const address = document.getElementById('ChkAddress').value.trim();
+
+      document.getElementById('ChkPin').value = pincode;
+
+      const phoneDigits = contact.replace(/\D/g, '').slice(-10);
+      const isPhone = /^[6-9][0-9]{9}$/.test(phoneDigits);
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+
+      if (!isPhone && !isEmail) {
+        errEl.textContent = 'Please enter a valid 10-digit Indian mobile number or email address.';
+        errEl.hidden = false;
+        document.getElementById('ChkPhone').focus();
+        return;
+      }
+      if (name.length < 2) {
+        errEl.textContent = 'Please enter the recipient full name.';
+        errEl.hidden = false;
+        document.getElementById('ChkName').focus();
+        return;
+      }
+      if (!/^[1-9][0-9]{5}$/.test(pincode)) {
+        errEl.textContent = 'Please enter a valid 6-digit Indian delivery pincode.';
+        errEl.hidden = false;
+        document.getElementById('ChkPin').focus();
+        return;
+      }
+      if (city.length < 2 || address.length < 5) {
+        errEl.textContent = 'Please enter complete city/state and house/street delivery details.';
+        errEl.hidden = false;
+        return;
+      }
+
+      errEl.hidden = true;
+
       const pay = document.getElementById('ChkPayMethod')?.value || 'Cash on Delivery (COD)';
       const orderNum = `#NZR-${Math.floor(10000 + Math.random() * 89999)}`;
-
-      const bagItems = window.NazarStore?.getBag() || [];
-      const coupon = window.NazarStore?.getCoupon() || '';
-      const rawSub = bagItems.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
+      const coupon = store.getCoupon() || '';
+      const rawSub = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
       const disc = coupon === 'NAZAR10' ? Math.round(rawSub * 0.1) : (coupon === 'FESTIVE500' ? Math.min(500, rawSub) : 0);
-      window.NazarStore?.addOrder({
+      const total = Math.max(0, rawSub - disc);
+      const dateStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+      if (isPhone && !store.getUser()) {
+        store.setUser({ phone: phoneDigits, fullPhone: `+91 ${phoneDigits}`, name, email: '', loggedInAt: new Date().toISOString() });
+      }
+      if (store.getAddresses().length === 0) {
+        store.saveAddress({ label: 'Home', name, phone: contact, pincode, city, address, isDefault: true });
+      }
+
+      store.addOrder({
         id: orderNum,
-        total: Math.max(0, rawSub - disc),
-        itemsCount: bagItems.reduce((s, it) => s + Number(it.qty || 1), 0) || 1,
+        items,
+        subtotal: rawSub,
+        discount: disc,
+        coupon,
+        total,
+        itemsCount: items.reduce((s, it) => s + Number(it.qty || 1), 0),
+        address: { name, phone: contact, line: address, city, pincode },
         city,
         pay,
-        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+        status: 'Confirmed · COD',
+        date: dateStr,
       });
 
       document.getElementById('ConfirmedOrderId').textContent = orderNum;
       document.getElementById('ConfirmedSummaryText').textContent =
-        `Thank you, ${name}. Your order will be delivered to ${city} within 3–5 business days via ${pay}.`;
+        `Thank you, ${name}. Expected delivery in 3–5 business days to ${city} (${pincode}).`;
+      document.getElementById('ConfirmedOrderMeta').innerHTML = `
+        <div><span>Payment Mode</span><strong>${pay}</strong></div>
+        <div><span>Total Payable on Delivery</span><strong>${store.formatINR(total)}</strong></div>
+        <div><span>Delivery Address</span><strong>${address}, ${city} - ${pincode}</strong></div>`;
 
       document.getElementById('CheckoutFormContainer').hidden = true;
       document.getElementById('CheckoutConfirmed').hidden = false;
-      window.NazarStore?.clearBag();
+      store.clearBag();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     window.addEventListener('nazar:bag-updated', renderCheckout);
     window.addEventListener('nazar:user-updated', renderCheckout);
+    window.addEventListener('nazar:addresses-updated', renderCheckout);
     window.addEventListener('nazar:ready', renderCheckout);
     window.addEventListener('pageshow', renderCheckout);
     if (document.readyState === 'loading') {
@@ -255,6 +385,9 @@
   }
 
   .express-checkout__secure {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: rgb(var(--color-foreground-rgb) / 0.65);
     font-size: 0.75rem;
   }
@@ -274,7 +407,9 @@
 
   .express-checkout__layout[hidden],
   .express-checkout__confirmed[hidden],
-  .express-checkout__totals > div[hidden] {
+  .express-checkout__totals > div[hidden],
+  .express-checkout__error[hidden],
+  .express-checkout__saved-addrs[hidden] {
     display: none;
   }
 
@@ -301,20 +436,45 @@
 
   .express-checkout__card-head h2 {
     margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-size: 0.875rem;
+    font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
   }
 
-  .express-checkout__autofill {
-    padding: 5px 10px;
-    border: 1px solid rgb(var(--color-foreground-rgb) / 0.2);
-    background: #fafafa;
+  .express-checkout__account-link {
+    font-size: 0.75rem;
     color: var(--color-foreground);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .express-checkout__saved-addrs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .express-checkout__saved-label {
     font-size: 0.72rem;
-    font-weight: 500;
+    color: #666666;
+  }
+
+  .express-checkout__saved-chip {
+    padding: 5px 10px;
+    border: 1px solid #d4d4d4;
+    background: #fafafa;
+    color: #111111;
+    font-size: 0.72rem;
     cursor: pointer;
+  }
+
+  .express-checkout__saved-chip.is-active {
+    border-color: #111111;
+    background: #111111;
+    color: #ffffff;
   }
 
   .express-checkout__fields {
@@ -336,8 +496,8 @@
 
   .express-checkout__field label {
     font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
+    font-weight: 500;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: rgb(var(--color-foreground-rgb) / 0.72);
   }
@@ -349,6 +509,15 @@
     font-size: 0.875rem;
   }
 
+  .express-checkout__error {
+    margin: 12px 0 0;
+    padding: 9px 12px;
+    background: #fdf2f2;
+    border: 1px solid rgba(140, 45, 45, 0.25);
+    color: #8c2d2d;
+    font-size: 0.8rem;
+  }
+
   .express-checkout__eta {
     margin: 12px 0 0;
     font-size: 0.78rem;
@@ -357,7 +526,7 @@
 
   .express-checkout__cod-pill {
     font-size: 0.6875rem;
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     padding: 3px 8px;
@@ -376,6 +545,7 @@
 
   .express-checkout__cod-box strong {
     font-size: 0.875rem;
+    font-weight: 500;
   }
 
   .express-checkout__cod-box span {
@@ -386,10 +556,15 @@
   .express-checkout__submit {
     width: 100%;
     height: 50px;
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  .express-checkout__submit:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   .express-checkout__summary {
@@ -403,10 +578,10 @@
 
   .express-checkout__summary h2 {
     margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-size: 0.875rem;
+    font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
   }
 
   .express-checkout__items {
@@ -435,6 +610,10 @@
     font-size: 0.8125rem;
   }
 
+  .express-checkout__item-copy strong {
+    font-weight: 500;
+  }
+
   .express-checkout__item-copy span {
     font-size: 0.75rem;
     color: rgb(var(--color-foreground-rgb) / 0.62);
@@ -442,7 +621,7 @@
 
   .express-checkout__item-price {
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .express-checkout__coupon-chip {
@@ -451,7 +630,7 @@
     border: 1px dashed rgb(var(--color-foreground-rgb) / 0.35);
     background: #ffffff;
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
   }
 
@@ -485,47 +664,98 @@
   .express-checkout__total-row {
     padding-top: 12px;
     border-top: 1px solid rgb(var(--color-foreground-rgb) / 0.14);
-    font-size: 1.0625rem;
-    font-weight: 600;
+    font-size: 1rem;
+    font-weight: 500;
   }
 
   .express-checkout__confirmed {
     text-align: center;
-    padding: 48px 20px;
+    padding: 40px 24px;
     border: 1px solid rgb(var(--color-foreground-rgb) / 0.12);
     background: #fafafa;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
   }
 
   .express-checkout__check {
     display: inline-grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: #1c4e2a;
-    color: #ffffff;
-    font-size: 1.375rem;
-    margin-bottom: 12px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #1c4e2a;
+    color: #1c4e2a;
+    background: #ffffff;
+    margin-bottom: 6px;
   }
 
   .express-checkout__confirmed h1 {
-    margin: 0 0 8px;
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 500;
+  }
+
+  .express-checkout__confirm-text {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #555555;
+  }
+
+  .express-checkout__confirm-box {
+    width: min(100%, 480px);
+    margin-top: 8px;
+    padding: 14px 16px;
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.8125rem;
+  }
+
+  .express-checkout__confirm-box > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .express-checkout__confirm-box span {
+    color: #666666;
+  }
+
+  .express-checkout__confirm-box strong {
+    font-weight: 500;
+    text-align: right;
   }
 
   .express-checkout__confirmed-actions {
-    margin-top: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 14px;
   }
 
-  .express-checkout__confirmed-actions .button {
+  .express-checkout__confirmed-actions .button,
+  .express-checkout__secondary-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     height: 44px;
-    padding: 0 24px;
+    padding: 0 22px;
     text-decoration: none;
     text-transform: uppercase;
-    font-size: 0.78rem;
-    font-weight: 600;
+    font-size: 0.75rem;
+    font-weight: 500;
     letter-spacing: 0.08em;
+  }
+
+  .express-checkout__secondary-btn {
+    border: 1px solid #111111;
+    color: #111111;
+    background: #ffffff;
   }
 {% endstylesheet %}
 

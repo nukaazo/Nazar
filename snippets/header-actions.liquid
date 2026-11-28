@@ -103,18 +103,18 @@
       </shopify-account>
     </div>
   {% else %}
-    <button
-      type="button"
+    <a
+      href="{{ routes.all_products_collection_url }}?view=account"
       class="header-actions__action header-actions__account-trigger"
       data-open-account-modal
-      aria-label="Login with Phone Number"
-      title="Login with Phone Number"
+      aria-label="Account & Orders"
+      title="Account & Orders"
     >
       <span class="svg-wrapper" aria-hidden="true">
         {{ account_icon }}
       </span>
       <span class="header-account-dot" aria-hidden="true"></span>
-    </button>
+    </a>
   {% endif %}
 
   <a
@@ -233,7 +233,7 @@
 
     @media screen and (max-width: 749px) {
       justify-self: flex-end;
-      gap: 4px;
+      gap: 2px;
     }
   }
 
@@ -424,6 +424,32 @@
     font-weight: 600;
     line-height: 16px;
     text-align: center;
+  }
+
+  @media screen and (max-width: 749px) {
+    .header-actions__account-trigger,
+    .header-actions__wishlist-link,
+    .header-actions__cart-icon {
+      width: 36px;
+      height: 36px;
+      --cart-bubble-size: 15px;
+      --cart-bubble-top: 3px;
+      --cart-bubble-right: 2px;
+    }
+
+    .header-wishlist-badge {
+      top: 3px;
+      right: 2px;
+      min-width: 15px;
+      height: 15px;
+      line-height: 15px;
+      font-size: 0.5625rem;
+    }
+
+    .header-account-dot {
+      top: 5px;
+      right: 5px;
+    }
   }
 
   .header-wishlist-badge[hidden] {

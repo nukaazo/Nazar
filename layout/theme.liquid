@@ -13,6 +13,12 @@
         type="image/png"
         href="{{ settings.favicon | image_url: width: 32, height: 32 }}"
       >
+    {%- else -%}
+      <link
+        rel="icon"
+        type="image/svg+xml"
+        href="{{ 'favicon.svg' | asset_url }}"
+      >
     {%- endif -%}
 
     {%- render 'view-transition-opt-in' -%}
@@ -154,7 +160,6 @@
     {% render 'theme-drawer' %}
 
     {% render 'search-modal' %}
-    {% render 'nazar-account-modal' %}
 
     {% if settings.quick_add or settings.mobile_quick_add %}
       {% render 'quick-add-modal' %}

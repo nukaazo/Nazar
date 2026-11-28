@@ -1,0 +1,1388 @@
+{%- comment -%}
+  Dedicated Account, Orders, Saved Addresses, Profile & Wishlist Hub (/collections/all?view=account).
+  Styled after Snitch's clean monochrome, mobile-first D2C account & login experience.
+{%- endcomment -%}
+
+{%- liquid
+  assign editorial_img = 'preview-saree-1.jpg' | asset_url
+-%}
+
+{% render 'price-styles' %}
+
+<div class="section-background" style="background-color: var(--color-background);"></div>
+
+<section class="nazar-acc section section--page-width" data-nazar-account-page>
+  <div class="nazar-acc__inner">
+    <nav class="nazar-acc__breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ routes.root_url }}">Home</a>
+      <span>/</span>
+      <span aria-current="page">My Account</span>
+    </nav>
+
+    <!-- Signed Out: Snitch-Style Split Mobile Number Login View -->
+    <div id="AccSignedOutView" class="nazar-acc__auth-shell">
+      <div class="nazar-acc__auth-visual">
+        <img src="{{ editorial_img }}" alt="NAZAR Collection" width="768" height="960" class="nazar-acc__auth-bg">
+        <div class="nazar-acc__auth-overlay">
+          <span class="nazar-acc__brand-tag">NAZAR MEMBER CLUB</span>
+          <h2>Your Wardrobe &amp; Orders in One Place</h2>
+          <ul class="nazar-acc__perks">
+            <li>Track live Cash on Delivery (COD) orders</li>
+            <li>1-click address selection at checkout</li>
+            <li>Sync shortlisted drapes across visits</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="nazar-acc__auth-panel">
+        <div id="AccLoginStepPhone">
+          <span class="nazar-acc__eyebrow">Login or Sign Up</span>
+          <h1 class="nazar-acc__auth-title">Welcome to NAZAR</h1>
+          <p class="nazar-acc__auth-sub">Enter your 10-digit mobile number to view orders, addresses, and profile.</p>
+
+          <form id="AccPhoneForm" class="nazar-acc__form" novalidate>
+            <label for="AccPhoneInput">Mobile Number</label>
+            <div class="nazar-acc__phone-box">
+              <span>+91</span>
+              <input
+                id="AccPhoneInput"
+                type="tel"
+                inputmode="numeric"
+                maxlength="10"
+                autocomplete="tel-national"
+                placeholder="ENTER 10-DIGIT NUMBER"
+                required
+              >
+            </div>
+            <p id="AccPhoneErr" class="nazar-acc__err" hidden></p>
+            <button type="submit" class="button nazar-acc__submit">Send OTP →</button>
+          </form>
+
+          {% if shop.customer_accounts_enabled %}
+            <div class="nazar-acc__divider"><span>or</span></div>
+            <a href="{{ routes.account_login_url }}" class="nazar-acc__alt-btn">
+              Continue with Shopify Email Account
+            </a>
+          {% endif %}
+
+          <p class="nazar-acc__terms">By continuing, you agree to NAZAR’s Terms of Use &amp; Privacy Policy.</p>
+        </div>
+
+        <div id="AccLoginStepOtp" hidden>
+          <span class="nazar-acc__eyebrow">OTP Verification</span>
+          <h1 class="nazar-acc__auth-title">Verify Mobile Number</h1>
+          <p class="nazar-acc__auth-sub">
+            Code for <strong id="AccOtpPhoneDisplay">+91</strong>
+            <button type="button" id="AccChangePhoneBtn" class="nazar-acc__link-btn">Change</button>
+          </p>
+
+          <p class="nazar-acc__preview-hint">Storefront preview OTP: <strong>1234</strong></p>
+
+          <form id="AccOtpForm" class="nazar-acc__form" novalidate>
+            <label for="AccOtpInput">4-Digit OTP</label>
+            <input id="AccOtpInput" type="text" inputmode="numeric" maxlength="4" value="1234" placeholder="1234" required>
+
+            <label for="AccNameInput">Full Name</label>
+            <input id="AccNameInput" type="text" autocomplete="name" placeholder="Enter your full name">
+
+            <p id="AccOtpErr" class="nazar-acc__err" hidden></p>
+            <button type="submit" class="button nazar-acc__submit">Verify &amp; Login</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Signed In: Snitch-Style Dashboard Hub -->
+    <div id="AccSignedInView" class="nazar-acc__hub" hidden>
+      <header class="nazar-acc__banner">
+        <div class="nazar-acc__banner-left">
+          <div class="nazar-acc__avatar" id="AccAvatarInitials" aria-hidden="true">NZ</div>
+          <div>
+            <span class="nazar-acc__banner-tag">NAZAR Member</span>
+            <h1 class="nazar-acc__banner-name" id="AccHeaderGreeting">My Account</h1>
+            <p class="nazar-acc__banner-phone" id="AccHeaderMeta">+91</p>
+          </div>
+        </div>
+        <div class="nazar-acc__banner-stats">
+          <div class="nazar-acc__stat">
+            <strong id="StatOrdersCount">0</strong>
+            <span>Orders</span>
+          </div>
+          <div class="nazar-acc__stat">
+            <strong id="StatAddressesCount">0</strong>
+            <span>Addresses</span>
+          </div>
+          <div class="nazar-acc__stat">
+            <strong id="StatWishlistCount">0</strong>
+            <span>Wishlist</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="nazar-acc__grid">
+        <aside class="nazar-acc__sidebar" aria-label="Account sections">
+          <button type="button" class="nazar-acc__tab is-active" data-acc-tab="orders">
+            <span>My Orders</span>
+            <span class="nazar-acc__tab-count" id="TabOrdersCount">0</span>
+          </button>
+          <button type="button" class="nazar-acc__tab" data-acc-tab="addresses">
+            <span>Saved Addresses</span>
+            <span class="nazar-acc__tab-count" id="TabAddressesCount">0</span>
+          </button>
+          <button type="button" class="nazar-acc__tab" data-acc-tab="profile">
+            <span>Profile Details</span>
+            <span class="nazar-acc__tab-arrow" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="nazar-acc__tab" data-acc-tab="wishlist">
+            <span>Saved Wishlist</span>
+            <span class="nazar-acc__tab-count" id="TabWishlistCount">0</span>
+          </button>
+          <button type="button" id="AccLogoutBtn" class="nazar-acc__tab nazar-acc__tab--logout">
+            <span>Sign Out</span>
+            <span class="nazar-acc__tab-arrow" aria-hidden="true">→</span>
+          </button>
+        </aside>
+
+        <div class="nazar-acc__content">
+          <!-- Panel 1: Orders -->
+          <div class="nazar-acc__panel" data-acc-panel="orders">
+            <div class="nazar-acc__panel-head">
+              <h2>My Orders</h2>
+              <a href="{{ routes.all_products_collection_url }}" class="nazar-acc__link-btn">Shop Sarees →</a>
+            </div>
+            <div id="AccOrdersList" class="nazar-acc__orders"></div>
+          </div>
+
+          <!-- Panel 2: Saved Addresses -->
+          <div class="nazar-acc__panel" data-acc-panel="addresses" hidden>
+            <div class="nazar-acc__panel-head">
+              <h2>Saved Addresses</h2>
+              <button type="button" id="AccToggleAddAddrBtn" class="nazar-acc__btn-outline">+ Add New Address</button>
+            </div>
+
+            <form id="AccAddressForm" class="nazar-acc__addr-form" hidden novalidate>
+              <div class="nazar-acc__fields">
+                <div class="nazar-acc__field nazar-acc__field--half">
+                  <label for="AddrLabel">Address Type</label>
+                  <input id="AddrLabel" type="text" placeholder="Home / Work" value="Home">
+                </div>
+                <div class="nazar-acc__field nazar-acc__field--half">
+                  <label for="AddrName">Recipient Full Name</label>
+                  <input id="AddrName" type="text" required placeholder="Full name">
+                </div>
+                <div class="nazar-acc__field nazar-acc__field--half">
+                  <label for="AddrPhone">Mobile Number</label>
+                  <input id="AddrPhone" type="tel" maxlength="13" required placeholder="+91 9876543210">
+                </div>
+                <div class="nazar-acc__field nazar-acc__field--half">
+                  <label for="AddrPin">6-Digit Pincode</label>
+                  <input id="AddrPin" type="text" inputmode="numeric" maxlength="6" required placeholder="110001">
+                </div>
+                <div class="nazar-acc__field nazar-acc__field--half">
+                  <label for="AddrCity">City &amp; State</label>
+                  <input id="AddrCity" type="text" required placeholder="City, State">
+                </div>
+                <div class="nazar-acc__field">
+                  <label for="AddrLine">Flat / House No. / Street / Landmark</label>
+                  <input id="AddrLine" type="text" required placeholder="Complete street address">
+                </div>
+              </div>
+              <p id="AccAddrErr" class="nazar-acc__err" hidden></p>
+              <div class="nazar-acc__addr-actions">
+                <button type="submit" class="button">Save Address</button>
+                <button type="button" id="AccCancelAddrBtn" class="nazar-acc__btn-outline">Cancel</button>
+              </div>
+            </form>
+
+            <div id="AccAddressesList" class="nazar-acc__addresses"></div>
+          </div>
+
+          <!-- Panel 3: Profile Details -->
+          <div class="nazar-acc__panel" data-acc-panel="profile" hidden>
+            <div class="nazar-acc__panel-head">
+              <h2>Personal Information</h2>
+            </div>
+            <div class="nazar-acc__profile-card">
+              <form id="AccProfileForm" class="nazar-acc__profile-form" novalidate>
+                <div class="nazar-acc__fields">
+                  <div class="nazar-acc__field nazar-acc__field--half">
+                    <label for="ProfPhone">Verified Mobile</label>
+                    <input id="ProfPhone" type="text" disabled>
+                  </div>
+                  <div class="nazar-acc__field nazar-acc__field--half">
+                    <label for="ProfName">Full Name</label>
+                    <input id="ProfName" type="text" required placeholder="Full Name">
+                  </div>
+                  <div class="nazar-acc__field">
+                    <label for="ProfEmail">Email Address (Optional, for order receipts)</label>
+                    <input id="ProfEmail" type="email" placeholder="you@example.com">
+                  </div>
+                </div>
+                <div class="nazar-acc__profile-submit">
+                  <button type="submit" class="button">Update Profile</button>
+                  <span id="ProfSavedMsg" class="nazar-acc__saved-msg" hidden>Saved ✓</span>
+                </div>
+              </form>
+
+              {% if shop.customer_accounts_enabled and customer %}
+                <div class="nazar-acc__shopify-box">
+                  <p>Signed in via Shopify Customer Account ({{ customer.email }}).</p>
+                  <a href="{{ routes.account_url }}" class="nazar-acc__btn-outline">Manage Shopify Account</a>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Panel 4: Wishlist -->
+          <div class="nazar-acc__panel" data-acc-panel="wishlist" hidden>
+            <div class="nazar-acc__panel-head">
+              <h2>Saved Wishlist</h2>
+              <a href="{{ routes.all_products_collection_url }}?view=wishlist" class="nazar-acc__link-btn">Open Wishlist Page →</a>
+            </div>
+            <div id="AccWishlistGrid" class="nazar-acc__wl-grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const outView = document.getElementById('AccSignedOutView');
+    const inView = document.getElementById('AccSignedInView');
+    const stepPhone = document.getElementById('AccLoginStepPhone');
+    const stepOtp = document.getElementById('AccLoginStepOtp');
+    let pendingPhone = '';
+    let activeTab = 'orders';
+
+    const hashTab = window.location.hash.replace('#', '');
+    if (['orders', 'addresses', 'profile', 'wishlist'].includes(hashTab)) {
+      activeTab = hashTab;
+    }
+
+    const switchTab = (tabName) => {
+      activeTab = tabName;
+      document.querySelectorAll('[data-acc-tab]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.accTab === tabName);
+      });
+      document.querySelectorAll('[data-acc-panel]').forEach((panel) => {
+        panel.hidden = panel.dataset.accPanel !== tabName;
+      });
+    };
+
+    const renderOrders = (store) => {
+      const list = store.getOrders();
+      document.getElementById('TabOrdersCount').textContent = String(list.length);
+      document.getElementById('StatOrdersCount').textContent = String(list.length);
+      const container = document.getElementById('AccOrdersList');
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="nazar-acc__empty">
+            <h3>No orders placed yet</h3>
+            <p>Once you place a Cash on Delivery order, your tracking &amp; saree details appear here.</p>
+            <a href="{{ routes.all_products_collection_url }}" class="button">Explore Sarees</a>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = list
+        .map((ord) => {
+          const items = Array.isArray(ord.items) ? ord.items : [];
+          const itemsHtml = items
+            .map(
+              (it) => `
+              <div class="nazar-acc__order-item">
+                <img src="${it.image || ''}" alt="${it.title || ''}" width="60" height="75">
+                <div>
+                  <a href="${it.url || '/collections/all'}" class="nazar-acc__order-item-name">${it.title || 'Saree'}</a>
+                  <span>Qty ${it.qty || 1}${it.option ? ' · ' + it.option : ''}</span>
+                </div>
+                <span class="nazar-acc__order-item-price">${store.formatINR((it.price || 0) * (it.qty || 1))}</span>
+              </div>`
+            )
+            .join('');
+          const status = ord.status || 'Confirmed · COD';
+          const isCancelled = status === 'Cancelled';
+          return `
+            <article class="nazar-acc__order-card">
+              <div class="nazar-acc__order-top">
+                <div>
+                  <strong>${ord.id}</strong>
+                  <span>Placed ${ord.date || 'Today'} · ${ord.pay || 'Cash on Delivery (COD)'}</span>
+                </div>
+                <span class="nazar-acc__status ${isCancelled ? 'is-cancelled' : ''}">${status}</span>
+              </div>
+              ${itemsHtml ? `<div class="nazar-acc__order-items">${itemsHtml}</div>` : ''}
+              <div class="nazar-acc__order-foot">
+                <div class="nazar-acc__order-ship">
+                  ${ord.address ? `<strong>Deliver to:</strong> ${ord.address.name || ''}, ${ord.address.line || ''}, ${ord.address.city || ''} ${ord.address.pincode || ''}` : `Destination: ${ord.city || ''}`}
+                </div>
+                <div class="nazar-acc__order-right">
+                  <strong>Total: ${store.formatINR(ord.total || 0)}</strong>
+                  <div class="nazar-acc__order-btns">
+                    ${items.length > 0 ? `<button type="button" class="nazar-acc__mini-btn" data-acc-reorder="${ord.id}">Reorder</button>` : ''}
+                    ${!isCancelled ? `<button type="button" class="nazar-acc__mini-btn" data-acc-cancel="${ord.id}">Cancel Order</button>` : ''}
+                  </div>
+                </div>
+              </div>
+            </article>`;
+        })
+        .join('');
+    };
+
+    const renderAddresses = (store) => {
+      const list = store.getAddresses();
+      document.getElementById('TabAddressesCount').textContent = String(list.length);
+      document.getElementById('StatAddressesCount').textContent = String(list.length);
+      const container = document.getElementById('AccAddressesList');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="nazar-acc__empty"><p>No saved delivery addresses yet. Add one for 1-click COD checkout.</p></div>`;
+        return;
+      }
+
+      container.innerHTML = list
+        .map(
+          (addr) => `
+          <div class="nazar-acc__addr-card ${addr.isDefault ? 'is-default' : ''}">
+            <div class="nazar-acc__addr-top">
+              <strong>${addr.label || 'Address'} — ${addr.name || ''}</strong>
+              ${addr.isDefault ? '<span class="nazar-acc__default-tag">Default</span>' : ''}
+            </div>
+            <p>${addr.address}</p>
+            <p>${addr.city} - ${addr.pincode}</p>
+            <p class="nazar-acc__addr-phone">Mobile: ${addr.phone || ''}</p>
+            <div class="nazar-acc__addr-foot">
+              ${!addr.isDefault ? `<button type="button" class="nazar-acc__link-btn" data-addr-default="${addr.id}">Set as Default</button>` : ''}
+              <button type="button" class="nazar-acc__link-btn" data-addr-del="${addr.id}">Delete</button>
+            </div>
+          </div>`
+        )
+        .join('');
+    };
+
+    const renderWishlist = (store) => {
+      const list = store.getWishlist();
+      document.getElementById('TabWishlistCount').textContent = String(list.length);
+      document.getElementById('StatWishlistCount').textContent = String(list.length);
+      const container = document.getElementById('AccWishlistGrid');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="nazar-acc__empty"><p>Your wishlist is empty.</p><a href="{{ routes.all_products_collection_url }}" class="button">Browse Sarees</a></div>`;
+        return;
+      }
+      container.innerHTML = list
+        .map(
+          (item) => `
+          <div class="nazar-acc__wl-card">
+            <a href="${item.url || '/collections/all'}" class="nazar-acc__wl-img">
+              <img src="${item.image || ''}" alt="${item.title || ''}" width="240" height="300">
+            </a>
+            <a href="${item.url || '/collections/all'}" class="nazar-acc__wl-title">${item.title || ''}</a>
+            <span class="nazar-acc__wl-price">${store.formatINR(item.price || 0)}</span>
+            <button type="button" class="nazar-acc__mini-btn" data-acc-wl-bag="${item.slug}">Move to Bag</button>
+          </div>`
+        )
+        .join('');
+    };
+
+    const renderAccount = () => {
+      const store = window.NazarStore;
+      if (!store) return;
+      const user = store.getUser();
+      if (!user || !user.phone) {
+        outView.hidden = false;
+        outView.style.display = '';
+        inView.hidden = true;
+        inView.style.display = 'none';
+        return;
+      }
+      outView.hidden = true;
+      outView.style.display = 'none';
+      inView.hidden = false;
+      inView.style.display = '';
+
+      const displayName = user.name || 'NAZAR Member';
+      const initials = displayName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0].toUpperCase())
+        .join('') || 'NZ';
+
+      document.getElementById('AccAvatarInitials').textContent = initials;
+      document.getElementById('AccHeaderGreeting').textContent = displayName;
+      document.getElementById('AccHeaderMeta').textContent = `+91 ${user.phone}${user.email ? ' · ' + user.email : ''}`;
+      document.getElementById('ProfPhone').value = `+91 ${user.phone}`;
+      document.getElementById('ProfName').value = user.name || '';
+      document.getElementById('ProfEmail').value = user.email || '';
+
+      renderOrders(store);
+      renderAddresses(store);
+      renderWishlist(store);
+      switchTab(activeTab);
+    };
+
+    document.getElementById('AccPhoneForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('AccPhoneInput');
+      const err = document.getElementById('AccPhoneErr');
+      const digits = (input.value || '').replace(/\D/g, '').slice(-10);
+      input.value = digits;
+      if (!/^[6-9][0-9]{9}$/.test(digits)) {
+        err.textContent = 'Enter a valid 10-digit Indian mobile number.';
+        err.hidden = false;
+        return;
+      }
+      err.hidden = true;
+      pendingPhone = digits;
+      document.getElementById('AccOtpPhoneDisplay').textContent = `+91 ${digits}`;
+      stepPhone.hidden = true;
+      stepOtp.hidden = false;
+    });
+
+    document.getElementById('AccChangePhoneBtn')?.addEventListener('click', () => {
+      stepOtp.hidden = true;
+      stepPhone.hidden = false;
+    });
+
+    document.getElementById('AccOtpForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = (document.getElementById('AccOtpInput').value || '').replace(/\D/g, '');
+      const err = document.getElementById('AccOtpErr');
+      if (code !== '1234') {
+        err.textContent = 'Enter preview OTP 1234.';
+        err.hidden = false;
+        return;
+      }
+      err.hidden = true;
+      const name = (document.getElementById('AccNameInput').value || '').trim() || 'NAZAR Member';
+      window.NazarStore?.setUser({
+        phone: pendingPhone,
+        fullPhone: `+91 ${pendingPhone}`,
+        name,
+        email: '',
+        loggedInAt: new Date().toISOString(),
+      });
+      renderAccount();
+    });
+
+    document.getElementById('AccLogoutBtn')?.addEventListener('click', () => {
+      window.NazarStore?.logout();
+      stepOtp.hidden = true;
+      stepPhone.hidden = false;
+      renderAccount();
+    });
+
+    document.getElementById('AccProfileForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const store = window.NazarStore;
+      if (!store) return;
+      const user = store.getUser();
+      if (!user) return;
+      const nextName = document.getElementById('ProfName').value.trim() || user.name;
+      const nextEmail = document.getElementById('ProfEmail').value.trim();
+      store.setUser({ ...user, name: nextName, email: nextEmail });
+      const msg = document.getElementById('ProfSavedMsg');
+      msg.hidden = false;
+      setTimeout(() => { msg.hidden = true; }, 2000);
+      renderAccount();
+    });
+
+    document.getElementById('AccToggleAddAddrBtn')?.addEventListener('click', () => {
+      const form = document.getElementById('AccAddressForm');
+      const user = window.NazarStore?.getUser();
+      if (user) {
+        if (!document.getElementById('AddrName').value) document.getElementById('AddrName').value = user.name || '';
+        if (!document.getElementById('AddrPhone').value) document.getElementById('AddrPhone').value = `+91 ${user.phone}`;
+      }
+      form.hidden = !form.hidden;
+    });
+
+    document.getElementById('AccCancelAddrBtn')?.addEventListener('click', () => {
+      document.getElementById('AccAddressForm').hidden = true;
+    });
+
+    document.getElementById('AccAddressForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const err = document.getElementById('AccAddrErr');
+      const label = document.getElementById('AddrLabel').value.trim() || 'Home';
+      const name = document.getElementById('AddrName').value.trim();
+      const phone = document.getElementById('AddrPhone').value.trim();
+      const pincode = document.getElementById('AddrPin').value.replace(/\D/g, '').trim();
+      const city = document.getElementById('AddrCity').value.trim();
+      const address = document.getElementById('AddrLine').value.trim();
+
+      if (!name || !/^[1-9][0-9]{5}$/.test(pincode) || !city || !address) {
+        err.textContent = 'Please complete all fields including a valid 6-digit pincode.';
+        err.hidden = false;
+        return;
+      }
+      err.hidden = true;
+      window.NazarStore?.saveAddress({ label, name, phone, pincode, city, address, isDefault: true });
+      e.currentTarget.reset();
+      e.currentTarget.hidden = true;
+      renderAddresses(window.NazarStore);
+    });
+
+    document.addEventListener('click', (event) => {
+      const store = window.NazarStore;
+      if (!store) return;
+
+      const tabBtn = event.target.closest('[data-acc-tab]');
+      if (tabBtn) {
+        switchTab(tabBtn.dataset.accTab);
+        return;
+      }
+
+      const defBtn = event.target.closest('[data-addr-default]');
+      if (defBtn) {
+        store.setDefaultAddress(defBtn.dataset.addrDefault);
+        renderAddresses(store);
+        return;
+      }
+
+      const delBtn = event.target.closest('[data-addr-del]');
+      if (delBtn) {
+        store.removeAddress(delBtn.dataset.addrDel);
+        renderAddresses(store);
+        return;
+      }
+
+      const cancelBtn = event.target.closest('[data-acc-cancel]');
+      if (cancelBtn) {
+        store.cancelOrder(cancelBtn.dataset.accCancel);
+        renderOrders(store);
+        return;
+      }
+
+      const reorderBtn = event.target.closest('[data-acc-reorder]');
+      if (reorderBtn) {
+        const ord = store.getOrders().find((o) => o.id === reorderBtn.dataset.accReorder);
+        if (ord && Array.isArray(ord.items)) {
+          ord.items.forEach((it) => store.addToBag(it, { openToast: false }));
+          window.location.href = '{{ routes.cart_url }}';
+        }
+        return;
+      }
+
+      const wlBtn = event.target.closest('[data-acc-wl-bag]');
+      if (wlBtn) {
+        const item = store.getWishlist().find((w) => w.slug === wlBtn.dataset.accWlBag);
+        if (item) {
+          store.addToBag(item, { openToast: true });
+          store.removeFromWishlist(item.slug);
+          renderWishlist(store);
+        }
+      }
+    });
+
+    window.addEventListener('nazar:ready', renderAccount);
+    window.addEventListener('nazar:user-updated', renderAccount);
+    window.addEventListener('nazar:orders-updated', renderAccount);
+    window.addEventListener('nazar:addresses-updated', renderAccount);
+    window.addEventListener('nazar:wishlist-updated', renderAccount);
+    window.addEventListener('pageshow', renderAccount);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', renderAccount);
+    }
+    renderAccount();
+  })();
+</script>
+
+{% stylesheet %}
+  .nazar-acc {
+    padding-block: 24px 64px;
+    overflow-x: clip;
+  }
+
+  .nazar-acc *,
+  .nazar-acc *::before,
+  .nazar-acc *::after {
+    box-sizing: border-box;
+  }
+
+  .nazar-acc__inner {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .nazar-acc [hidden] {
+    display: none;
+  }
+
+  .nazar-acc__breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(var(--color-foreground-rgb) / 0.55);
+  }
+
+  .nazar-acc__breadcrumbs a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Snitch-inspired Split Login Panel */
+  .nazar-acc__auth-shell {
+    width: 100%;
+    max-width: 880px;
+    min-width: 0;
+    margin: 8px auto 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border: 1px solid #e4e4e4;
+    background: #ffffff;
+  }
+
+  @media screen and (min-width: 750px) {
+    .nazar-acc__auth-shell {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      min-height: 480px;
+    }
+  }
+
+  .nazar-acc__auth-visual {
+    position: relative;
+    min-height: 220px;
+    min-width: 0;
+    background: #111111;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .nazar-acc__auth-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 18%;
+    opacity: 0.45;
+  }
+
+  .nazar-acc__auth-overlay {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    padding: 22px 20px;
+    background: linear-gradient(to top, rgba(17, 17, 17, 0.94), rgba(17, 17, 17, 0.25));
+    color: #ffffff;
+  }
+
+  @media screen and (min-width: 750px) {
+    .nazar-acc__auth-overlay {
+      padding: 28px;
+    }
+  }
+
+  .nazar-acc__brand-tag {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.78);
+    margin-bottom: 6px;
+  }
+
+  .nazar-acc__auth-overlay h2 {
+    margin: 0 0 10px;
+    font-size: clamp(1.0625rem, 2.5vw, 1.25rem);
+    font-weight: 500;
+    line-height: 1.3;
+    color: #ffffff;
+  }
+
+  .nazar-acc__perks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .nazar-acc__perks li::before {
+    content: '— ';
+    opacity: 0.65;
+  }
+
+  .nazar-acc__auth-panel {
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  @media screen and (min-width: 750px) {
+    .nazar-acc__auth-panel {
+      padding: 40px 36px;
+    }
+  }
+
+  .nazar-acc__eyebrow {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #666666;
+    margin-bottom: 6px;
+  }
+
+  .nazar-acc__auth-title {
+    margin: 0 0 8px;
+    font-size: 1.5rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .nazar-acc__auth-sub {
+    margin: 0 0 20px;
+    font-size: 0.84rem;
+    color: #555555;
+    line-height: 1.5;
+  }
+
+  .nazar-acc__form,
+  .nazar-acc__profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .nazar-acc__form label,
+  .nazar-acc__field label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #444444;
+  }
+
+  .nazar-acc__phone-box {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #d4d4d4;
+    height: 44px;
+  }
+
+  .nazar-acc__phone-box span {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 12px;
+    background: #fafafa;
+    border-right: 1px solid #e5e5e5;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .nazar-acc__phone-box input,
+  .nazar-acc__form > input,
+  .nazar-acc__field input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #d4d4d4;
+    font-size: 0.875rem;
+    background: #ffffff;
+  }
+
+  .nazar-acc__phone-box input {
+    border: 0;
+    height: 100%;
+  }
+
+  .nazar-acc__submit {
+    margin-top: 6px;
+    width: 100%;
+    height: 46px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .nazar-acc__terms {
+    margin: 16px 0 0;
+    font-size: 0.72rem;
+    color: #777777;
+  }
+
+  .nazar-acc__err {
+    margin: 0;
+    font-size: 0.78rem;
+    color: #8c2d2d;
+  }
+
+  .nazar-acc__preview-hint {
+    padding: 10px 12px;
+    background: #f7f7f7;
+    border: 1px solid #e5e5e5;
+    font-size: 0.8125rem;
+    margin: 0 0 16px;
+  }
+
+  .nazar-acc__divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 12px;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: #888888;
+  }
+
+  .nazar-acc__divider::before,
+  .nazar-acc__divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #ececec;
+  }
+
+  .nazar-acc__alt-btn,
+  .nazar-acc__btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 16px;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+    color: #111111;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .nazar-acc__alt-btn {
+    width: 100%;
+    height: 42px;
+  }
+
+  .nazar-acc__btn-outline:hover,
+  .nazar-acc__alt-btn:hover {
+    border-color: #111111;
+  }
+
+  /* Signed-In Snitch Dashboard */
+  .nazar-acc__banner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 22px 24px;
+    background: #111111;
+    color: #ffffff;
+  }
+
+  .nazar-acc__banner-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .nazar-acc__avatar {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    background: #ffffff;
+    color: #111111;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+
+  .nazar-acc__banner-tag {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.65);
+  }
+
+  .nazar-acc__banner-name {
+    margin: 2px 0 0;
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: #ffffff;
+  }
+
+  .nazar-acc__banner-phone {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .nazar-acc__banner-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(72px, 1fr));
+    gap: 12px;
+  }
+
+  .nazar-acc__stat {
+    padding: 10px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    text-align: center;
+  }
+
+  .nazar-acc__stat strong {
+    display: block;
+    font-size: 1.125rem;
+    font-weight: 500;
+    color: #ffffff;
+  }
+
+  .nazar-acc__stat span {
+    font-size: 0.6875rem;
+    color: rgba(255, 255, 255, 0.68);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .nazar-acc__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    min-width: 0;
+  }
+
+  @media screen and (min-width: 820px) {
+    .nazar-acc__grid {
+      grid-template-columns: 240px minmax(0, 1fr);
+      align-items: start;
+      gap: 32px;
+    }
+  }
+
+  .nazar-acc__content,
+  .nazar-acc__panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .nazar-acc__hub {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .nazar-acc__sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  @media screen and (min-width: 820px) {
+    .nazar-acc__sidebar {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #e6e6e6;
+      gap: 0;
+    }
+  }
+
+  .nazar-acc__tab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid #e6e6e6;
+    background: #ffffff;
+    color: #444444;
+    font-size: 0.78rem;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  @media screen and (min-width: 820px) {
+    .nazar-acc__tab {
+      padding: 12px 16px;
+      font-size: 0.8125rem;
+      border: 0;
+      border-bottom: 1px solid #f0f0f0;
+      border-left: 2px solid transparent;
+    }
+
+    .nazar-acc__tab:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .nazar-acc__tab.is-active {
+    color: #111111;
+    font-weight: 500;
+    background: #fafafa;
+    border-color: #111111;
+  }
+
+  @media screen and (min-width: 820px) {
+    .nazar-acc__tab.is-active {
+      border-bottom-color: #f0f0f0;
+      border-left-color: #111111;
+    }
+  }
+
+  .nazar-acc__tab--logout {
+    color: #8c2d2d;
+    grid-column: 1 / -1;
+  }
+
+  .nazar-acc__tab-count {
+    font-size: 0.72rem;
+    padding: 1px 7px;
+    border: 1px solid #e2e2e2;
+    background: #ffffff;
+  }
+
+  .nazar-acc__panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .nazar-acc__panel-head h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 500;
+  }
+
+  .nazar-acc__link-btn {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: #111111;
+    font-size: 0.78rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .nazar-acc__empty {
+    padding: 44px 20px;
+    border: 1px solid #ececec;
+    background: #fafafa;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nazar-acc__empty .button {
+    width: fit-content;
+    padding: 0 24px;
+    height: 44px;
+  }
+
+  .nazar-acc__empty h3 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  .nazar-acc__empty p {
+    margin: 0 0 16px;
+    color: #555555;
+    font-size: 0.84rem;
+  }
+
+  .nazar-acc__orders {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .nazar-acc__addresses {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  @media screen and (min-width: 650px) {
+    .nazar-acc__addresses {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .nazar-acc__order-card,
+  .nazar-acc__addr-card,
+  .nazar-acc__profile-card {
+    border: 1px solid #e6e6e6;
+    padding: 18px;
+    background: #ffffff;
+  }
+
+  .nazar-acc__order-top,
+  .nazar-acc__addr-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f2f2f2;
+  }
+
+  .nazar-acc__order-top strong {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .nazar-acc__order-top span {
+    font-size: 0.78rem;
+    color: #666666;
+  }
+
+  .nazar-acc__status {
+    padding: 3px 9px;
+    border: 1px solid #d4d4d4;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: #1c4e2a;
+    background: #f5f9f6;
+  }
+
+  .nazar-acc__status.is-cancelled {
+    color: #777777;
+    background: #f5f5f5;
+  }
+
+  .nazar-acc__order-items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-block: 12px;
+  }
+
+  .nazar-acc__order-item {
+    display: grid;
+    grid-template-columns: 60px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    font-size: 0.8125rem;
+  }
+
+  .nazar-acc__order-item img {
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    background: #f7f6f4;
+  }
+
+  .nazar-acc__order-item-name {
+    display: block;
+    color: #111111;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .nazar-acc__order-item span {
+    font-size: 0.75rem;
+    color: #666666;
+  }
+
+  .nazar-acc__order-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f2f2f2;
+  }
+
+  .nazar-acc__order-ship {
+    font-size: 0.78rem;
+    color: #555555;
+  }
+
+  .nazar-acc__order-ship strong {
+    font-weight: 500;
+    color: #111111;
+  }
+
+  .nazar-acc__order-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .nazar-acc__order-right strong {
+    font-weight: 500;
+  }
+
+  .nazar-acc__order-btns {
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .nazar-acc__mini-btn {
+    padding: 6px 12px;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+    color: #111111;
+    font-size: 0.72rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .nazar-acc__mini-btn:hover {
+    border-color: #111111;
+  }
+
+  .nazar-acc__addr-form {
+    padding: 18px;
+    border: 1px solid #e5e5e5;
+    background: #fafafa;
+    margin-bottom: 16px;
+  }
+
+  .nazar-acc__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .nazar-acc__field {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nazar-acc__field--half {
+    grid-column: span 1;
+  }
+
+  .nazar-acc__addr-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .nazar-acc__addr-card p {
+    margin: 6px 0 0;
+    font-size: 0.8125rem;
+    color: #555555;
+  }
+
+  .nazar-acc__addr-phone {
+    color: #111111;
+  }
+
+  .nazar-acc__addr-foot {
+    display: flex;
+    gap: 14px;
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #f2f2f2;
+  }
+
+  .nazar-acc__default-tag {
+    padding: 2px 8px;
+    border: 1px solid #111111;
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+
+  .nazar-acc__profile-submit {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .nazar-acc__saved-msg {
+    font-size: 0.8125rem;
+    color: #1c4e2a;
+  }
+
+  .nazar-acc__shopify-box {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #ececec;
+    font-size: 0.8125rem;
+    color: #555555;
+  }
+
+  .nazar-acc__wl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .nazar-acc__wl-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .nazar-acc__wl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .nazar-acc__wl-img {
+    display: block;
+    aspect-ratio: 4 / 5;
+    background: #f7f6f4;
+    overflow: hidden;
+  }
+
+  .nazar-acc__wl-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .nazar-acc__wl-title {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #111111;
+    text-decoration: none;
+  }
+
+  .nazar-acc__wl-price {
+    font-size: 0.8125rem;
+    color: #444444;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Account & orders page",
+  "enabled_on": {
+    "templates": ["collection"]
+  },
+  "settings": [],
+  "presets": [
+    {
+      "name": "Account & orders page"
+    }
+  ]
+}
+{% endschema %}

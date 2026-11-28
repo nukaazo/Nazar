@@ -914,13 +914,15 @@
     }
 
     @media screen and (max-width: 749px) {
-      --header-template-columns: 40px 40px 1fr 84px;
+      --header-template-columns: 36px 36px minmax(0, 1fr) 112px;
 
       grid-template-areas: 'leftA leftB center right';
       grid-column: span 3;
-      column-gap: 4px;
+      column-gap: 2px;
       align-items: center;
       padding-block: 0;
+      width: 100%;
+      max-width: 100%;
 
       /* Match the page gutter so edge icons visually align with in-flow content.
          --page-margin already includes the larger safe-area inset at this breakpoint. */
@@ -928,6 +930,7 @@
 
       .header-logo {
         grid-area: center;
+        min-width: 0;
       }
 
       .search-action--mobile-left {
@@ -935,17 +938,15 @@
         grid-area: leftB;
       }
 
-      .search-action:not(.search-action--mobile-left),
-      .header-actions__account-trigger,
-      .account-button {
+      .search-action:not(.search-action--mobile-left) {
         display: none !important;
       }
 
       .header__icon--menu {
         justify-content: flex-start;
         padding-inline: 0;
-        width: 40px;
-        height: 40px;
+        width: 36px;
+        height: 36px;
       }
 
       header-actions {
@@ -955,20 +956,23 @@
     }
   }
 
-  /* Drawer mode uses 3 balanced columns on desktop so NAZAR stays dead center and right icons never overlap */
+  /* Drawer mode uses balanced columns so NAZAR stays centered and all mobile icons stay crisp & visible */
   @media screen and (max-width: 749px) {
     #header-component[data-menu-style='drawer'] .header__columns {
-      --header-template-columns: 40px 40px 1fr 84px;
+      --header-template-columns: 36px 36px minmax(0, 1fr) 112px;
 
       grid-template-areas: 'leftA leftB center right';
       grid-column: span 3;
-      column-gap: 4px;
+      column-gap: 2px;
       align-items: center;
       padding-block: 0;
       padding-inline: var(--page-margin);
+      width: 100%;
+      max-width: 100%;
 
       .header-logo {
         grid-area: center;
+        min-width: 0;
       }
 
       .search-action--mobile-left {
@@ -976,17 +980,15 @@
         grid-area: leftB;
       }
 
-      .search-action:not(.search-action--mobile-left),
-      .header-actions__account-trigger,
-      .account-button {
+      .search-action:not(.search-action--mobile-left) {
         display: none !important;
       }
 
       .header__icon--menu {
         justify-content: flex-start;
         padding-inline: 0;
-        width: 40px;
-        height: 40px;
+        width: 36px;
+        height: 36px;
       }
 
       header-actions {
@@ -1073,6 +1075,12 @@
     .header-actions__action {
       width: 40px;
       height: 40px;
+    }
+
+    .header-actions__action:not(.account-button) .svg-wrapper,
+    .header-actions__action:not(.account-button) svg {
+      width: 19px;
+      height: 19px;
     }
 
     .header-actions__cart-icon {
