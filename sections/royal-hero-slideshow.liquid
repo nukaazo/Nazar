@@ -196,19 +196,36 @@
     --hs-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
     position: relative;
     overflow: hidden;
-    background: #f2f2f2;
-    height: var(--hs-height);
+    background: #111111;
+    width: 100%;
+    height: var(--hs-height, auto);
     touch-action: pan-y;
   }
 
-  .hero-slider--medium { --hs-height: 64svh; }
-  .hero-slider--large  { --hs-height: 82svh; }
-  .hero-slider--full   { --hs-height: calc(100svh - var(--header-group-height, 0px)); }
+  .hero-slider--medium {
+    aspect-ratio: 16 / 7.5;
+    max-height: 68svh;
+  }
+
+  .hero-slider--large {
+    aspect-ratio: 16 / 9;
+    max-height: calc(100svh - var(--header-group-height, 96px));
+    min-height: 440px;
+  }
+
+  .hero-slider--full {
+    --hs-height: calc(100svh - var(--header-group-height, 0px));
+  }
 
   @media screen and (max-width: 749px) {
-    /* Tall, portrait banner on phones */
-    .hero-slider {
-      --hs-height: min(125vw, 82svh);
+    /* Maintain widescreen 16:9 banner proportion on phones so baked-in text and subjects are never cropped */
+    .hero-slider--medium,
+    .hero-slider--large,
+    .hero-slider--full {
+      aspect-ratio: 16 / 9;
+      height: auto;
+      min-height: 215px;
+      max-height: none;
     }
   }
 
@@ -457,21 +474,19 @@
 
   @media screen and (max-width: 749px) {
     .hero-slider__content-wrap {
-      padding: 32px 20px 56px;
-    }
-
-    .hero-slider__content-wrap--bottom-left {
-      justify-content: center;
-      text-align: center;
-    }
-
-    .hero-slider__content-wrap--bottom-left .hero-slider__content {
-      align-items: center;
+      padding: 12px 16px 26px;
     }
 
     .hero-slider__btn {
-      min-height: 44px;
-      min-width: 140px;
+      min-height: 32px;
+      min-width: 104px;
+      padding: 0 14px;
+      font-size: 0.625rem;
+      letter-spacing: 0.12em;
+    }
+
+    .hero-slider__dots {
+      bottom: 10px;
     }
   }
 

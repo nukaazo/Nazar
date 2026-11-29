@@ -118,13 +118,18 @@
         </span>
       {% endif %}
       {%- if discount_percent > 0 -%}
-        <span class="price-discount-badge">
-          {%- if template.name == 'product' and savings_amount > 0 -%}
+        {%- if template.name == 'product' and savings_amount > 0 -%}
+          <span class="price-discount-badge">
             Save {{ savings_amount | money_without_trailing_zeros }} ({{ discount_percent }}% OFF)
-          {%- else -%}
-            {{ discount_percent }}% OFF
-          {%- endif -%}
-        </span>
+          </span>
+        {%- else -%}
+          <span class="price-drop-pill">
+            <span>{{ discount_percent }}% Price Drop</span>
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3v10M4 9l4 4 4-4"/>
+            </svg>
+          </span>
+        {%- endif -%}
       {%- endif -%}
     {% else %}
       <span class="price"

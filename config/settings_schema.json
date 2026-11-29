@@ -2117,5 +2117,46 @@
         "default": "equal-width-buttons"
       }
     ]
+  },
+  {
+    "name": "Product card offer ribbon",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "card_ribbon_enabled",
+        "label": "Show top offer ribbon on product cards",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "card_ribbon_offer_1",
+        "label": "Primary offer text",
+        "default": "BUY 2 GET 1 FREE"
+      },
+      {
+        "type": "text",
+        "id": "card_ribbon_offer_2",
+        "label": "Secondary rotating offer text",
+        "default": "Festive Sale"
+      },
+      {
+        "type": "checkbox",
+        "id": "card_ribbon_show_timer",
+        "label": "Rotate live countdown in ribbon",
+        "default": true
+      },
+      {
+        "type": "color",
+        "id": "card_ribbon_bg",
+        "label": "Ribbon background color",
+        "default": "#6D1214"
+      },
+      {
+        "type": "color",
+        "id": "card_ribbon_fold",
+        "label": "Ribbon folded corner color",
+        "default": "#A14D4E"
+      }
+    ]
   }
 ]
