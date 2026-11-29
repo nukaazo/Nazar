@@ -106,25 +106,26 @@
 {%- endif -%}
 
 {% stylesheet %}
+  /* Matches the reference "Mega Deal" design: blue deal card with a white coupon panel, cream free-gift card */
   .pdp-deals {
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 18px;
     font-family: var(--nz-font, var(--font-body--family));
+    color: #111111;
   }
 
   .pdp-deal {
-    border-radius: 12px;
-    background: #e8effc;
-    overflow: hidden;
+    border-radius: 14px;
+    background: #e5eefc;
   }
 
   .pdp-deal__head {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px 16px;
+    gap: 18px;
+    padding: 16px 22px 14px;
   }
 
   .pdp-deal__badge {
@@ -132,54 +133,71 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: 54px;
+    height: 54px;
+    padding: 2px;
     border-radius: 50%;
-    background: var(--nz-accent, #e16e50);
+    background: radial-gradient(circle at 35% 30%, #ff9a6b 0%, #f05a2a 72%);
     color: #ffffff;
-    font-size: 9px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.02em;
+    font-size: 12px;
+    font-weight: 900;
+    font-style: italic;
+    line-height: 0.92;
+    letter-spacing: -0.01em;
     text-align: center;
     text-transform: uppercase;
+    transform: rotate(-8deg);
+    /* Comic-style outline like the reference badge (an outline, not a glow) */
+    -webkit-text-stroke: 3px #111111;
+    paint-order: stroke fill;
   }
 
   .pdp-deal__headline {
     margin: 0;
-    font-size: 16px;
+    font-size: 20px;
     font-weight: 400;
-    line-height: 1.4;
-    color: var(--nz-ink, #000);
+    line-height: 1.3;
+    letter-spacing: 0.01em;
   }
 
   .pdp-deal__price {
-    font-size: 18px;
+    position: relative;
+    display: inline-block;
+    font-size: 22px;
     font-weight: 700;
-    color: var(--nz-ink, #000);
-    border-bottom: 2px solid var(--nz-accent, #e16e50);
+  }
+
+  .pdp-deal__price::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -6px;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #e2412b, #f5a33a);
   }
 
   .pdp-deal__with {
     margin-inline-start: 4px;
-    font-size: 12px;
-    color: var(--nz-muted, #6b6b6b);
+    font-size: 13px;
+    letter-spacing: 0.04em;
   }
 
   .pdp-deal__body {
-    padding: 14px 16px 16px;
-    border: 1px solid var(--nz-line, #e5e5e5);
-    border-radius: 12px;
+    padding: 18px 22px 20px;
+    border: 1px solid #d4d4d4;
+    border-radius: 14px;
     background: #ffffff;
   }
 
   .pdp-deal__title,
   .pdp-free__title {
-    margin: 0 0 8px;
-    font-size: 14px;
+    margin: 0 0 10px;
+    font-size: 17px;
     font-weight: 700;
-    line-height: 1.4;
-    color: var(--nz-ink, #000);
+    line-height: 1.3;
+    letter-spacing: 0.01em;
   }
 
   .pdp-free__title {
@@ -192,20 +210,60 @@
 
   .pdp-deal__list {
     margin: 0;
-    padding-inline-start: 18px;
+    padding-inline-start: 40px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    font-size: 13px;
+    gap: 4px;
+    font-size: 14px;
     line-height: 1.5;
-    color: #333333;
+    letter-spacing: 0.04em;
   }
 
   .pdp-free {
-    padding: 14px 16px 16px;
-    border: 1px solid #f3e7d7;
-    border-radius: 12px;
-    background: #fdf8f2;
+    padding: 18px 22px 20px;
+    border: 1px solid #f6ebdc;
+    border-radius: 14px;
+    background: #fdf7f0;
+  }
+
+  @media screen and (max-width: 749px) {
+    .pdp-deals {
+      gap: 14px;
+    }
+
+    .pdp-deal__head {
+      gap: 14px;
+      padding: 14px 18px 12px;
+    }
+
+    .pdp-deal__badge {
+      width: 48px;
+      height: 48px;
+      font-size: 11px;
+    }
+
+    .pdp-deal__headline {
+      font-size: 18px;
+    }
+
+    .pdp-deal__price {
+      font-size: 20px;
+    }
+
+    .pdp-deal__body,
+    .pdp-free {
+      padding: 16px 18px 18px;
+    }
+
+    .pdp-deal__title,
+    .pdp-free__title {
+      font-size: 16px;
+    }
+
+    .pdp-deal__list {
+      padding-inline-start: 32px;
+      font-size: 13px;
+    }
   }
 {% endstylesheet %}
 

@@ -1,0 +1,182 @@
+{%- doc -%}
+  Product gallery navigation polish.
+  - Desktop: the left thumbnail column is held to the main image's height. When there is
+    more than one image, round up/down arrows step to the previous/next image; the selected
+    thumbnail scrolls into view, and the main image follows.
+  - Main image: prev/next arrows on desktop and phones (always visible, dark on light photos).
+
+  @param {string} scope - CSS selector for the product section wrapper
+{%- enddoc -%}
+
+<script>
+  (() => {
+    const section = document.querySelector('{{ scope }}');
+    if (!section || section.__pdpGalleryNav) return;
+    section.__pdpGalleryNav = true;
+
+    const CHEVRON =
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+    const setup = () => {
+      const controls = section.querySelector('slideshow-controls[thumbnails][pagination-position="left"]');
+      if (!controls || controls.__pdpNav) return;
+      const thumbs = () => Array.from(controls.querySelectorAll('.slideshow-controls__thumbnail'));
+      if (thumbs().length < 2) return;
+      controls.__pdpNav = true;
+
+      const container = controls.querySelector('.slideshow-controls__thumbnails-container');
+
+      const make = (dir) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `pdp-thumbs-nav pdp-thumbs-nav--${dir}`;
+        btn.setAttribute('aria-label', dir === 'next' ? 'Next image' : 'Previous image');
+        btn.innerHTML = CHEVRON;
+        btn.addEventListener('click', () => step(dir === 'next' ? 1 : -1));
+        controls.appendChild(btn);
+        return btn;
+      };
+
+      const prev = make('prev');
+      const next = make('next');
+
+      const selectedIndex = () => Math.max(0, thumbs().findIndex((t) => t.getAttribute('aria-selected') === 'true'));
+
+      const step = (delta) => {
+        const list = thumbs();
+        const target = list[Math.min(list.length - 1, Math.max(0, selectedIndex() + delta))];
+        if (target) target.click();
+      };
+
+      const sync = () => {
+        const list = thumbs();
+        const index = selectedIndex();
+        prev.hidden = index <= 0;
+        next.hidden = index >= list.length - 1;
+
+        // Keep the selected thumbnail visible inside the column
+        const current = list[index];
+        if (current && container) {
+          const top = current.offsetTop - container.offsetTop;
+          const bottom = top + current.offsetHeight;
+          if (top < container.scrollTop) {
+            container.scrollTo({ top: top - 8, behavior: 'smooth' });
+          } else if (bottom > container.scrollTop + container.clientHeight) {
+            container.scrollTo({ top: bottom - container.clientHeight + 8, behavior: 'smooth' });
+          }
+        }
+      };
+
+      new MutationObserver(sync).observe(controls, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['aria-selected'],
+      });
+      sync();
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', setup);
+    } else {
+      setup();
+    }
+    // Variant changes can re-render the gallery
+    new MutationObserver(setup).observe(section, { childList: true, subtree: true });
+  })();
+</script>
+
+<style>
+  /* ---------- Main image arrows ---------- */
+  {{ scope }} slideshow-arrows {
+    mix-blend-mode: normal;
+    align-items: center;
+  }
+
+  {{ scope }} slideshow-arrows .slideshow-control {
+    opacity: 1;
+    color: #111111;
+  }
+
+  @media screen and (max-width: 749px) {
+    {{ scope }} slideshow-arrows.mobile\:hidden {
+      display: flex !important;
+    }
+  }
+
+  /* ---------- Thumbnail column (desktop) ---------- */
+  @media screen and (min-width: 750px) {
+    /* Arrows sit on the main image itself, vertically centred */
+    {{ scope }} .media-gallery--carousel slideshow-component:has(slideshow-controls[thumbnails]) slideshow-arrows {
+      grid-area: container;
+    }
+
+    {{ scope }} slideshow-controls[thumbnails][pagination-position='left'] {
+      position: relative;
+    }
+
+    {{ scope }} slideshow-controls[thumbnails][pagination-position='left'] .slideshow-controls__thumbnails-container {
+      position: relative;
+      max-height: 100%;
+      scrollbar-width: none;
+    }
+
+    {{ scope }} slideshow-controls[thumbnails][pagination-position='left'] .slideshow-controls__thumbnails-container::-webkit-scrollbar {
+      display: none;
+    }
+
+    {{ scope }} .slideshow-controls__thumbnail {
+      opacity: 0.6;
+      transition: opacity 0.2s ease;
+    }
+
+    {{ scope }} .slideshow-controls__thumbnail[aria-selected='true'],
+    {{ scope }} .slideshow-controls__thumbnail:hover {
+      opacity: 1;
+    }
+
+    .pdp-thumbs-nav {
+      position: absolute;
+      left: 50%;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: rgb(0 0 0 / 0.5);
+      color: #ffffff;
+      cursor: pointer;
+      transform: translateX(-50%);
+      transition: background-color 0.2s ease;
+    }
+
+    .pdp-thumbs-nav:hover {
+      background: rgb(0 0 0 / 0.72);
+    }
+
+    .pdp-thumbs-nav[hidden] {
+      display: none;
+    }
+
+    .pdp-thumbs-nav--next {
+      bottom: 10px;
+    }
+
+    .pdp-thumbs-nav--prev {
+      top: 10px;
+    }
+
+    .pdp-thumbs-nav--prev svg {
+      transform: rotate(180deg);
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .pdp-thumbs-nav {
+      display: none;
+    }
+  }
+</style>

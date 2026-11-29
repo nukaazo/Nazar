@@ -493,7 +493,7 @@
             "offer_chip_pdp": {
               "type": "product-offer-chip",
               "settings": {
-                "chip_color": "#7a1c1a",
+                "chip_color": "#e2412b",
                 "padding-block-start": 0,
                 "padding-block-end": 0,
                 "padding-inline-start": 0,
@@ -514,8 +514,8 @@
             }
           },
           "block_order": [
-            "offer_chip_pdp",
             "group_icgrde",
+            "offer_chip_pdp",
             "price_tVjtKg",
             "rating_wishlist_pdp",
             "offers_pdp",
