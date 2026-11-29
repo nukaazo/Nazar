@@ -37,12 +37,6 @@
     aria-label="Offer"
   >
     <div class="offer-bar__inner">
-      {%- if section.settings.deal_label != blank -%}
-        <span class="offer-bar__tag">
-          <span class="offer-bar__tag-day" data-deal-day></span>
-          {{- section.settings.deal_label -}}
-        </span>
-      {%- endif -%}
       <div class="offer-bar__messages" aria-live="polite">
         {%- for block in offers -%}
           {%- liquid
@@ -122,8 +116,6 @@
         m.dataset.offerIndex = String(i);
         if (i === 0) m.removeAttribute('aria-hidden'); else m.setAttribute('aria-hidden', 'true');
       });
-      const dayEl = bar.querySelector('[data-deal-day]');
-      if (dayEl && todays.length) dayEl.textContent = today.charAt(0).toUpperCase() + today.slice(1) + ' · ';
     })();
   </script>
 {%- endif -%}
@@ -148,19 +140,6 @@
     font-weight: 700;
   }
 
-  .offer-bar__tag {
-    flex: 0 0 auto;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: #ffffff;
-    color: #000000;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
 
   .offer-bar[data-state='hidden'] {
     display: none;
@@ -228,10 +207,6 @@
   }
 
   .offer-bar__clock {
-    padding: 3px 8px;
-    border-radius: 2px;
-    background: var(--nz-ribbon, #7c1515);
-    color: #ffffff;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.06em;
@@ -270,9 +245,6 @@
       padding: 6px 12px;
     }
 
-    .offer-bar__tag {
-      display: none;
-    }
 
     .offer-bar__timer {
       gap: 6px;
@@ -335,13 +307,6 @@
       ],
       "default": "midnight",
       "visible_if": "{{ section.settings.timer_mode == 'first_visit' }}"
-    },
-    {
-      "type": "text",
-      "id": "deal_label",
-      "label": "Deal tag",
-      "info": "Small pill before the message. Today's weekday is added in front, e.g. MONDAY · TODAY'S DEAL. Leave empty to hide.",
-      "default": "Today's deal"
     },
     {
       "type": "text",

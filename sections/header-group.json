@@ -98,8 +98,7 @@
         "rotate_speed": 5,
         "dismissible": false,
         "background_color": "#000000",
-        "text_color": "#FFFFFF",
-        "deal_label": "Today's deal"
+        "text_color": "#FFFFFF"
       }
     },
     "header_section": {
