@@ -39,7 +39,7 @@
   <div class="product-card saree-preview-card">
     <div class="product-card__content product-grid__card">
       <div class="card-gallery saree-preview-card__gallery">
-        {% render 'saree-card-ribbon' %}
+        {% render 'saree-card-ribbon', product: product %}
         <a href="{{ product.url }}" class="saree-preview-card__link" aria-label="{{ product.title | escape }}">
           <div class="saree-preview-card__media">
             {%- if p_img_primary != blank -%}

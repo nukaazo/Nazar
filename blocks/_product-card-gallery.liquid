@@ -4,8 +4,8 @@
 
 {% capture children %}
   {% unless product == blank %}
-    {% render 'saree-card-ribbon' %}
-    {%- unless settings.card_ribbon_enabled -%}
+    {% render 'saree-card-ribbon', product: product %}
+    {%- unless settings.card_ribbon_enabled or product.metafields.custom.offer_chip.value != blank -%}
       {%- comment -%}
         The discount is shown once, as the "% Price Drop" pill next to the price
         (snippets/price.liquid). This corner badge only flags Sold out / New.

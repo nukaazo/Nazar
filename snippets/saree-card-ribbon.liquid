@@ -1,15 +1,27 @@
 {%- doc -%}
-  Product-card countdown ribbon, Snitch format: "Ends In  29 : 59".
-  Dark red strip with a pale folded corner, counting down MM : SS through the visitor's
-  daily 30-minute offer window (the same deadline as the deal bar). When the window ends
-  the ribbon hides until the next day. With the timer turned off it shows the offer text.
+  Offer ribbon on the top-left of a product card. Dark strip with a pale folded corner.
+
+  1. Per product (set on the product in Shopify admin): metafield custom.offer_chip,
+     e.g. "Buy 2 Get 1 FREE". Optional custom.offer_chip_color sets the strip colour.
+     The same metafields drive the offer chip on the product page, so one entry shows both.
+  2. Otherwise the store-wide ribbon from Theme settings → Product card offer ribbon:
+     offer text, or a countdown "Ends In 29 : 59" through the visitor's daily 30-minute
+     window (same deadline as the deal bar), hidden once the window ends.
+
+  @param {product} [product] - Product on the card; enables the per-product offer
 {%- enddoc -%}
 
-{%- if settings.card_ribbon_enabled -%}
-  {%- liquid
-    assign ribbon_bg = settings.card_ribbon_bg | default: '#7C1515'
-    assign ribbon_fold = settings.card_ribbon_fold | default: '#EFD4CE'
-  -%}
+{%- liquid
+  assign product_offer = product.metafields.custom.offer_chip.value | strip
+  assign ribbon_bg = product.metafields.custom.offer_chip_color.value | default: settings.card_ribbon_bg | default: '#7C1515'
+  assign ribbon_fold = settings.card_ribbon_fold | default: '#EFD4CE'
+-%}
+
+{%- if product_offer != blank -%}
+  <div class="card-offer-ribbon" style="--ribbon-bg: {{ ribbon_bg }}; --ribbon-fold: {{ ribbon_fold }};">
+    <span class="card-offer-ribbon__label card-offer-ribbon__label--offer">{{ product_offer | escape }}</span>
+  </div>
+{%- elsif settings.card_ribbon_enabled -%}
   <div class="card-offer-ribbon" style="--ribbon-bg: {{ ribbon_bg }}; --ribbon-fold: {{ ribbon_fold }};">
     {%- if settings.card_ribbon_show_timer -%}
       <span class="card-offer-ribbon__label">Ends In</span>
