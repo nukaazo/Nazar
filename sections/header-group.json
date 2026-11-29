@@ -89,15 +89,15 @@
         "deal_every"
       ],
       "settings": {
-        "timer_mode": "midnight",
+        "timer_mode": "first_visit",
         "duration_minutes": 30,
-        "after_expiry": "midnight",
+        "after_expiry": "hide",
         "timer_label": "Ends in",
         "midnight_label": "Ends tonight",
         "campaign_id": "daily-deals",
         "rotate_speed": 5,
         "dismissible": false,
-        "background_color": "#A93731",
+        "background_color": "#000000",
         "text_color": "#FFFFFF",
         "deal_label": "Today's deal"
       }
@@ -143,9 +143,9 @@
         "show_search": true,
         "search_position": "right",
         "search_row": "top",
-        "show_country": true,
+        "show_country": false,
         "country_selector_style": false,
-        "show_language": true,
+        "show_language": false,
         "localization_font": "heading",
         "localization_font_size": "0.75rem",
         "localization_position": "right",

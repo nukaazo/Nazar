@@ -1,6 +1,6 @@
 {%- comment -%}
   NAZAR footer — minimal: brand + tagline + social, three short link columns,
-  one-line bottom bar. Deep maroon with gold headings to carry the brand palette.
+  one-line bottom bar, in the theme's black and white.
   Columns: 4 on laptop/desktop, brand row + 3 on tablet, 2 on phones.
 {%- endcomment -%}
 
@@ -103,8 +103,8 @@
 {% stylesheet %}
   .nz-footer {
     padding-block: var(--foot-pt) var(--foot-pb);
-    background: var(--nz-maroon, #3b1412);
-    color: #f3e6e2;
+    background: #000000;
+    color: #ffffff;
     font-family: var(--nz-font);
   }
 
@@ -132,7 +132,7 @@
     font-size: var(--nz-fs-body);
     font-weight: var(--nz-fw-light);
     line-height: var(--nz-lh-body);
-    color: rgb(243 230 226 / 0.8);
+    color: rgb(255 255 255 / 0.7);
   }
 
   .nz-footer__social {
@@ -148,15 +148,15 @@
     place-items: center;
     width: 36px;
     height: 36px;
-    border: 1px solid rgb(217 169 78 / 0.5);
+    border: 1px solid rgb(255 255 255 / 0.3);
     border-radius: 50%;
-    color: var(--nz-gold);
+    color: #ffffff;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   .nz-footer__social a:hover {
-    background: var(--nz-gold);
-    color: var(--nz-maroon);
+    background: #ffffff;
+    color: #000000;
   }
 
   .nz-footer__heading {
@@ -166,7 +166,7 @@
     line-height: var(--nz-lh-body);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--nz-gold);
+    color: #ffffff;
   }
 
   .nz-footer__col ul {
@@ -181,7 +181,7 @@
     font-size: var(--nz-fs-body);
     font-weight: var(--nz-fw-light);
     line-height: var(--nz-lh-body);
-    color: #f3e6e2;
+    color: rgb(255 255 255 / 0.7);
     text-decoration: none;
     transition: color 0.2s ease;
   }
@@ -199,7 +199,7 @@
     gap: 8px 24px;
     margin-top: clamp(32px, 4vw, 56px);
     padding-top: 20px;
-    border-top: 1px solid rgb(243 230 226 / 0.15);
+    border-top: 1px solid rgb(255 255 255 / 0.15);
   }
 
   .nz-footer__bottom p {
@@ -207,7 +207,7 @@
     font-size: var(--nz-fs-small);
     font-weight: var(--nz-fw-light);
     line-height: var(--nz-lh-small);
-    color: rgb(243 230 226 / 0.7);
+    color: rgb(255 255 255 / 0.55);
   }
 
   @media screen and (max-width: 989px) {

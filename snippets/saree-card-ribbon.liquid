@@ -1,164 +1,131 @@
 {%- doc -%}
-  Renders the top folded-corner offer ribbon on product cards, rotating cleanly
-  between configurable sale messages and a live countdown timer.
+  Product-card countdown ribbon, Snitch format: "Ends In  29 : 59".
+  Dark red strip with a pale folded corner, counting down MM : SS through the visitor's
+  daily 30-minute offer window (the same deadline as the deal bar). When the window ends
+  the ribbon hides until the next day. With the timer turned off it shows the offer text.
 {%- enddoc -%}
 
 {%- if settings.card_ribbon_enabled -%}
   {%- liquid
-    assign offer_1 = settings.card_ribbon_offer_1 | default: 'BUY 2 GET 1 FREE'
-    assign offer_2 = settings.card_ribbon_offer_2 | default: 'Festive Sale'
-    assign show_timer = settings.card_ribbon_show_timer
-    assign ribbon_bg = settings.card_ribbon_bg | default: '#111111'
-    assign ribbon_fold = settings.card_ribbon_fold | default: '#444444'
+    assign ribbon_bg = settings.card_ribbon_bg | default: '#7C1515'
+    assign ribbon_fold = settings.card_ribbon_fold | default: '#EFD4CE'
   -%}
-  <div
-    class="card-offer-ribbon"
-    data-card-ribbon
-    data-show-timer="{{ show_timer }}"
-    style="--ribbon-bg: {{ ribbon_bg }}; --ribbon-fold: {{ ribbon_fold }};"
-  >
-    <div class="card-offer-ribbon__track">
-      <span class="card-offer-ribbon__item is-active" data-ribbon-item>{{ offer_1 }}</span>
-      {%- if offer_2 != blank -%}
-        <span class="card-offer-ribbon__item" data-ribbon-item>{{ offer_2 }}</span>
-      {%- endif -%}
-      {%- if show_timer -%}
-        <span class="card-offer-ribbon__item card-offer-ribbon__timer" data-ribbon-item data-ribbon-timer>
-          Ends In <strong data-ribbon-clock>00 : 30 : 00</strong>
-        </span>
-      {%- endif -%}
-    </div>
+  <div class="card-offer-ribbon" style="--ribbon-bg: {{ ribbon_bg }}; --ribbon-fold: {{ ribbon_fold }};">
+    {%- if settings.card_ribbon_show_timer -%}
+      <span class="card-offer-ribbon__label">Ends In</span>
+      <span class="card-offer-ribbon__clock" data-ribbon-clock>30&nbsp;:&nbsp;00</span>
+    {%- else -%}
+      <span class="card-offer-ribbon__label card-offer-ribbon__label--offer">{{ settings.card_ribbon_offer_1 }}</span>
+    {%- endif -%}
   </div>
 {%- endif -%}
 
 {% stylesheet %}
-    .product-grid__card:has(.card-offer-ribbon),
-    .card-gallery:has(.card-offer-ribbon) {
-      overflow: visible;
-    }
+  .card-offer-ribbon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 140px;
+    max-width: calc(100% - 44px);
+    height: 22px;
+    padding: 1px 16px 0 10px;
+    background: var(--ribbon-bg, #7c1515);
+    color: #ffffff;
+    font-family: var(--nz-font, var(--font-body--family));
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+  }
 
-    .card-gallery:has(.card-offer-ribbon) slideshow-component {
-      overflow: hidden;
-    }
+  .card-offer-ribbon[hidden] {
+    display: none;
+  }
 
-    /* Offer ribbon: brand red strip with a gold folded corner; type from the xs token */
+  /* Pale folded corner, bottom-right */
+  .card-offer-ribbon::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 9px;
+    height: 9px;
+    background: var(--ribbon-fold, #efd4ce);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+
+  .card-offer-ribbon__label {
+    font-size: var(--nz-fs-xs, 10px);
+    font-weight: 400;
+  }
+
+  .card-offer-ribbon__label--offer {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .card-offer-ribbon__clock {
+    font-size: calc(var(--nz-fs-xs, 10px) + 1px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  @media screen and (max-width: 749px) {
     .card-offer-ribbon {
-      position: absolute;
-      top: 0;
-      left: 0;
-      z-index: 4;
-      min-width: 112px;
-      max-width: calc(100% - 48px);
-      height: 22px;
-      background: var(--ribbon-bg, #a93731);
-      color: #ffffff;
-      overflow: hidden;
-      pointer-events: none;
+      min-width: 0;
+      height: 20px;
+      gap: 4px;
+      padding: 1px 14px 0 8px;
     }
+  }
+{% endstylesheet %}
 
-    .card-offer-ribbon::after {
-      content: '';
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      width: 8px;
-      height: 8px;
-      background: var(--ribbon-fold, #d9a94e);
-      clip-path: polygon(100% 0, 100% 100%, 0 100%);
-    }
+<script>
+  if (!window.__nazarRibbonClock) {
+    window.__nazarRibbonClock = true;
+    const pad = (n) => String(n).padStart(2, '0');
 
-    .card-offer-ribbon__track {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      display: grid;
-      place-items: center;
-      padding: 1px 14px 0 10px;
-    }
+    /* Deadline = the visitor's daily 30-minute window (shared with the deal bar).
+       Without a deal bar on the page, keep an equivalent window for the cards alone. */
+    const getEnd = () => {
+      if (window.__nazarOffer) return window.__nazarOffer.end;
+      const d = new Date();
+      const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const key = 'nazar-offer:cards:window';
+      let rec = null;
+      try { rec = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+      if (!rec || rec.day !== today || typeof rec.start !== 'number') {
+        rec = { day: today, start: Date.now() };
+        try { localStorage.setItem(key, JSON.stringify(rec)); } catch (e) {}
+      }
+      return rec.start + 30 * 60000;
+    };
 
-    .card-offer-ribbon__item {
-      grid-area: 1 / 1;
-      font-family: var(--snitch-font, var(--font-body--family));
-      font-size: var(--nz-fs-xs, 10px);
-      font-weight: 700;
-      line-height: 1;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      white-space: nowrap;
-      opacity: 0;
-      transform: translateY(4px);
-      transition: opacity 0.35s ease, transform 0.35s ease;
-    }
-
-    .card-offer-ribbon__item.is-active {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .card-offer-ribbon__timer {
-      font-weight: 400;
-    }
-
-    .card-offer-ribbon__timer strong {
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      margin-left: 3px;
-    }
-  {% endstylesheet %}
-
-  <script>
-    if (!window.__nazarCardRibbonInit) {
-      window.__nazarCardRibbonInit = true;
-
-      const formatClock = () => {
-        const now = Date.now();
-        let target = 0;
-        try {
-          for (let i = 0; i < window.localStorage.length; i++) {
-            const k = window.localStorage.key(i);
-            if (k && k.startsWith('nazar-offer:') && k.endsWith(':window')) {
-              const rec = JSON.parse(window.localStorage.getItem(k) || '{}');
-              if (rec && typeof rec.start === 'number') {
-                target = rec.start + 30 * 60 * 1000;
-                break;
-              }
-            }
-          }
-        } catch {}
-
-        if (!target || target <= now) {
-          const midnight = new Date();
-          midnight.setHours(24, 0, 0, 0);
-          target = midnight.getTime();
-        }
-
-        const totalSec = Math.max(0, Math.floor((target - now) / 1000));
-        const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
-        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
-        const s = String(totalSec % 60).padStart(2, '0');
-        return `${h} : ${m} : ${s}`;
-      };
-
-      const updateClocks = () => {
-        const text = formatClock();
-        document.querySelectorAll('[data-ribbon-clock]').forEach((el) => {
-          el.textContent = text;
-        });
-      };
-
-      let step = 0;
-      const rotateRibbons = () => {
-        step += 1;
-        document.querySelectorAll('[data-card-ribbon]').forEach((ribbon) => {
-          const items = ribbon.querySelectorAll('[data-ribbon-item]');
-          if (items.length < 2) return;
-          const idx = step % items.length;
-          items.forEach((item, i) => item.classList.toggle('is-active', i === idx));
-        });
-      };
-
-      updateClocks();
-      window.setInterval(updateClocks, 1000);
-      window.setInterval(rotateRibbons, 3500);
-    }
-  </script>
+    let timer;
+    const tick = () => {
+      const left = Math.max(0, Math.floor((getEnd() - Date.now()) / 1000));
+      const clocks = document.querySelectorAll('[data-ribbon-clock]');
+      if (left <= 0) {
+        /* Offer over for today: hide the ribbons until tomorrow's window */
+        clocks.forEach((el) => el.closest('.card-offer-ribbon')?.setAttribute('hidden', ''));
+        clearInterval(timer);
+        return;
+      }
+      const h = Math.floor(left / 3600);
+      const mmss = `${pad(Math.floor((left % 3600) / 60))}\u00a0:\u00a0${pad(left % 60)}`;
+      const text = h > 0 ? `${pad(h)}\u00a0:\u00a0${mmss}` : mmss;
+      clocks.forEach((el) => {
+        if (el.textContent !== text) el.textContent = text;
+      });
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+    document.addEventListener('nazar:cards-added', tick);
+  }
+</script>

@@ -71,7 +71,7 @@
       <span class="offer-bar__timer" data-timer hidden>
         <span class="offer-bar__timer-label" data-timer-label>{{ section.settings.timer_label }}</span>
         <span class="offer-bar__clock" role="timer" aria-atomic="true">
-          <span data-unit-wrap="h"><span data-unit="h">00</span>:</span><span data-unit="m">30</span>:<span data-unit="s">00</span>
+          <span data-unit-wrap="h"><span data-unit="h">00</span>&nbsp;:&nbsp;</span><span data-unit="m">00</span>&nbsp;:&nbsp;<span data-unit="s">00</span>
         </span>
       </span>
     </div>
@@ -91,7 +91,26 @@
     /* Keep only today's deal(s) before the bar starts rotating, so there is no flash of other days. */
     (() => {
       const bar = document.currentScript.previousElementSibling;
-      if (!bar || bar.hasAttribute('data-design-mode')) return;
+      if (!bar) return;
+
+      /* Shared daily window: starts on the visitor's first visit of the day, lasts
+         `data-duration` minutes, and restarts only on the next calendar day. The bar's own
+         script reads the same record, and product-card ribbons count down to the same end. */
+      if (bar.dataset.mode === 'first_visit') {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const key = `${bar.dataset.storageKey}:window`;
+        let rec = null;
+        try { rec = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+        if (!rec || rec.day !== today || typeof rec.start !== 'number') {
+          rec = { day: today, start: Date.now() };
+          try { localStorage.setItem(key, JSON.stringify(rec)); } catch (e) {}
+        }
+        window.__nazarOffer = { end: rec.start + Number(bar.dataset.duration || 30) * 60000 };
+      }
+
+      if (bar.hasAttribute('data-design-mode')) return;
       const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
       const today = days[new Date().getDay()];
       const all = [...bar.querySelectorAll('[data-offer-day]')];
@@ -133,8 +152,8 @@
     flex: 0 0 auto;
     padding: 4px 10px;
     border-radius: 999px;
-    background: var(--nz-gold-soft, #f6e6c4);
-    color: var(--nz-red-dark, #7a231f);
+    background: #ffffff;
+    color: #000000;
     font-size: 0.6875rem;
     font-weight: 700;
     line-height: 1;
@@ -209,9 +228,10 @@
   }
 
   .offer-bar__clock {
-    padding: 3px 7px;
-    border-radius: 4px;
-    background: rgb(0 0 0 / 0.18);
+    padding: 3px 8px;
+    border-radius: 2px;
+    background: var(--nz-ribbon, #7c1515);
+    color: #ffffff;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.06em;
@@ -372,7 +392,7 @@
       "type": "color",
       "id": "background_color",
       "label": "Background",
-      "default": "#A93731"
+      "default": "#000000"
     },
     {
       "type": "color",

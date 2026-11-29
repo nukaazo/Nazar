@@ -1,7 +1,7 @@
 {%- comment -%}
-  Promo campaign banner — Snitch's full-bleed offer strip between Shop by Category and the
-  occasion carousel: 1440 × 400 (3.6 : 1) on desktop, 390 × 120 (3.25 : 1) on phones.
-  An optional separate phone image can be supplied; otherwise the desktop art is used.
+  Promo campaign banner between Shop by Category and the occasion carousel.
+  Shown whole at the artwork's own 2 : 1 shape inside the page gutters, so baked-in
+  offer text is never cropped. An optional separate phone image can be supplied.
 {%- endcomment -%}
 
 {%- liquid
@@ -41,8 +41,8 @@
       <img
         src="{{ section.settings.fallback_image | asset_url }}"
         alt="{{ alt | escape }}"
-        width="2880"
-        height="800"
+        width="2400"
+        height="1200"
         loading="lazy"
         class="snitch-promo__img"
       >
@@ -60,7 +60,7 @@
 
   .snitch-promo__link {
     display: block;
-    aspect-ratio: 1440 / 400;
+    aspect-ratio: 2 / 1;
     overflow: hidden;
     background: #111111;
   }
@@ -84,11 +84,7 @@
     fill: #737373;
   }
 
-  @media screen and (max-width: 749px) {
-    .snitch-promo__link {
-      aspect-ratio: 390 / 120;
-    }
-  }
+
 {% endstylesheet %}
 
 {% schema %}
@@ -101,19 +97,19 @@
       "type": "image_picker",
       "id": "image",
       "label": "Banner image",
-      "info": "2880 × 800 px (3.6 : 1). Keep text inside the middle 90% so it survives the phone crop."
+      "info": "2400 × 1200 px (2 : 1)."
     },
     {
       "type": "image_picker",
       "id": "image_mobile",
       "label": "Phone banner image",
-      "info": "Optional. 1170 × 360 px (3.25 : 1)."
+      "info": "Optional. Same 2 : 1 shape, with larger text for small screens."
     },
     {
       "type": "text",
       "id": "fallback_image",
       "label": "Theme asset fallback image",
-      "default": "nazar-promo-wide.jpg"
+      "default": "bw-promo-1.jpg"
     },
     {
       "type": "text",

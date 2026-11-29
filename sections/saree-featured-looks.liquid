@@ -151,14 +151,13 @@
     transform: scale(1.03);
   }
 
-  /* Brand-tinted band behind the copy + a maroon fade at the foot of the card */
+  /* Soft band behind the copy so white type reads on light photography */
   .snitch-looks__card::after {
     content: '';
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(180deg, transparent 24%, rgb(59 20 18 / 0.18) 36%, rgb(59 20 18 / 0.18) 50%, transparent 62%),
-      linear-gradient(0deg, rgb(59 20 18 / 0.55) 0%, transparent 22%);
+      linear-gradient(180deg, transparent 24%, rgb(0 0 0 / 0.16) 36%, rgb(0 0 0 / 0.16) 50%, transparent 62%);
     pointer-events: none;
   }
 
@@ -191,8 +190,6 @@
     display: block;
     max-width: 11em;
     margin-bottom: 2px;
-    padding-top: 8px;
-    border-top: 2px solid var(--nz-gold);
     font-family: var(--nz-font);
     font-size: var(--nz-fs-small);
     font-weight: var(--nz-fw-regular);
@@ -213,7 +210,7 @@
     height: 40px;
     padding: 0;
     translate: 0 -50%;
-    color: var(--nz-red);
+    color: var(--nz-ink);
     background: #ffffff;
     border: 0;
     border-radius: 50%;
@@ -224,7 +221,7 @@
 
   .snitch-looks__arrow:hover {
     color: #ffffff;
-    background: var(--nz-red);
+    background: var(--nz-ink);
   }
 
   .snitch-looks__arrow--prev {

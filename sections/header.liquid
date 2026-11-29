@@ -956,12 +956,13 @@
     }
   }
 
-  /* Drawer mode uses balanced columns so NAZAR stays centered and all mobile icons stay crisp & visible */
+  /* Snitch mobile header: menu left, logo truly centred, search + account right.
+     Bag and wishlist live in the bottom tab bar on phones. */
   @media screen and (max-width: 749px) {
     #header-component[data-menu-style='drawer'] .header__columns {
-      --header-template-columns: 36px 36px minmax(0, 1fr) 112px;
+      --header-template-columns: 40px 40px minmax(0, 1fr) 40px 40px;
 
-      grid-template-areas: 'leftA leftB center right';
+      grid-template-areas: 'leftA spacer center leftB right';
       grid-column: span 3;
       column-gap: 2px;
       align-items: center;
@@ -995,6 +996,26 @@
         grid-area: right;
         justify-content: flex-end;
       }
+
+      .header-actions__action:has(cart-icon),
+      .header-actions__wishlist-link {
+        display: none;
+      }
+
+      .search-action--mobile-left {
+        justify-content: flex-end;
+      }
+    }
+  }
+
+  /* Desktop: Snitch icon rhythm (24px icons, ~52px apart) */
+  @media screen and (min-width: 750px) {
+    #header-component[data-menu-style='drawer'] header-actions {
+      gap: 12px;
+    }
+
+    #header-component[data-menu-style='drawer'] .header__column--right {
+      gap: 12px;
     }
   }
 

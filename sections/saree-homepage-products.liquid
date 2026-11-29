@@ -23,102 +23,113 @@
 <section
   class="snitch-trending"
   data-snitch-trending
+  data-section-id="{{ section.id }}"
   style="--trend-pt: {{ section.settings.padding_top }}px; --trend-pb: {{ section.settings.padding_bottom }}px;"
 >
   <div class="nz-container">
-  <h2 class="snitch-trending__heading">{{ section.settings.heading }}</h2>
+    <h2 class="snitch-trending__heading">{{ section.settings.heading }}</h2>
 
-  {%- if tabs.size > 0 -%}
-    <div class="snitch-trending__tabs" role="tablist" aria-label="Filter {{ section.settings.heading | escape }}">
-      <button type="button" class="snitch-trending__tab is-active" role="tab" aria-selected="true" data-filter="all">
-        {{- section.settings.all_label -}}
-      </button>
-      {%- for block in tabs -%}
-        <button
-          type="button"
-          class="snitch-trending__tab"
-          role="tab"
-          aria-selected="false"
-          data-filter="{{ block.settings.key | default: block.settings.label | handleize }}"
-          {{ block.shopify_attributes }}
-        >
-          {{- block.settings.label -}}
+    {%- if tabs.size > 0 -%}
+      <div class="snitch-trending__tabs" role="tablist" aria-label="Filter {{ section.settings.heading | escape }}">
+        <button type="button" class="snitch-trending__tab is-active" role="tab" aria-selected="true" data-filter="all">
+          {{- section.settings.all_label -}}
         </button>
-      {%- endfor -%}
-    </div>
-  {%- endif -%}
+        {%- for block in tabs -%}
+          <button
+            type="button"
+            class="snitch-trending__tab"
+            role="tab"
+            aria-selected="false"
+            data-filter="{{ block.settings.key | default: block.settings.label | handleize }}"
+            {{ block.shopify_attributes }}
+          >
+            {{- block.settings.label -}}
+          </button>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
 
-  <ul class="snitch-trending__grid" role="list">
+    {%- capture preview_cards -%}
+      {%- if section.settings.show_previews and real_count < 10 -%}
+        {%- liquid
+          assign img1 = 'preview-saree-1.jpg' | asset_url
+          assign img2 = 'preview-saree-2.jpg' | asset_url
+          assign img3 = 'preview-saree-3.jpg' | asset_url
+          assign img4 = 'preview-saree-4.jpg' | asset_url
+          assign img5 = 'preview-saree-5.jpg' | asset_url
+          assign img6 = 'preview-saree-6.jpg' | asset_url
+        -%}
+        {%- capture preview_rows -%}
+          crimson-banarasi-katan-silk-saree|Crimson Banarasi Katan Silk Saree|{{ img1 }}|{{ img3 }}|14999|19999|silk,banarasi,bridal|Crimson Red|100% Pure Katan Silk;;
+          ivory-champagne-tissue-organza-saree|Ivory Champagne Tissue Organza Saree|{{ img2 }}|{{ img5 }}|8999|11999|organza,festive|Champagne Ivory|Pure Silk Tissue Organza;;
+          emerald-kanjeevaram-temple-silk-saree|Emerald Kanjeevaram Temple Silk Saree|{{ img3 }}|{{ img1 }}|18999|24999|silk,bridal|Emerald Green|Pure Mulberry Kanjeevaram Silk;;
+          midnight-noir-sequin-georgette-saree|Midnight Noir Sequin Georgette Saree|{{ img4 }}|{{ img2 }}|7499|9999|festive,ready-to-wear|Midnight Black|Pure Viscose Georgette;;
+          blush-rose-chanderi-organza-saree|Blush Rose Chanderi Organza Saree|{{ img5 }}|{{ img2 }}|6999|8999|organza,festive|Blush Rose|Chanderi Silk Organza;;
+          oatmeal-handloom-linen-silk-saree|Oatmeal Handloom Linen Silk Saree|{{ img6 }}|{{ img4 }}|5499|6999|handloom|Oatmeal Beige|60% Linen / 40% Tussar Silk;;
+          sindoori-bridal-zari-silk-saree|Sindoori Bridal Zari Silk Saree|{{ img1 }}|{{ img5 }}|22999|28999|bridal,silk,banarasi|Sindoori Red|Pure Bridal Katan Silk;;
+          royal-lotus-tissue-drape-saree|Royal Lotus Tissue Drape Saree|{{ img2 }}|{{ img6 }}|9499|12499|organza,festive,ready-to-wear|Soft Champagne|Handloom Silk Tissue;;
+          onyx-zari-border-georgette-saree|Onyx Zari Border Georgette Saree|{{ img4 }}|{{ img6 }}|6499|6499|festive,ready-to-wear|Onyx Black|Viscose Georgette with Zari Border;;
+          sand-tussar-handloom-saree|Sand Tussar Handloom Saree|{{ img6 }}|{{ img2 }}|4999|7499|handloom,silk|Sand Beige|Handloom Tussar Silk
+        {%- endcapture -%}
+        {%- assign rows = preview_rows | strip | split: ';;' -%}
+        {%- assign needed = 10 | minus: real_count -%}
+        {%- for raw in rows limit: needed -%}
+          {%- assign f = raw | strip | split: '|' -%}
+          {%- liquid
+            assign eager = false
+            if forloop.index <= 5 and real_count == 0
+              assign eager = true
+            endif
+            assign p_url = detail_base_url | append: f[0]
+          -%}
+          {% render 'snitch-product-card',
+            slug: f[0],
+            title: f[1],
+            url: p_url,
+            image: f[2],
+            image_alt: f[3],
+            price_num: f[4],
+            compare_num: f[5],
+            cats: f[6],
+            color: f[7],
+            fabric: f[8],
+            eager: eager
+          %}
+        {%- endfor -%}
+      {%- endif -%}
+    {%- endcapture -%}
+
     {%- if real_count > 0 -%}
-      {%- for product in featured_collection.products limit: section.settings.max_products -%}
-        {%- liquid
-          assign eager = false
-          if forloop.index <= 5
-            assign eager = true
-          endif
-        -%}
-        {% render 'snitch-product-card', product: product, eager: eager %}
-      {%- endfor -%}
+      {%- paginate featured_collection.products by section.settings.products_per_page -%}
+        <ul class="snitch-trending__grid" role="list" data-trending-grid>
+          {%- for product in featured_collection.products -%}
+            {%- liquid
+              assign eager = false
+              if paginate.current_page == 1 and forloop.index <= 5
+                assign eager = true
+              endif
+            -%}
+            {% render 'snitch-product-card', product: product, eager: eager %}
+          {%- endfor -%}
+          {%- if paginate.current_page == 1 -%}
+            {{ preview_cards }}
+          {%- endif -%}
+        </ul>
+
+        {%- if paginate.next -%}
+          <div class="snitch-trending__loader" data-next-url="{{ paginate.next.url }}" role="status">
+            <span class="snitch-trending__spinner" aria-hidden="true"></span>
+            <span class="visually-hidden">Loading more sarees</span>
+          </div>
+        {%- endif -%}
+      {%- endpaginate -%}
+    {%- else -%}
+      <ul class="snitch-trending__grid" role="list" data-trending-grid>
+        {{ preview_cards }}
+      </ul>
     {%- endif -%}
 
-    {%- if section.settings.show_previews and real_count < 10 -%}
-      {%- liquid
-        assign img1 = 'preview-saree-1.jpg' | asset_url
-        assign img2 = 'preview-saree-2.jpg' | asset_url
-        assign img3 = 'preview-saree-3.jpg' | asset_url
-        assign img4 = 'preview-saree-4.jpg' | asset_url
-        assign img5 = 'preview-saree-5.jpg' | asset_url
-        assign img6 = 'preview-saree-6.jpg' | asset_url
-      -%}
-      {%- capture preview_rows -%}
-        crimson-banarasi-katan-silk-saree|Crimson Banarasi Katan Silk Saree|{{ img1 }}|{{ img3 }}|14999|19999|silk,banarasi,bridal|Crimson Red|100% Pure Katan Silk;;
-        ivory-champagne-tissue-organza-saree|Ivory Champagne Tissue Organza Saree|{{ img2 }}|{{ img5 }}|8999|11999|organza,festive|Champagne Ivory|Pure Silk Tissue Organza;;
-        emerald-kanjeevaram-temple-silk-saree|Emerald Kanjeevaram Temple Silk Saree|{{ img3 }}|{{ img1 }}|18999|24999|silk,bridal|Emerald Green|Pure Mulberry Kanjeevaram Silk;;
-        midnight-noir-sequin-georgette-saree|Midnight Noir Sequin Georgette Saree|{{ img4 }}|{{ img2 }}|7499|9999|festive,ready-to-wear|Midnight Black|Pure Viscose Georgette;;
-        blush-rose-chanderi-organza-saree|Blush Rose Chanderi Organza Saree|{{ img5 }}|{{ img2 }}|6999|8999|organza,festive|Blush Rose|Chanderi Silk Organza;;
-        oatmeal-handloom-linen-silk-saree|Oatmeal Handloom Linen Silk Saree|{{ img6 }}|{{ img4 }}|5499|6999|handloom|Oatmeal Beige|60% Linen / 40% Tussar Silk;;
-        sindoori-bridal-zari-silk-saree|Sindoori Bridal Zari Silk Saree|{{ img1 }}|{{ img5 }}|22999|28999|bridal,silk,banarasi|Sindoori Red|Pure Bridal Katan Silk;;
-        royal-lotus-tissue-drape-saree|Royal Lotus Tissue Drape Saree|{{ img2 }}|{{ img6 }}|9499|12499|organza,festive,ready-to-wear|Soft Champagne|Handloom Silk Tissue;;
-        onyx-zari-border-georgette-saree|Onyx Zari Border Georgette Saree|{{ img4 }}|{{ img6 }}|6499|6499|festive,ready-to-wear|Onyx Black|Viscose Georgette with Zari Border;;
-        sand-tussar-handloom-saree|Sand Tussar Handloom Saree|{{ img6 }}|{{ img2 }}|4999|7499|handloom,silk|Sand Beige|Handloom Tussar Silk
-      {%- endcapture -%}
-      {%- assign rows = preview_rows | strip | split: ';;' -%}
-      {%- assign needed = 10 | minus: real_count -%}
-      {%- for raw in rows limit: needed -%}
-        {%- assign f = raw | strip | split: '|' -%}
-        {%- liquid
-          assign eager = false
-          if forloop.index <= 5 and real_count == 0
-            assign eager = true
-          endif
-          assign p_url = detail_base_url | append: f[0]
-        -%}
-        {% render 'snitch-product-card',
-          slug: f[0],
-          title: f[1],
-          url: p_url,
-          image: f[2],
-          image_alt: f[3],
-          price_num: f[4],
-          compare_num: f[5],
-          cats: f[6],
-          color: f[7],
-          fabric: f[8],
-          eager: eager
-        %}
-      {%- endfor -%}
-    {%- endif -%}
-  </ul>
-
-  <p class="snitch-trending__empty" hidden>Nothing here yet — check back soon.</p>
-
-  {%- if section.settings.view_all_label != blank -%}
-    <div class="snitch-trending__footer">
-      <a href="{{ featured_collection.url | default: routes.all_products_collection_url }}" class="snitch-trending__view-all">
-        {{- section.settings.view_all_label -}}
-      </a>
-    </div>
-  {%- endif -%}
+    <p class="snitch-trending__empty" hidden>Nothing here yet — check back soon.</p>
   </div>
 </section>
 
@@ -127,31 +138,76 @@
     const root = document.currentScript?.previousElementSibling;
     if (!root?.hasAttribute('data-snitch-trending')) return;
 
+    const grid = root.querySelector('[data-trending-grid]');
     const tabs = [...root.querySelectorAll('[data-filter]')];
-    const items = [...root.querySelectorAll('.snitch-card-item')];
     const empty = root.querySelector('.snitch-trending__empty');
     const norm = (v) => v.trim().toLowerCase().replace(/\s+/g, '-');
+    let activeFilter = 'all';
+
+    const applyFilter = () => {
+      const items = [...grid.querySelectorAll('.snitch-card-item')];
+      let shown = 0;
+      items.forEach((item) => {
+        const keys = (item.dataset.filterKeys || '').split(/[,|]/).map(norm);
+        const show = activeFilter === 'all' || keys.includes(activeFilter);
+        item.hidden = !show;
+        if (show) shown += 1;
+      });
+      if (empty) empty.hidden = shown > 0;
+    };
 
     tabs.forEach((tab) => {
       tab.addEventListener('click', () => {
-        const filter = norm(tab.dataset.filter || 'all');
+        activeFilter = norm(tab.dataset.filter || 'all');
         tabs.forEach((t) => {
           const on = t === tab;
           t.classList.toggle('is-active', on);
           t.setAttribute('aria-selected', String(on));
         });
-
-        let shown = 0;
-        items.forEach((item) => {
-          const keys = (item.dataset.filterKeys || '').split(/[,|]/).map(norm);
-          const show = filter === 'all' || keys.includes(filter);
-          item.hidden = !show;
-          if (show) shown += 1;
-        });
-        if (empty) empty.hidden = shown > 0;
+        applyFilter();
         tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
       });
     });
+
+    /* Infinite scroll: fetch the next page of this section when the loader nears the viewport */
+    let loader = root.querySelector('[data-next-url]');
+    if (!loader || !grid || !('IntersectionObserver' in window)) return;
+
+    let busy = false;
+    const loadNext = async () => {
+      if (busy || !loader) return;
+      busy = true;
+      try {
+        const url = new URL(loader.dataset.nextUrl, window.location.origin);
+        url.searchParams.set('section_id', root.dataset.sectionId);
+        const res = await fetch(url.toString());
+        if (!res.ok) throw new Error(res.status);
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        doc.querySelectorAll('[data-trending-grid] > .snitch-card-item').forEach((item) => grid.append(item));
+        const next = doc.querySelector('[data-next-url]');
+        if (next) {
+          loader.dataset.nextUrl = next.dataset.nextUrl;
+        } else {
+          observer.disconnect();
+          loader.remove();
+          loader = null;
+        }
+        applyFilter();
+        window.NazarStore?.syncUI?.();
+        document.dispatchEvent(new CustomEvent('nazar:cards-added'));
+      } catch (error) {
+        observer.disconnect();
+        loader?.remove();
+        loader = null;
+      } finally {
+        busy = false;
+      }
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) loadNext();
+    }, { rootMargin: '800px 0px' });
+    observer.observe(loader);
   })();
 </script>
 
@@ -173,20 +229,11 @@
     color: var(--nz-ink);
   }
 
-  .snitch-trending__heading::after {
-    content: '';
-    display: block;
-    width: 56px;
-    height: 3px;
-    margin-top: 12px;
-    background: var(--nz-red);
-  }
-
   .snitch-trending__tabs {
     display: flex;
-    gap: clamp(20px, 2.2vw, 32px);
-    margin-top: clamp(16px, 2vw, 24px);
-    border-bottom: 1px solid #ece6df;
+    gap: 28px;
+    margin-top: 24px;
+    border-bottom: 1px solid var(--nz-line);
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -198,22 +245,16 @@
   .snitch-trending__tab {
     position: relative;
     flex: 0 0 auto;
-    padding: 0 0 12px;
+    padding: 0 0 10px;
     background: none;
     border: 0;
     font-family: var(--nz-font);
     font-size: var(--nz-fs-label);
-    font-weight: var(--nz-fw-regular);
+    font-weight: var(--nz-fw-light);
     line-height: var(--nz-lh-body);
-    letter-spacing: var(--nz-ls-caps);
     text-transform: uppercase;
-    color: var(--nz-muted);
-    cursor: pointer;
-    transition: color 0.2s ease;
-  }
-
-  .snitch-trending__tab:hover {
     color: var(--nz-ink);
+    cursor: pointer;
   }
 
   .snitch-trending__tab::after {
@@ -223,26 +264,25 @@
     right: 0;
     bottom: -1px;
     height: 2px;
-    background: var(--nz-red);
+    background: var(--nz-ink);
     transform: scaleX(0);
     transition: transform 0.2s ease;
   }
 
   .snitch-trending__tab.is-active {
     font-weight: var(--nz-fw-bold);
-    color: var(--nz-red);
   }
 
   .snitch-trending__tab.is-active::after {
     transform: scaleX(1);
   }
 
-  /* Grid: 5 cols desktop, 4 laptop, 3 tablet, 2 phone */
+  /* 5 columns desktop, 4 laptop, 3 tablet, 2 phone */
   .snitch-trending__grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 40px 24px;
-    margin: clamp(20px, 2.2vw, 28px) 0 0;
+    gap: 36px 12px;
+    margin: 12px 0 0;
     padding: 0;
     list-style: none;
   }
@@ -251,40 +291,31 @@
     display: none;
   }
 
+  .snitch-trending__loader {
+    display: flex;
+    justify-content: center;
+    padding: 40px 0 8px;
+  }
+
+  .snitch-trending__spinner {
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--nz-line);
+    border-top-color: var(--nz-ink);
+    border-radius: 50%;
+    animation: snitch-spin 0.8s linear infinite;
+  }
+
+  @keyframes snitch-spin {
+    to { transform: rotate(360deg); }
+  }
+
   .snitch-trending__empty {
     margin: 32px 0;
     font-family: var(--nz-font);
     font-size: var(--nz-fs-body);
+    font-weight: var(--nz-fw-light);
     color: var(--nz-muted);
-  }
-
-  .snitch-trending__footer {
-    margin-top: clamp(32px, 3.5vw, 48px);
-    text-align: center;
-  }
-
-  .snitch-trending__view-all {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 200px;
-    min-height: 48px;
-    padding: 0 32px;
-    border: 1px solid var(--nz-red);
-    font-family: var(--nz-font);
-    font-size: var(--nz-fs-label);
-    font-weight: var(--nz-fw-bold);
-    line-height: 1;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    text-decoration: none;
-    color: var(--nz-red);
-    transition: background-color 0.2s ease, color 0.2s ease;
-  }
-
-  .snitch-trending__view-all:hover {
-    background: var(--nz-red);
-    color: #ffffff;
   }
 
   /* ----------------------------------------------------------- card */
@@ -297,7 +328,7 @@
     position: relative;
     aspect-ratio: 3 / 4;
     overflow: hidden;
-    background: var(--nz-cream);
+    background: #f5f5f5;
   }
 
   .snitch-card__link {
@@ -313,7 +344,7 @@
     height: 100%;
     object-fit: cover;
     object-position: center top;
-    transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.45s ease;
   }
 
   .snitch-card__img--placeholder {
@@ -333,38 +364,31 @@
   .snitch-card__wish {
     position: absolute;
     z-index: 5;
-    top: 8px;
-    right: 8px;
+    top: 6px;
+    right: 6px;
     display: grid;
     place-items: center;
     width: 32px;
     height: 32px;
     padding: 0;
     color: var(--nz-ink);
-    background: rgb(255 255 255 / 0.9);
+    background: none;
     border: 0;
-    border-radius: 50%;
     cursor: pointer;
-    transition: color 0.2s ease;
   }
 
   .snitch-card__wish svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .snitch-card__wish:hover,
-  .snitch-card__wish.is-saved {
-    color: var(--nz-red);
+    width: 20px;
+    height: 20px;
   }
 
   .snitch-card__wish.is-saved svg {
-    fill: var(--nz-red);
-    stroke: var(--nz-red);
+    fill: var(--nz-sale);
+    stroke: var(--nz-sale);
   }
 
   .snitch-card__body {
-    padding: 12px 2px 0;
+    padding: 8px 0 0;
   }
 
   .snitch-card__title {
@@ -372,7 +396,7 @@
     overflow: hidden;
     font-family: var(--nz-font);
     font-size: var(--nz-fs-body);
-    font-weight: var(--nz-fw-regular);
+    font-weight: var(--nz-fw-light);
     line-height: var(--nz-lh-body);
     color: var(--nz-ink);
     text-decoration: none;
@@ -380,19 +404,15 @@
     text-overflow: ellipsis;
   }
 
-  .snitch-card__title:hover {
-    color: var(--nz-red);
-  }
-
   .snitch-card__price-row {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 8px;
-    min-height: 26px;
-    margin-top: 6px;
-    padding-inline-end: 34px;
-    position: relative;
+    gap: 4px 8px;
+    min-height: 24px;
+    margin-top: 4px;
+    padding-inline-end: 26px;
   }
 
   .snitch-card__price {
@@ -404,7 +424,7 @@
   }
 
   .snitch-card__price--sale {
-    color: var(--nz-red);
+    color: var(--nz-sale);
   }
 
   .snitch-card__mrp {
@@ -412,29 +432,26 @@
     font-size: var(--nz-fs-small);
     font-weight: var(--nz-fw-regular);
     line-height: var(--nz-lh-small);
-    color: var(--nz-muted);
+    color: var(--nz-ink);
     text-decoration-thickness: 1px;
   }
 
-  /* Savings chip: green, so the discount reads apart from the red price */
+  /* Snitch discount chip: grey block, plain lowercase "25% off" */
   .snitch-card__off {
-    padding: 3px 7px;
-    border-radius: 3px;
-    background: var(--nz-save-tint);
+    padding: 2px 6px;
+    background: var(--nz-chip);
     font-family: var(--nz-font);
-    font-size: var(--nz-fs-xs);
-    font-weight: var(--nz-fw-bold);
-    line-height: 1.2;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--nz-save);
+    font-size: var(--nz-fs-small);
+    font-weight: var(--nz-fw-regular);
+    line-height: var(--nz-lh-small);
+    color: var(--nz-ink);
     white-space: nowrap;
   }
 
   .snitch-card__add {
     position: absolute;
     top: 50%;
-    right: 0;
+    right: -4px;
     translate: 0 -50%;
     display: grid;
     place-items: center;
@@ -443,21 +460,17 @@
     padding: 0;
     color: var(--nz-ink);
     background: none;
-    border: 1px solid #e3dcd4;
-    border-radius: 50%;
+    border: 0;
     cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
   }
 
   .snitch-card__add svg {
-    width: 12px;
-    height: 12px;
+    width: 16px;
+    height: 16px;
   }
 
   .snitch-card__add:hover {
-    color: #ffffff;
-    background: var(--nz-red);
-    border-color: var(--nz-red);
+    opacity: 0.6;
   }
 
   .snitch-card__swatches {
@@ -468,9 +481,8 @@
   }
 
   .snitch-card__swatch {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
+    width: 8px;
+    height: 8px;
     box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.2);
   }
 
@@ -478,55 +490,62 @@
     margin-inline-start: 2px;
     font-family: var(--nz-font);
     font-size: var(--nz-fs-xs);
-    color: var(--nz-muted);
+    color: var(--nz-ink);
   }
 
   @media screen and (max-width: 1199px) {
     .snitch-trending__grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 36px 20px;
+      gap: 32px 12px;
     }
   }
 
   @media screen and (max-width: 989px) {
     .snitch-trending__grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 32px 16px;
+      gap: 28px 10px;
     }
   }
 
   @media screen and (max-width: 749px) {
     .snitch-trending__tabs {
+      gap: 24px;
+      margin-top: 20px;
       margin-inline: calc(var(--nz-gutter) * -1);
       padding-inline: var(--nz-gutter);
     }
 
     .snitch-trending__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 28px 10px;
+      gap: 24px 8px;
     }
 
-    .snitch-card__body {
-      padding-top: 10px;
-    }
-
-    .snitch-card__wish {
-      width: 28px;
-      height: 28px;
-    }
-
-    .snitch-card__wish svg {
-      width: 16px;
-      height: 16px;
+    .snitch-card__title {
+      font-size: 13px;
     }
 
     .snitch-card__price-row {
-      padding-inline-end: 30px;
+      gap: 3px 6px;
+      padding-inline-end: 22px;
     }
 
-    .snitch-card__add {
-      width: 26px;
-      height: 26px;
+    .snitch-card__price {
+      font-size: 13px;
+    }
+
+    .snitch-card__mrp,
+    .snitch-card__off {
+      font-size: 11px;
+      font-weight: var(--nz-fw-light);
+    }
+
+    .snitch-card__off {
+      padding: 1px 4px;
+    }
+
+    .snitch-card__wish {
+      top: 4px;
+      right: 4px;
     }
   }
 {% endstylesheet %}
@@ -557,9 +576,10 @@
     },
     {
       "type": "range",
-      "id": "max_products",
-      "label": "Maximum products",
-      "min": 5,
+      "id": "products_per_page",
+      "label": "Products per load",
+      "info": "More products load automatically as shoppers scroll.",
+      "min": 10,
       "max": 50,
       "step": 5,
       "default": 20
@@ -570,13 +590,6 @@
       "label": "Fill with preview sarees",
       "info": "Tops the grid up to 10 cards with sample sarees while the catalogue has fewer than 10 products.",
       "default": true
-    },
-    {
-      "type": "text",
-      "id": "view_all_label",
-      "label": "Bottom link label",
-      "info": "Leave empty to hide.",
-      "default": "VIEW ALL"
     },
     {
       "type": "range",

@@ -15,56 +15,90 @@
           "type": "slide",
           "settings": {
             "fallback_image": "bw-hero-1.jpg",
-            "heading": "",
-            "button_label": "",
+            "heading": "Own the <em>Night</em>",
+            "button_label": "Shop party wear",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
-            "content_position": "bottom-left",
+            "content_position": "middle-left",
             "text_tone": "light",
-            "image_position": "object-position: center"
+            "image_position": "object-position: center",
+            "fallback_image_mobile": "bw-hero-1-mobile.jpg",
+            "eyebrow": "The Party Edit",
+            "subheading": "Sequins, shimmer and statement drapes.",
+            "mobile_position": "bottom"
           }
         },
         "slide_bridal": {
           "type": "slide",
           "settings": {
             "fallback_image": "bw-hero-2.jpg",
-            "heading": "",
-            "button_label": "",
+            "heading": "The Heritage <em>Zari</em> Edit",
+            "button_label": "Shop bridal",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
-            "content_position": "bottom-left",
-            "text_tone": "light",
-            "image_position": "object-position: center"
+            "content_position": "middle-left",
+            "text_tone": "dark",
+            "image_position": "object-position: center",
+            "fallback_image_mobile": "bw-hero-2-mobile.jpg",
+            "eyebrow": "Bridal Atelier",
+            "subheading": "Banarasi and Kanjeevaram silks for the big day.",
+            "mobile_position": "bottom"
           }
         },
         "slide_festive": {
           "type": "slide",
           "settings": {
             "fallback_image": "bw-hero-3.jpg",
-            "heading": "",
-            "button_label": "",
+            "heading": "Light as <em>Air</em>",
+            "button_label": "Shop organza",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
-            "content_position": "bottom-left",
-            "text_tone": "light",
-            "image_position": "object-position: center"
+            "content_position": "middle-left",
+            "text_tone": "dark",
+            "image_position": "object-position: center",
+            "fallback_image_mobile": "bw-hero-3-mobile.jpg",
+            "eyebrow": "The Organza Edit",
+            "subheading": "Sheer tissue with hand-embroidered borders.",
+            "mobile_position": "bottom"
           }
         },
         "slide_royal": {
           "type": "slide",
           "settings": {
             "fallback_image": "bw-hero-4.jpg",
-            "heading": "",
-            "button_label": "",
+            "heading": "Woven in <em>Banaras</em>",
+            "button_label": "Shop silk",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
-            "content_position": "bottom-left",
+            "content_position": "middle-left",
             "text_tone": "light",
-            "image_position": "object-position: center"
+            "image_position": "object-position: center",
+            "fallback_image_mobile": "bw-hero-4-mobile.jpg",
+            "eyebrow": "Royal Heritage",
+            "subheading": "Handwoven brocades in pure zari.",
+            "mobile_position": "bottom"
+          }
+        },
+        "slide_offer": {
+          "type": "slide",
+          "settings": {
+            "fallback_image": "bw-promo-1.jpg",
+            "fallback_image_mobile": "bw-promo-1-mobile.jpg",
+            "heading": "Buy 2, Get 1 <em>Free</em>",
+            "button_label": "Shop the offer",
+            "button_link": "shopify://collections/all",
+            "full_slide_link": true,
+            "content_position": "middle-left",
+            "text_tone": "light",
+            "image_position": "object-position: center",
+            "eyebrow": "Limited offer",
+            "subheading": "On every saree. Now live.",
+            "mobile_position": "top"
           }
         }
       },
       "block_order": [
+        "slide_offer",
         "slide_party",
         "slide_bridal",
         "slide_festive",
@@ -137,18 +171,19 @@
         "shop_all_label": "SHOP ALL",
         "shop_all_link": "shopify://collections/all",
         "padding_top": 40,
-        "padding_bottom": 48
+        "padding_bottom": 40
       }
     },
     "promo_banner": {
       "type": "saree-promo-banner",
       "settings": {
-        "fallback_image": "nazar-promo-wide.jpg",
-        "alt": "Drape more, pay less — Buy 2 Get 1 Free on all sarees",
+        "fallback_image": "bw-promo-1.jpg",
+        "alt": "Treat yourself — Buy 2 Get 1 Free on all sarees",
         "link": "shopify://collections/all",
         "padding_top": 0,
         "padding_bottom": 48
-      }
+      },
+      "disabled": true
     },
     "featured_looks": {
       "type": "saree-featured-looks",
@@ -278,11 +313,10 @@
         "heading": "TRENDING",
         "all_label": "All",
         "collection": "all",
-        "max_products": 20,
         "show_previews": true,
-        "view_all_label": "VIEW ALL",
         "padding_top": 0,
-        "padding_bottom": 64
+        "padding_bottom": 64,
+        "products_per_page": 20
       }
     },
     "price_tiles": {

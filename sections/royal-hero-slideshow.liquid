@@ -15,7 +15,7 @@
   endif
   assign has_mobile_art = false
   for b in slides
-    if b.settings.image_mobile != blank
+    if b.settings.image_mobile != blank or b.settings.fallback_image_mobile != blank
       assign has_mobile_art = true
     endif
   endfor
@@ -116,6 +116,10 @@
                 endif
                 assign image_alt = s.heading | strip_html | default: 'NAZAR Royal Saree Collection'
               -%}
+              <picture>
+              {%- if s.fallback_image_mobile != blank -%}
+                <source media="(max-width: 749px)" srcset="{{ s.fallback_image_mobile | asset_url }}">
+              {%- endif -%}
               <img
                 src="{{ s.fallback_image | asset_url }}"
                 alt="{{ image_alt | escape }}"
@@ -126,6 +130,7 @@
                 class="hero-slider__image"
                 style="{{ s.image_position }}"
               >
+              </picture>
             {%- else -%}
               {{ placeholder_name | placeholder_svg_tag: 'hero-slider__image hero-slider__placeholder' }}
             {%- endif -%}
@@ -135,11 +140,17 @@
             {%- endif -%}
           </div>
 
-          {%- if s.heading != blank or s.button_label != blank -%}
-            <div class="hero-slider__content-wrap hero-slider__content-wrap--{{ s.content_position }}">
+          {%- if s.heading != blank or s.button_label != blank or s.eyebrow != blank -%}
+            <div class="hero-slider__content-wrap hero-slider__content-wrap--{{ s.content_position }} hero-slider__content-wrap--m-{{ s.mobile_position | default: 'bottom' }}">
               <div class="hero-slider__content">
+                {%- if s.eyebrow != blank -%}
+                  <p class="hero-slider__eyebrow" data-anim>{{ s.eyebrow }}</p>
+                {%- endif -%}
                 {%- if s.heading != blank -%}
                   <{{ heading_tag }} class="hero-slider__heading" data-anim>{{ s.heading }}</{{ heading_tag }}>
+                {%- endif -%}
+                {%- if s.subheading != blank -%}
+                  <p class="hero-slider__sub" data-anim>{{ s.subheading }}</p>
                 {%- endif -%}
 
                 {%- if s.button_label != blank -%}
@@ -318,11 +329,12 @@
     z-index: 3;
     display: flex;
     height: 100%;
-    padding: 48px clamp(20px, 4vw, 64px) clamp(64px, 7vw, 88px);
+    padding: 48px clamp(24px, 6.5vw, 104px) clamp(48px, 6vw, 88px);
     pointer-events: none;
   }
 
   .hero-slider__content-wrap--bottom-left   { align-items: flex-end; justify-content: flex-start; text-align: start; }
+  .hero-slider__content-wrap--middle-left   { align-items: center; justify-content: flex-start; text-align: start; }
   .hero-slider__content-wrap--bottom-center { align-items: flex-end; justify-content: center; text-align: center; }
   .hero-slider__content-wrap--center        { align-items: center; justify-content: center; text-align: center; }
 
@@ -330,28 +342,64 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 18px;
-    max-width: 560px;
+    max-width: min(560px, 46%);
   }
 
   .hero-slider__content-wrap--bottom-center .hero-slider__content,
   .hero-slider__content-wrap--center .hero-slider__content {
     align-items: center;
+    max-width: 640px;
+  }
+
+  /* Desktop: soft shade behind white copy on the left so it reads over busy photography */
+  @media screen and (min-width: 750px) {
+    .hero-slider__slide--light:has(.hero-slider__content-wrap--middle-left, .hero-slider__content-wrap--bottom-left) .hero-slider__media::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgb(0 0 0 / 0.55) 0%, rgb(0 0 0 / 0.32) 30%, transparent 58%);
+      pointer-events: none;
+    }
   }
 
   .hero-slider__slide--light .hero-slider__content { color: #ffffff; }
-  .hero-slider__slide--dark .hero-slider__content  { color: #111111; }
+  .hero-slider__slide--dark .hero-slider__content  { color: #000000; }
+
+  /* Banner type: Helvetica eyebrow, Bodoni Moda headline, Helvetica Light sub-line */
+  .hero-slider__eyebrow {
+    margin: 0 0 18px;
+    font-family: var(--nz-font);
+    font-size: 12px;
+    font-weight: var(--nz-fw-medium);
+    line-height: 1;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+  }
 
   .hero-slider__heading {
     margin: 0;
-    font-family: var(--font-heading--family);
-    font-size: clamp(1.75rem, 3.4vw, 3rem);
-    font-weight: 600;
-    line-height: 1.05;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
+    font-family: var(--nz-font-display);
+    font-size: clamp(2.75rem, 1.6rem + 3.2vw, 5rem);
+    font-weight: 500;
+    font-optical-sizing: auto;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    text-transform: none;
     color: inherit;
     text-wrap: balance;
+  }
+
+  .hero-slider__heading em {
+    font-style: italic;
+  }
+
+  .hero-slider__sub {
+    margin: 18px 0 0;
+    font-family: var(--nz-font);
+    font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1.0625rem);
+    font-weight: var(--nz-fw-light);
+    line-height: 1.5;
+    letter-spacing: 0.02em;
   }
 
   .hero-slider__btn {
@@ -360,23 +408,24 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 46px;
-    min-width: 160px;
-    padding: 0 28px;
-    font-family: var(--font-body--family);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
+    min-height: 48px;
+    min-width: 168px;
+    margin-top: 30px;
+    padding: 0 30px;
+    font-family: var(--nz-font);
+    font-size: 12px;
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.2em;
     text-transform: uppercase;
     text-decoration: none;
     pointer-events: auto;
-    transition: background-color 0.25s ease, color 0.25s ease;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
   }
 
-  .hero-slider__slide--light .hero-slider__btn { background: #ffffff; color: #111111; }
-  .hero-slider__slide--light .hero-slider__btn:hover { background: #111111; color: #ffffff; }
-  .hero-slider__slide--dark .hero-slider__btn { background: #111111; color: #ffffff; }
-  .hero-slider__slide--dark .hero-slider__btn:hover { background: #ffffff; color: #111111; }
+  .hero-slider__slide--light .hero-slider__btn { background: #ffffff; color: #000000; border: 1px solid #ffffff; }
+  .hero-slider__slide--light .hero-slider__btn:hover { background: transparent; color: #ffffff; }
+  .hero-slider__slide--dark .hero-slider__btn { background: #000000; color: #ffffff; border: 1px solid #000000; }
+  .hero-slider__slide--dark .hero-slider__btn:hover { background: transparent; color: #000000; }
 
   /* Short fade-up on slide change */
   .hero-slider__slide [data-anim] {
@@ -391,7 +440,9 @@
   }
 
   .hero-slider__slide.is-active [data-anim]:nth-child(1) { transition-delay: 0.2s, 0.2s, 0s, 0s; }
-  .hero-slider__slide.is-active [data-anim]:nth-child(2) { transition-delay: 0.32s, 0.32s, 0s, 0s; }
+  .hero-slider__slide.is-active [data-anim]:nth-child(2) { transition-delay: 0.3s, 0.3s, 0s, 0s; }
+  .hero-slider__slide.is-active [data-anim]:nth-child(3) { transition-delay: 0.4s, 0.4s, 0s, 0s; }
+  .hero-slider__slide.is-active [data-anim]:nth-child(4) { transition-delay: 0.5s, 0.5s, 0s, 0s; }
 
   /* -------------------------------------------------------- navigation */
 
@@ -482,17 +533,74 @@
     to { transform: scaleX(1); }
   }
 
+  /* Phones: text sits over the portrait art, always white on a soft shade */
   @media screen and (max-width: 749px) {
     .hero-slider__content-wrap {
-      padding: 12px 16px 26px;
+      padding: 28px 20px 44px;
     }
 
-    .hero-slider__btn {
-      min-height: 32px;
-      min-width: 104px;
-      padding: 0 14px;
-      font-size: 0.625rem;
-      letter-spacing: 0.12em;
+    .hero-slider__content-wrap,
+    .hero-slider__content-wrap--middle-left,
+    .hero-slider__content-wrap--bottom-left,
+    .hero-slider__content-wrap--m-bottom {
+      align-items: flex-end;
+      justify-content: flex-start;
+      text-align: start;
+    }
+
+    .hero-slider__content-wrap--m-top {
+      align-items: flex-start;
+      justify-content: center;
+      text-align: center;
+      padding-top: 56px;
+    }
+
+    .hero-slider__content-wrap--m-top .hero-slider__content {
+      align-items: center;
+    }
+
+    .hero-slider__content {
+      max-width: 100%;
+    }
+
+    .hero-slider__slide .hero-slider__content {
+      color: #ffffff;
+    }
+
+    .hero-slider--portrait-mobile .hero-slider__slide:has(.hero-slider__content-wrap--m-bottom) .hero-slider__media::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgb(0 0 0 / 0.62) 0%, rgb(0 0 0 / 0.28) 30%, transparent 52%);
+      pointer-events: none;
+    }
+
+    .hero-slider__eyebrow {
+      margin-bottom: 12px;
+      font-size: 10px;
+      letter-spacing: 0.28em;
+    }
+
+    .hero-slider__heading {
+      font-size: 40px;
+      line-height: 1.04;
+    }
+
+    .hero-slider__sub {
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    .hero-slider__btn,
+    .hero-slider__slide--dark .hero-slider__btn {
+      min-height: 44px;
+      min-width: 148px;
+      margin-top: 22px;
+      padding: 0 24px;
+      font-size: 11px;
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
     }
 
     .hero-slider__dots {
@@ -589,6 +697,12 @@
           "info": "Optional asset filename (e.g. hero-royal-silk.jpg) used when no image is picked above."
         },
         {
+          "type": "text",
+          "id": "fallback_image_mobile",
+          "label": "Theme asset fallback image (phone)",
+          "info": "Optional portrait asset filename used on phones, e.g. bw-hero-1-mobile.jpg."
+        },
+        {
           "type": "select",
           "id": "image_position",
           "label": "Image focus",
@@ -606,11 +720,23 @@
           "content": "Text"
         },
         {
+          "type": "text",
+          "id": "eyebrow",
+          "label": "Eyebrow",
+          "info": "Small uppercase line above the heading, e.g. THE PARTY EDIT."
+        },
+        {
           "type": "inline_richtext",
           "id": "heading",
           "label": "Heading",
           "info": "Keep it to 2–4 words. Leave empty if the image already has text on it.",
           "default": "The Silk Edit"
+        },
+        {
+          "type": "text",
+          "id": "subheading",
+          "label": "Sub-line",
+          "info": "One short line under the heading."
         },
         {
           "type": "text",
@@ -639,11 +765,22 @@
           "id": "content_position",
           "label": "Text position",
           "options": [
+            { "value": "middle-left", "label": "Middle left" },
             { "value": "bottom-left", "label": "Bottom left" },
             { "value": "bottom-center", "label": "Bottom center" },
             { "value": "center", "label": "Center" }
           ],
-          "default": "bottom-center"
+          "default": "middle-left"
+        },
+        {
+          "type": "select",
+          "id": "mobile_position",
+          "label": "Text position on phones",
+          "options": [
+            { "value": "bottom", "label": "Bottom" },
+            { "value": "top", "label": "Top" }
+          ],
+          "default": "bottom"
         },
         {
           "type": "select",

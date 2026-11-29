@@ -30,7 +30,25 @@
     {%- render 'theme-styles-variables' -%}
     {%- render 'color-palette' -%}
 
+    {{ 'bodoni-moda.woff2' | asset_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
     <style>
+      /* Display serif for banner headlines (Bodoni Moda, SIL Open Font License), self-hosted */
+      @font-face {
+        font-family: 'Bodoni Moda';
+        src: url('{{ 'bodoni-moda.woff2' | asset_url }}') format('woff2');
+        font-weight: 400 700;
+        font-style: normal;
+        font-display: swap;
+      }
+
+      @font-face {
+        font-family: 'Bodoni Moda';
+        src: url('{{ 'bodoni-moda-italic.woff2' | asset_url }}') format('woff2');
+        font-weight: 400 700;
+        font-style: italic;
+        font-display: swap;
+      }
+
       /*
         Snitch-matched type & colour tokens.
         Snitch ships Helvetica (Light 300 / Regular 400 / Medium 500 / Bold 700 / Black 900)
@@ -41,27 +59,24 @@
         --snitch-font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
         --snitch-black: #000000;
 
-        /* NAZAR brand palette */
-        --nz-red: #a93731;
-        --nz-red-dark: #7a231f;
-        --nz-red-tint: #fbeceb;
-        --nz-gold: #d9a94e;
-        --nz-gold-soft: #f6e6c4;
-        --nz-cream: #fbf6f0;
-        --nz-ink: #1a1a1a;
+        /* Palette: the theme's black & white, plus Snitch's functional accents only */
+        --nz-ink: #000000;
         --nz-muted: #6b6b6b;
-        --nz-save: #1b7a43;
-        --nz-save-tint: #e6f4eb;
-        --nz-maroon: #3b1412;
+        --nz-line: #e5e5e5;
+        --nz-tile: #f9f9f9;
+        --nz-chip: #f3f3f3;
+        --nz-sale: #d33c3a;
+        --nz-accent: #e16e50;
+        --nz-ribbon: #7c1515;
+        --nz-ribbon-fold: #efd4ce;
 
         /* Kept for existing components */
-        --snitch-coral: var(--nz-red);
-        --snitch-sale: var(--nz-red);
-        --snitch-chip: var(--nz-save-tint);
-        --snitch-tile: var(--nz-cream);
-        --snitch-ribbon: var(--nz-red);
-        --snitch-ribbon-fold: var(--nz-gold);
-        --snitch-footer-bg: var(--nz-maroon);
+        --snitch-coral: var(--nz-accent);
+        --snitch-sale: var(--nz-sale);
+        --snitch-chip: var(--nz-chip);
+        --snitch-tile: var(--nz-tile);
+        --snitch-ribbon: var(--nz-ribbon);
+        --snitch-ribbon-fold: var(--nz-ribbon-fold);
         --snitch-divider: rgb(0 0 0 / 0.1);
 
         /* Layout: one gutter + max width shared by every homepage section */
@@ -75,13 +90,14 @@
           display  (cards)       30     34      38      44    lh 0.95
           h2       (sections)    24     28      32      36    lh 1.0
           h2-light               20     24      30      36    lh 1.0
-          h3       (tile titles) 13     14      16      18    lh 1.2
+          h3       (tile titles) 12     16      18      20    lh 1.2
           label    (tabs, CTAs)  12     13      14      14    lh 1.5
           body                   14     14      15      15    lh 1.5
           small    (meta, chips) 12     12      13      13    lh 1.4
           xs       (ribbons)     10     10      11      11    lh 1.2
         */
         --nz-font: var(--snitch-font);
+        --nz-font-display: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif;
         --nz-fw-light: 300;
         --nz-fw-regular: 400;
         --nz-fw-medium: 500;
@@ -90,7 +106,7 @@
         --nz-fs-display: 30px;
         --nz-fs-h2: 24px;
         --nz-fs-h2-light: 20px;
-        --nz-fs-h3: 13px;
+        --nz-fs-h3: 12px;
         --nz-fs-label: 12px;
         --nz-fs-body: 14px;
         --nz-fs-small: 12px;
@@ -117,7 +133,7 @@
           --nz-fs-display: 34px;
           --nz-fs-h2: 28px;
           --nz-fs-h2-light: 24px;
-          --nz-fs-h3: 14px;
+          --nz-fs-h3: 16px;
           --nz-fs-label: 13px;
         }
       }
@@ -128,7 +144,7 @@
           --nz-fs-display: 38px;
           --nz-fs-h2: 32px;
           --nz-fs-h2-light: 30px;
-          --nz-fs-h3: 16px;
+          --nz-fs-h3: 18px;
           --nz-fs-label: 14px;
           --nz-fs-body: 15px;
           --nz-fs-small: 13px;
@@ -142,7 +158,7 @@
           --nz-fs-display: 44px;
           --nz-fs-h2: 36px;
           --nz-fs-h2-light: 36px;
-          --nz-fs-h3: 18px;
+          --nz-fs-h3: 20px;
         }
       }
 
@@ -303,6 +319,7 @@
       </footer>
     </div>
 
+    {% render 'nazar-mobile-tabbar' %}
     {% render 'cart-drawer', render_wrapper: true %}
     {% render 'theme-drawer' %}
 
