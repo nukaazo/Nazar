@@ -205,9 +205,9 @@
             "input_style": "custom",
             "border_width": 1,
             "border_radius": 0,
-            "input_background_color": "#782B34",
-            "input_text_color": "#EBE7DF",
-            "input_border_color": "rgba(235, 231, 223, 0.35)",
+            "input_background_color": "#1E1E1E",
+            "input_text_color": "#ECE8E0",
+            "input_border_color": "rgba(236, 232, 224, 0.28)",
             "input_type_preset": "paragraph",
             "style_class": "button-unstyled",
             "display_type": "arrow",
@@ -232,7 +232,7 @@
       "settings": {
         "section_width": "page-width",
         "gap": 32,
-        "background_color": "#65242C",
+        "background_color": "#141414",
         "padding-block-start": 44,
         "padding-block-end": 40
       }
@@ -279,8 +279,8 @@
         "section_width": "page-width",
         "gap": 24,
         "divider_thickness": 1,
-        "divider_color": "#782B34",
-        "background_color": "#65242C",
+        "divider_color": "#2C2C2C",
+        "background_color": "#141414",
         "padding-block-start": 20,
         "padding-block-end": 44
       }

@@ -196,16 +196,17 @@
 
   .hero-slider-shell {
     width: 100%;
-    margin: 0;
-    padding: 0;
-    background: #65242c;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 0 clamp(20px, 6.54vw, 104px);
+    background: #ebe7df;
   }
 
   .hero-slider {
     --hs-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
     position: relative;
     overflow: hidden;
-    background: #4a171e;
+    background: #141414;
     width: 100%;
     aspect-ratio: 2 / 1;
     height: auto;
@@ -226,6 +227,10 @@
   }
 
   @media screen and (max-width: 749px) {
+    .hero-slider-shell {
+      padding: 0;
+    }
+
     .hero-slider--medium,
     .hero-slider--large,
     .hero-slider--full {
@@ -387,7 +392,7 @@
     padding: 0;
     translate: 0 -50%;
     color: #ebe7df;
-    background: rgb(54 15 20 / 0.45);
+    background: rgb(20 20 20 / 0.5);
     backdrop-filter: blur(6px);
     border: 1px solid rgb(235 231 223 / 0.28);
     border-radius: 50%;
@@ -402,7 +407,7 @@
   }
 
   .hero-slider__arrow:hover {
-    background: rgb(101 36 44 / 0.85);
+    background: rgb(101 36 44 / 0.88);
   }
 
   .hero-slider__arrow--prev { left: 16px; }

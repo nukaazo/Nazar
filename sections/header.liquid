@@ -1007,6 +1007,11 @@
       grid-template-columns: 1fr auto 1fr;
       grid-template-areas: 'left center right';
       align-items: center;
+      padding-inline: clamp(20px, 2.5vw, 36px);
+    }
+
+    #header-component[data-menu-style='drawer'] .header__row--top {
+      min-height: 54px;
     }
   }
 

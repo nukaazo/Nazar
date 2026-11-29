@@ -73,14 +73,14 @@
 
 {% stylesheet %}
   .saree-cats {
-    background: #65242c;
-    color: #ebe7df;
+    background: #ebe7df;
+    color: #141414;
   }
 
   .saree-cats__container {
-    max-width: calc(var(--page-content-width, 1440px) + (var(--page-margin, 40px) * 2));
+    max-width: 1600px;
     margin: 0 auto;
-    padding-inline: var(--page-margin, 40px);
+    padding-inline: clamp(20px, 6.54vw, 104px);
   }
 
   .saree-cats__header {
@@ -94,7 +94,7 @@
     align-items: flex-start;
     font-family: var(--font-body--family);
     text-transform: uppercase;
-    color: #ebe7df;
+    color: #141414;
     line-height: 1.04;
     letter-spacing: -0.01em;
   }
@@ -111,10 +111,10 @@
 
   .snitch-heading__rule {
     display: block;
-    width: clamp(140px, 16vw, 200px);
+    width: clamp(150px, 18vw, 220px);
     height: 3px;
     margin-top: 10px;
-    background: #ebe7df;
+    background: #65242c;
   }
 
   .saree-cats__grid {
@@ -130,7 +130,7 @@
     align-items: center;
     text-align: center;
     text-decoration: none;
-    color: #ebe7df;
+    color: #141414;
     gap: 10px;
   }
 
@@ -140,8 +140,8 @@
     font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #ebe7df;
-    transition: opacity 0.2s ease;
+    color: #141414;
+    transition: opacity 0.2s ease, color 0.2s ease;
   }
 
   .saree-cats__media {
@@ -150,7 +150,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #ebe7df;
+    background: #f4f2ed;
+    border: 1px solid #dfd8ca;
     border-radius: 4px;
     overflow: hidden;
   }
@@ -168,32 +169,36 @@
   }
 
   .saree-cats__item:hover .saree-cats__title {
-    opacity: 0.72;
+    color: #65242c;
   }
 
   .saree-cats__footer {
-    margin-top: clamp(22px, 2.5vw, 32px);
-    text-align: center;
+    margin-top: clamp(20px, 2.2vw, 28px);
+    text-align: start;
   }
 
   .saree-cats__shop-all {
     display: inline-block;
     font-family: var(--font-body--family);
     font-size: 0.75rem;
-    font-weight: 500;
+    font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #ebe7df;
+    color: #141414;
     text-decoration: underline;
     text-underline-offset: 4px;
-    transition: opacity 0.2s ease;
+    transition: color 0.2s ease;
   }
 
   .saree-cats__shop-all:hover {
-    opacity: 0.75;
+    color: #65242c;
   }
 
   @media screen and (max-width: 989px) {
+    .saree-cats__container {
+      padding-inline: 16px;
+    }
+
     .saree-cats__grid {
       display: flex;
       overflow-x: auto;
@@ -209,7 +214,7 @@
     }
 
     .saree-cats__item {
-      flex: 0 0 38%;
+      flex: 0 0 36%;
       scroll-snap-align: start;
     }
   }

@@ -175,25 +175,16 @@
             "label": "Bridal Edit",
             "link": "shopify://collections/all"
           }
-        },
-        "look_daily": {
-          "type": "look",
-          "settings": {
-            "fallback_image": "preview-saree-6.jpg",
-            "label": "Daily Handloom",
-            "link": "shopify://collections/all"
-          }
         }
       },
       "block_order": [
         "look_party",
         "look_silk",
-        "look_bridal",
-        "look_daily"
+        "look_bridal"
       ],
       "settings": {
         "heading": "",
-        "padding_top": 12,
+        "padding_top": 8,
         "padding_bottom": 44
       }
     },
