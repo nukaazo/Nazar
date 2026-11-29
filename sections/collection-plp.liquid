@@ -452,6 +452,90 @@
     const grid = root.querySelector('[data-plp-grid-list]');
     let openPanel = null;
 
+    // Client-side category filter for curated categories (/collections/all?category=...)
+    // before Shopify Admin Smart Collections / Product Tags are configured.
+    const urlParams = new URLSearchParams(window.location.search);
+    const rawCat = (urlParams.get('category') || '').trim().toLowerCase();
+    const catAliases = {
+      'silk-banarasi': 'banarasi',
+      'bridal-edit': 'bridal',
+      'organza-tissue': 'organza',
+      'handloom-linen': 'handloom',
+      everyday: 'daily-wear',
+      party: 'party-wear',
+      daily: 'daily-wear',
+    };
+    const activeCat = catAliases[rawCat] || rawCat;
+    const catMeta = {
+      'buy-2-get-1': { title: 'Buy 2 Get 1', banner: {{ 'hero-royal-silk.jpg' | asset_url | json }} },
+      banarasi: { title: 'Silk & Banarasi', banner: {{ 'hero-royal-heritage.jpg' | asset_url | json }} },
+      silk: { title: 'Silk Sarees', banner: {{ 'hero-royal-silk.jpg' | asset_url | json }} },
+      bridal: { title: 'Bridal Edit', banner: {{ 'hero-bridal-saree.jpg' | asset_url | json }} },
+      organza: { title: 'Organza & Tissue', banner: {{ 'hero-festive-organza.jpg' | asset_url | json }} },
+      handloom: { title: 'Handloom & Linen', banner: {{ 'hero-royal-heritage.jpg' | asset_url | json }} },
+      festive: { title: 'Festive Edit', banner: {{ 'hero-festive-organza.jpg' | asset_url | json }} },
+      'party-wear': { title: 'Party Wear', banner: {{ 'hero-party-saree.jpg' | asset_url | json }} },
+      'daily-wear': { title: 'Everyday Handloom', banner: {{ 'hero-royal-heritage.jpg' | asset_url | json }} },
+      kanjeevaram: { title: 'Kanjeevaram Silk', banner: {{ 'hero-royal-heritage.jpg' | asset_url | json }} },
+      georgette: { title: 'Georgette', banner: {{ 'hero-party-saree.jpg' | asset_url | json }} },
+    };
+
+    if (activeCat === 'bestsellers') {
+      urlParams.delete('category');
+      urlParams.set('sort_by', 'best-selling');
+      window.location.replace(`{{ routes.all_products_collection_url }}?${urlParams.toString()}`);
+      return;
+    }
+
+    /* If visitor hit /collections/all/<tag> while tags haven't been imported in Admin yet,
+       redirect cleanly to the curated category view instead of showing an empty page. */
+    {%- if collection.handle == 'all' and tag_count > 0 and collection.products.size == 0 %}
+      const firstTagSlug = {{ current_tags.first | handleize | json }};
+      if (catMeta[firstTagSlug] || catMeta[catAliases[firstTagSlug]]) {
+        window.location.replace(`{{ routes.all_products_collection_url }}?category=${encodeURIComponent(firstTagSlug)}`);
+        return;
+      }
+    {% endif -%}
+
+    if (activeCat && grid) {
+      const meta = catMeta[activeCat];
+      if (meta) {
+        const titleEl = root.querySelector('.plp__title');
+        if (titleEl) titleEl.textContent = meta.title;
+        document.title = `${meta.title} — {{ shop.name | escape }}`;
+        const bannerBg = root.querySelector('.plp__banner-bg');
+        const bannerImg = root.querySelector('.plp__banner-img');
+        if (bannerBg && meta.banner) bannerBg.style.backgroundImage = `url('${meta.banner}')`;
+        if (bannerImg && meta.banner) {
+          bannerImg.src = meta.banner;
+          bannerImg.removeAttribute('srcset');
+        }
+      }
+
+      root.querySelectorAll('.plp__tab').forEach((tab) => {
+        const href = tab.getAttribute('href') || '';
+        const matches = href.includes(`category=${activeCat}`) || (rawCat && href.includes(`category=${rawCat}`));
+        tab.classList.toggle('is-active', matches);
+        if (matches) tab.setAttribute('aria-current', 'page');
+        else tab.removeAttribute('aria-current');
+      });
+
+      let visibleCount = 0;
+      const filterNorm = (v) => v.trim().toLowerCase();
+      grid.querySelectorAll(':scope > li[data-saree-item]').forEach((item) => {
+        const keys = (item.dataset.filterKeys || '').split('|').map(filterNorm);
+        const match = keys.includes(activeCat) || (rawCat && keys.includes(rawCat));
+        item.hidden = !match;
+        if (!match) item.style.display = 'none';
+        else visibleCount += 1;
+      });
+
+      const moreEl = root.querySelector('.plp__more');
+      if (moreEl && !moreEl.dataset.plpNext) {
+        moreEl.textContent = `Showing ${visibleCount} curated style${visibleCount === 1 ? '' : 's'}`;
+      }
+    }
+
     const close = () => {
       if (!openPanel) return;
       openPanel.classList.remove('is-open');

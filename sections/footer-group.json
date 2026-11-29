@@ -143,7 +143,7 @@
             "shop_links": {
               "type": "text",
               "settings": {
-                "text": "<p><a href=\"/collections/all\">All Sarees</a><br><a href=\"/collections/all\">Royal Banarasi Silk</a><br><a href=\"/collections/all\">Bridal Kanjeevaram</a><br><a href=\"/collections/all\">Party Wear</a><br><a href=\"/collections/all\">Daily Handloom</a><br><a href=\"/collections/all\">Tissue &amp; Organza</a></p>",
+                "text": "<p><a href=\"/collections/all\">All Sarees</a><br><a href=\"/collections/all?category=banarasi\">Royal Banarasi Silk</a><br><a href=\"/collections/all?category=kanjeevaram\">Bridal Kanjeevaram</a><br><a href=\"/collections/all?category=party-wear\">Party Wear</a><br><a href=\"/collections/all?category=handloom\">Daily Handloom</a><br><a href=\"/collections/all?category=organza\">Tissue &amp; Organza</a></p>",
                 "type_preset": "paragraph",
                 "font": "var(--font-body--family)",
                 "font_size": "0.875rem",

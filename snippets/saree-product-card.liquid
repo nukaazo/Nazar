@@ -18,7 +18,10 @@
   assign p_price_num = product.price | divided_by: 100
   assign p_compare_num = product.compare_at_price | divided_by: 100
   assign p_img_url = p_img_primary | image_url: width: 720
-  assign p_keys = product.tags | join: '|' | append: '|' | append: product.type | downcase
+  capture p_keys
+    render 'nazar-product-categories', product: product
+  endcapture
+  assign p_keys = p_keys | strip
   assign loading = 'lazy'
   if page == 1 and index < 4
     assign loading = 'eager'

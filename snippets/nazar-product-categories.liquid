@@ -1,0 +1,88 @@
+{%- doc -%}
+  Resolves category keys (pipe-delimited, lowercase) for a product.
+  Uses real Shopify product.tags and product.type first; falls back to the
+  curated catalog assignment for the initial 22 uncategorized products so every
+  navbar category and homepage tab displays varied real products immediately.
+
+  @param {product} product - Product object
+{%- enddoc -%}
+{%- liquid
+  assign keys = ''
+  if product.tags.size > 0
+    for t in product.tags
+      assign h = t | strip | handleize
+      if h != blank
+        assign keys = keys | append: '|' | append: h
+      endif
+    endfor
+  endif
+  if product.type != blank
+    assign pt = product.type | strip | handleize
+    if pt != blank
+      assign keys = keys | append: '|' | append: pt
+    endif
+  endif
+
+  assign fallback = ''
+  case product.handle
+    when 'mustard-yellow-designer-saree-with-golden-floral-embroidery-scalloped-border'
+      assign fallback = 'silk|banarasi|bridal|festive'
+    when 'ivory-cream-designer-saree-with-intricate-golden-zari-embroidered-border'
+      assign fallback = 'silk|banarasi|bridal|festive|kanjeevaram'
+    when 'ivory-floral-print-designer-saree-with-intricate-gold-embroidery-matching-blouse'
+      assign fallback = 'organza|handloom|daily-wear'
+    when 'wine-art-silk-buti-gold-stonework-saree-with-matching-blouse-piece'
+      assign fallback = 'silk|banarasi|bridal|festive|kanjeevaram'
+    when 'multi-satin-abstract-geometric-sequins-saree-with-matching-blouse-piece'
+      assign fallback = 'party-wear|georgette|ready-to-wear'
+    when 'dusty-rose-mauve-banarasi-style-saree-with-intricate-gold-floral-weaving'
+      assign fallback = 'silk|banarasi|handloom|kanjeevaram|buy-2-get-1'
+    when 'dusty-lavender-net-saree-with-heavy-golden-floral-embroidery-embellished-border'
+      assign fallback = 'organza|festive'
+    when 'onion-pink-net-saree-with-cording-embroidery-matching-blouse-piece'
+      assign fallback = 'bridal|festive|kanjeevaram'
+    when 'champagne-beige-satin-saree-with-intricate-embroidered-border-designer-blouse'
+      assign fallback = 'silk|banarasi|organza|handloom|daily-wear|buy-2-get-1|ready-to-wear'
+    when 'pastel-multicolour-saree-with-golden-embroidered-border-scalloped-detailing'
+      assign fallback = 'organza|handloom|daily-wear|kanjeevaram'
+    when 'soft-lavender-saree-with-ruffle-border-matching-sleeveless-blouse'
+      assign fallback = 'organza|party-wear|buy-2-get-1|ready-to-wear'
+    when 'deep-red-designer-saree-with-golden-zari-embroidery-traditional-border'
+      assign fallback = 'silk|banarasi|bridal|festive|kanjeevaram'
+    when 'copper-grey-metallic-satin-saree-with-beadwork-matching-blouse-fabric'
+      assign fallback = 'silk|party-wear|georgette|buy-2-get-1|ready-to-wear'
+    when 'deep-wine-red-net-saree-with-golden-sequin-embellishment'
+      assign fallback = 'bridal|party-wear|georgette'
+    when 'lavender-art-silk-banarasi-saree-with-jaal-weave-mirrorwork'
+      assign fallback = 'silk|banarasi|handloom|kanjeevaram|buy-2-get-1'
+    when 'navy-blue-net-saree-with-intricate-floral-embroidery-beadwork'
+      assign fallback = 'party-wear|georgette|buy-2-get-1'
+    when 'taupe-grey-pearl-embellished-designer-saree-for-women'
+      assign fallback = 'handloom|daily-wear|ready-to-wear'
+    when 'black-georgette-designer-saree-with-sequin-cutdana-work'
+      assign fallback = 'party-wear|georgette|buy-2-get-1'
+    when 'blush-rose-pastel-blue-pink-heavy-floral-embroidered-designer-saree'
+      assign fallback = 'bridal|organza'
+    when 'sampada-off-white-georgette-designer-saree-with-sleeveless-readymade-net-blouse'
+      assign fallback = 'handloom|daily-wear|party-wear|georgette|ready-to-wear'
+    when 'peach-pink-organza-designer-saree-with-elbow-sleeves-readymade-blouse'
+      assign fallback = 'organza|festive|ready-to-wear'
+    when 'luxury-party-wear-designer-net-ready-to-wear-saree'
+      assign fallback = 'party-wear|georgette|buy-2-get-1|ready-to-wear'
+  endcase
+
+  if product.tags.size == 0 and fallback != blank
+    assign keys = keys | append: '|' | append: fallback
+  endif
+
+  if keys contains '|party-wear'
+    assign keys = keys | append: '|party'
+  endif
+  if keys contains '|daily-wear'
+    assign keys = keys | append: '|daily'
+  endif
+  if keys contains '|banarasi'
+    assign keys = keys | append: '|silk-banarasi'
+  endif
+-%}
+{{- keys | remove_first: '|' -}}

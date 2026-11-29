@@ -100,7 +100,8 @@
         aria-label="{{ 'accessibility.header_navigation_label' | t }}"
       >
         <div class="nazar-drawer-account-mobile">
-          <a href="{% if customer %}/pages/account{% else %}{{ routes.account_url }}{% endif %}" class="nazar-drawer-account-btn"{% unless customer %} data-nazar-login-link data-nazar-login-target="/pages/account"{% endunless %}>
+          {%- assign nz_drawer_acc_url = pages['account'].url | default: '/pages/account' -%}
+          <a href="{% if customer %}{{ nz_drawer_acc_url }}{% else %}{{ routes.account_url }}{% endif %}" class="nazar-drawer-account-btn"{% unless customer %} data-nazar-login-link data-nazar-login-target="{{ nz_drawer_acc_url }}"{% endunless %}>
             <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="10" cy="6.75" r="3"/>
               <path d="M4.5 16.25c.75-2.7 2.95-4.25 5.5-4.25s4.75 1.55 5.5 4.25"/>
@@ -615,15 +616,16 @@
             {%- endcomment -%}
             {%- capture drawer_rows -%}
               All Sarees|all|/collections/all
-              Buy 2 Get 1|buy-2-get-1|/collections/all/buy-2-get-1
+              Buy 2 Get 1|buy-2-get-1|/collections/all?category=buy-2-get-1
               Under ₹2,999|under-2999|/collections/all?filter.v.price.lte=2999
               Trending Now|trending-now|/collections/all?sort_by=best-selling
               New Arrivals|new-arrivals|/collections/all?sort_by=created-descending
-              Silk &amp; Banarasi|silk-banarasi|/collections/all/banarasi
-              Bridal Edit|bridal-edit|/collections/all/bridal
-              Organza &amp; Tissue|organza-tissue|/collections/all/organza
-              Handloom &amp; Linen|handloom-linen|/collections/all/handloom
+              Silk &amp; Banarasi|banarasi|/collections/all?category=banarasi
+              Bridal Edit|bridal|/collections/all?category=bridal
+              Organza &amp; Tissue|organza|/collections/all?category=organza
+              Handloom &amp; Linen|handloom|/collections/all?category=handloom
             {%- endcapture -%}
+            {%- assign known_tags_check = collections['all'].all_tags | join: '|' | downcase | prepend: '|' | append: '|' -%}
             <ul class="nazar-drawer-curated__list list-unstyled" role="list">
               {%- assign drawer_lines = drawer_rows | strip | newline_to_br | split: '<br />' -%}
               {%- for line in drawer_lines -%}
@@ -631,8 +633,11 @@
                 {%- if parts.size == 3 -%}
                   {%- assign d_handle = parts[1] -%}
                   {%- assign d_url = parts[2] -%}
-                  {%- if d_handle != 'all' and collections[d_handle].id != blank -%}
+                  {%- assign d_tag_needle = d_handle | prepend: '|' | append: '|' -%}
+                  {%- if d_handle != 'all' and collections[d_handle].id != blank and collections[d_handle].products_count > 0 -%}
                     {%- assign d_url = collections[d_handle].url -%}
+                  {%- elsif known_tags_check contains d_tag_needle -%}
+                    {%- assign d_url = routes.all_products_collection_url | append: '/' | append: d_handle -%}
                   {%- endif -%}
                   <li><a href="{{ d_url }}" class="nazar-drawer-curated__link">{{ parts[0] }} <span aria-hidden="true">&rarr;</span></a></li>
                 {%- endif -%}

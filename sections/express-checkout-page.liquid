@@ -96,7 +96,7 @@
       <p id="ConfirmedSummaryText" class="express-checkout__confirm-text"></p>
       <div id="ConfirmedOrderMeta" class="express-checkout__confirm-box"></div>
       <div class="express-checkout__confirmed-actions">
-        <a href="/pages/account#orders" class="button">View Order in Account →</a>
+        <a href="{{ pages['account'].url | default: '/pages/account' }}#orders" class="button">View Order in Account →</a>
         <a href="{{ routes.all_products_collection_url }}" class="express-checkout__secondary-btn">Continue Shopping</a>
       </div>
     </div>
@@ -226,12 +226,16 @@
       const user = store.getUser();
       const authLink = document.getElementById('CheckoutAuthHintLink');
       if (authLink) {
-        if (user?.phone || {% if customer %}true{% else %}false{% endif %}) {
+        const accountPageUrl = {{ pages['account'].url | default: '/pages/account' | json }};
+        if (user?.phone || user?.source === 'shopify' || user?.source === 'kwikpass' || {% if customer %}true{% else %}false{% endif %}) {
           authLink.textContent = user?.phone ? `Manage Addresses (+91 ${user.phone}) →` : 'Manage Addresses →';
-          authLink.href = `/pages/account#addresses`;
+          authLink.href = `${accountPageUrl}#addresses`;
+          authLink.removeAttribute('data-nazar-login-link');
         } else {
           authLink.textContent = 'Sign in for Saved Addresses →';
           authLink.href = `{{ routes.account_url }}`;
+          authLink.setAttribute('data-nazar-login-link', '');
+          authLink.setAttribute('data-nazar-login-target', '{{ routes.cart_url }}?view=checkout');
         }
       }
 
@@ -270,8 +274,11 @@
     document.getElementById('CheckoutAuthHintLink')?.addEventListener('click', (e) => {
       const store = window.NazarStore;
       const user = store?.getUser();
-      if (!user) {
+      if (!user && !window.__NAZAR_SHOPIFY_CUSTOMER__) {
         e.preventDefault();
+        if (store?.triggerKwikPassLogin?.('{{ routes.cart_url }}?view=checkout')) {
+          return;
+        }
         const modal = document.getElementById('CheckoutLoginModal');
         if (modal) {
           modal.hidden = false;
@@ -486,9 +493,13 @@
 
       errEl.hidden = true;
 
-      // Not signed in → ask for login once, then place the order automatically
-      const signedIn = store.getUser()?.phone;
+      // Not signed in → prompt via KwikPass when available, otherwise inline checkout modal
+      const currentUser = store.getUser();
+      const signedIn = Boolean(currentUser?.phone || currentUser?.source === 'shopify' || currentUser?.source === 'kwikpass' || {% if customer %}true{% else %}false{% endif %});
       if (!signedIn) {
+        if (window.NazarStore?.triggerKwikPassLogin?.('{{ routes.cart_url }}?view=checkout')) {
+          return;
+        }
         openLoginForOrder(isPhone ? phoneDigits : '', name);
         return;
       }

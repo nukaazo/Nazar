@@ -110,7 +110,7 @@
   </a>
 
   {%- liquid
-    assign nz_account_page_url = '/pages/account'
+    assign nz_account_page_url = pages['account'].url | default: '/pages/account'
     if customer
       assign nz_account_href = nz_account_page_url
     else
@@ -139,33 +139,41 @@
 </header-actions>
 
 {%- comment -%}
-  Login links point to /account so the GoKwik KwikPass popup can catch the click.
-  We remember where the shopper should land after logging in (custom account page,
-  or the cart/checkout they came from) and send them there once Shopify reports a customer.
+  Login links point to /account so GoKwik KwikPass handles authentication and redirects
+  to /pages/account (or any return_to target saved before login, like /cart?view=checkout).
 {%- endcomment -%}
 <script>
   (() => {
     const KEY = 'nazar-post-login-target';
     const isSafePath = (p) => typeof p === 'string' && p.startsWith('/') && !p.startsWith('//');
-    {%- if customer %}
-    try {
-      const target = sessionStorage.getItem(KEY);
-      if (target) {
+    const redirectIfNeeded = () => {
+      try {
+        const target = sessionStorage.getItem(KEY);
+        if (!target) return;
         sessionStorage.removeItem(KEY);
         const here = window.location.pathname + window.location.search;
         if (isSafePath(target) && target !== here) window.location.replace(target);
-      }
-    } catch (e) {}
+      } catch (e) {}
+    };
+    {%- if customer %}
+    redirectIfNeeded();
     {%- else %}
+    window.addEventListener('update-dom', () => {
+      if (window.NazarStore?.getUser?.()) redirectIfNeeded();
+    });
     document.addEventListener(
       'click',
       (event) => {
         const link = event.target.closest('[data-nazar-login-link]');
         if (!link) return;
-        const target = link.dataset.nazarLoginTarget || window.location.pathname + window.location.search;
+        const target = link.dataset.nazarLoginTarget || '{{ nz_account_page_url }}';
         try {
           if (isSafePath(target)) sessionStorage.setItem(KEY, target);
         } catch (e) {}
+        if (typeof window.handleKpAndShopifyLogin === 'function') {
+          event.preventDefault();
+          window.handleKpAndShopifyLogin();
+        }
       },
       true
     );

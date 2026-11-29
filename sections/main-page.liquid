@@ -6,6 +6,9 @@
   endif
 %}
 
+{%- if page.handle == 'account' -%}
+  {% render 'nazar-account-hub' %}
+{%- else -%}
 <div
   class="section-background{% if section.settings.background_color != blank %} color-custom-{{ section.id }}{% endif %}"
 ></div>
@@ -26,6 +29,7 @@
     {% content_for 'blocks' %}
   </div>
 </div>
+{%- endif -%}
 
 {% schema %}
 {

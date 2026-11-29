@@ -9,6 +9,42 @@ const USER_KEY = 'nazar-user-v1';
 const ORDERS_KEY = 'nazar-orders-v1';
 const ADDRESSES_KEY = 'nazar-addresses-v1';
 
+const readCookieOrStorage = (name) => {
+  if (!name) return '';
+  try {
+    const lsVal = localStorage.getItem(name);
+    if (lsVal) return lsVal;
+  } catch {}
+  try {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${escaped}=([^;]*)`));
+    if (m) return decodeURIComponent(m[1]);
+  } catch {}
+  return '';
+};
+
+const getKwikPassSession = () => {
+  try {
+    const isLogout = sessionStorage.getItem('isLogout') === 'true';
+    if (isLogout) return null;
+    const rawPhone = readCookieOrStorage('notify_phone_number');
+    const digits = String(rawPhone || '').replace(/\D/g, '').slice(-10);
+    let token = '';
+    if (typeof window.getValueFromCookiesOrLocalStorage === 'function' && typeof window.XGokwikCoreToken === 'function' && window.merchantInfo?.environment) {
+      token = window.getValueFromCookiesOrLocalStorage(window.XGokwikCoreToken(window.merchantInfo.environment)) || '';
+    } else {
+      for (const k of ['core_token', 'kp_token', 'gokwik_core_token', 'kwikpass_token']) {
+        const v = readCookieOrStorage(k);
+        if (v) { token = v; break; }
+      }
+    }
+    if (token || /^[6-9][0-9]{9}$/.test(digits)) {
+      return { token: Boolean(token), phone: /^[6-9][0-9]{9}$/.test(digits) ? digits : '' };
+    }
+  } catch {}
+  return null;
+};
+
 const readStore = (key, fallback = []) => {
   try {
     const raw = localStorage.getItem(key);
@@ -174,19 +210,109 @@ const NazarStore = {
     return readStore(USER_KEY, null);
   },
 
-  setUser(user) {
+  setUser(user, { silent = false } = {}) {
     writeStore(USER_KEY, user || null);
     this.syncUI();
     window.dispatchEvent(new CustomEvent('nazar:user-updated', { detail: user || null }));
-    if (user && user.phone) {
+    if (!silent && user && user.phone) {
       showToast(`Signed in with <strong>+91 ${user.phone}</strong>`);
     }
   },
 
-  logout() {
+  syncShopifySession() {
+    const sc = window.__NAZAR_SHOPIFY_CUSTOMER__ || null;
+    const kp = getKwikPassSession();
+    const current = this.getUser();
+
+    if (sc && sc.id) {
+      const phone = String(sc.phone || kp?.phone || current?.phone || '').replace(/\D/g, '').slice(-10);
+      const nextName = sc.name || (current?.source !== 'shopify' ? current?.name : '') || 'NAZAR Member';
+      if (
+        current?.source !== 'shopify' ||
+        current.customerId !== sc.id ||
+        (phone && current.phone !== phone) ||
+        (sc.email && current.email !== sc.email)
+      ) {
+        writeStore(USER_KEY, {
+          source: 'shopify',
+          customerId: sc.id,
+          phone,
+          fullPhone: phone ? `+91 ${phone}` : '',
+          name: nextName,
+          email: sc.email || '',
+          loggedInAt: current?.loggedInAt || new Date().toISOString(),
+        });
+      }
+
+      // Sync real Shopify addresses without overwriting local edits
+      if (Array.isArray(sc.addresses) && sc.addresses.length > 0) {
+        const existing = this.getAddresses();
+        let changed = false;
+        sc.addresses.forEach((sa) => {
+          if (!sa.address || !sa.pincode) return;
+          const dup = existing.some((ea) => ea.id === sa.id || (ea.pincode === sa.pincode && ea.address === sa.address));
+          if (!dup) {
+            existing.push({ ...sa, isDefault: existing.length === 0 ? Boolean(sa.isDefault) : false });
+            changed = true;
+          }
+        });
+        if (changed) writeStore(ADDRESSES_KEY, existing.slice(0, 8));
+      }
+      return;
+    }
+
+    if (kp && (kp.phone || kp.token)) {
+      if (current?.source !== 'kwikpass' || (kp.phone && current.phone !== kp.phone)) {
+        writeStore(USER_KEY, {
+          source: 'kwikpass',
+          phone: kp.phone || current?.phone || '',
+          fullPhone: kp.phone ? `+91 ${kp.phone}` : (current?.fullPhone || ''),
+          name: current?.name || 'NAZAR Member',
+          email: current?.email || '',
+          loggedInAt: current?.loggedInAt || new Date().toISOString(),
+        });
+      }
+      return;
+    }
+
+    if (current && (current.source === 'shopify' || current.source === 'kwikpass')) {
+      writeStore(USER_KEY, null);
+    }
+  },
+
+  getShopifyOrders() {
+    const sc = window.__NAZAR_SHOPIFY_CUSTOMER__;
+    return Array.isArray(sc?.orders) ? sc.orders : [];
+  },
+
+  triggerKwikPassLogin(returnToTarget = '/pages/account') {
+    try {
+      if (typeof returnToTarget === 'string' && returnToTarget.startsWith('/') && !returnToTarget.startsWith('//')) {
+        sessionStorage.setItem('nazar-post-login-target', returnToTarget);
+      }
+    } catch {}
+    if (typeof window.handleKpAndShopifyLogin === 'function') {
+      window.handleKpAndShopifyLogin();
+      return true;
+    }
+    const kpBtn = document.getElementById('kp-login-button-header-logo') || document.getElementById('kp-login-button-header-logo-mobile');
+    if (kpBtn) {
+      kpBtn.click();
+      return true;
+    }
+    return false;
+  },
+
+  logout({ redirect = false } = {}) {
     writeStore(USER_KEY, null);
     this.syncUI();
     window.dispatchEvent(new CustomEvent('nazar:user-updated', { detail: null }));
+    if (redirect && typeof window.handleLogout === 'function') {
+      try {
+        window.handleLogout();
+        return;
+      } catch {}
+    }
     showToast('Signed out');
   },
 
@@ -292,14 +418,18 @@ const NazarStore = {
     });
 
     const user = this.getUser();
-    const signedIn = Boolean(user && user.phone);
-    document.querySelectorAll('[data-open-account-modal]').forEach((btn) => {
+    const signedIn = Boolean(user && (user.phone || user.source === 'shopify' || user.source === 'kwikpass'));
+    document.querySelectorAll('[data-open-account-modal], .header-actions__account-trigger, .nazar-drawer-account-btn').forEach((btn) => {
       btn.classList.toggle('is-signed-in', signedIn);
-      btn.setAttribute('aria-label', signedIn ? `Account (${user.name || '+91 ' + user.phone})` : 'Login with Phone Number');
-      btn.setAttribute('title', signedIn ? `Signed in: +91 ${user.phone}` : 'Login with Phone Number');
+      if (signedIn && btn.hasAttribute('data-nazar-login-link')) {
+        btn.setAttribute('href', '/pages/account');
+        btn.removeAttribute('data-nazar-login-link');
+      }
+      btn.setAttribute('aria-label', signedIn ? `Account (${user.name || (user.phone ? '+91 ' + user.phone : 'Member')})` : 'Login with KwikPass');
+      btn.setAttribute('title', signedIn ? `Signed in${user.phone ? ': +91 ' + user.phone : ''}` : 'Login with KwikPass');
       const drawerLbl = btn.querySelector('[data-drawer-account-label]');
       if (drawerLbl) {
-        drawerLbl.textContent = signedIn ? `${user.name || 'Account'} (+91 ${user.phone})` : 'Login / My Account';
+        drawerLbl.textContent = signedIn ? (user.phone ? `${user.name || 'Account'} (+91 ${user.phone})` : (user.name || 'My Account')) : 'Login / My Account';
       }
     });
   },
@@ -308,6 +438,7 @@ const NazarStore = {
 };
 
 window.NazarStore = NazarStore;
+NazarStore.syncShopifySession();
 window.dispatchEvent(new CustomEvent('nazar:ready', { detail: NazarStore }));
 
 const itemFromDataset = (el) => ({
@@ -327,12 +458,26 @@ if (!window.__nazarGlobalStoreEvents) {
   window.__nazarGlobalStoreEvents = true;
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => NazarStore.syncUI());
+    document.addEventListener('DOMContentLoaded', () => {
+      NazarStore.syncShopifySession();
+      NazarStore.syncUI();
+    });
   } else {
+    NazarStore.syncShopifySession();
     NazarStore.syncUI();
   }
-  window.addEventListener('pageshow', () => NazarStore.syncUI());
-  window.addEventListener('storage', () => NazarStore.syncUI());
+  window.addEventListener('pageshow', () => {
+    NazarStore.syncShopifySession();
+    NazarStore.syncUI();
+  });
+  window.addEventListener('update-dom', () => {
+    NazarStore.syncShopifySession();
+    NazarStore.syncUI();
+  });
+  window.addEventListener('storage', () => {
+    NazarStore.syncShopifySession();
+    NazarStore.syncUI();
+  });
 
   document.addEventListener('click', (event) => {
     const wishBtn = event.target.closest('[data-wishlist-toggle]');

@@ -18,8 +18,8 @@
     assign chip_col = collections[chip_handle]
   endif
 
-  if chip_col != nil
-    # A real Shopify collection exists for this tab: always link to it
+  if chip_col != nil and chip_col.products_count > 0
+    # A populated real Shopify collection exists for this tab: always link to it
     assign href = chip_col.url
     if label == blank
       assign label = chip_col.title
@@ -38,20 +38,18 @@
     when 'chip_tag'
       assign tag = block.settings.tag | strip
       if tag != blank
-        assign show = true
-        if block.settings.hide_empty
-          assign known = collections['all'].all_tags | join: '|' | downcase | prepend: '|' | append: '|'
-          assign needle = tag | downcase | prepend: '|' | append: '|'
-          unless known contains needle
-            assign show = false
-          endunless
-        endif
-        if show
-          assign tag_handle = tag | handleize
+        assign tag_handle = tag | handleize
+        assign known = collections['all'].all_tags | join: '|' | downcase | prepend: '|' | append: '|'
+        assign needle = tag | downcase | prepend: '|' | append: '|'
+        assign curated_tags = '|buy-2-get-1|bridal|festive|party-wear|daily-wear|banarasi|kanjeevaram|handloom|organza|silk|georgette|'
+        assign curated_needle = tag_handle | prepend: '|' | append: '|'
+        if known contains needle
           assign href = all_url | append: '/' | append: tag_handle
-          if label == blank
-            assign label = tag
-          endif
+        elsif curated_tags contains curated_needle or block.settings.hide_empty == false
+          assign href = all_url | append: '?category=' | append: tag_handle
+        endif
+        if href != blank and label == blank
+          assign label = tag
         endif
       endif
 

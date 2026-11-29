@@ -121,7 +121,7 @@
           "settings": {
             "title": "Party Wear",
             "fallback_image": "cat-party-wear.jpg",
-            "link": "shopify://collections/all"
+            "link": "/collections/all?category=party-wear"
           }
         },
         "cat_silk": {
@@ -129,7 +129,7 @@
           "settings": {
             "title": "Royal Silk",
             "fallback_image": "cat-royal-silk.jpg",
-            "link": "shopify://collections/all"
+            "link": "/collections/all?category=banarasi"
           }
         },
         "cat_bridal": {
@@ -137,7 +137,7 @@
           "settings": {
             "title": "Bridal",
             "fallback_image": "cat-bridal.jpg",
-            "link": "shopify://collections/all"
+            "link": "/collections/all?category=bridal"
           }
         },
         "cat_daily": {
@@ -145,7 +145,7 @@
           "settings": {
             "title": "Daily Wear",
             "fallback_image": "cat-daily-wear.jpg",
-            "link": "shopify://collections/all"
+            "link": "/collections/all?category=handloom"
           }
         },
         "cat_organza": {
@@ -153,7 +153,7 @@
           "settings": {
             "title": "Organza",
             "fallback_image": "cat-organza.jpg",
-            "link": "shopify://collections/all",
+            "link": "/collections/all?category=organza",
             "badge": "NEW"
           }
         }
@@ -196,7 +196,7 @@
             "fallback_image": "preview-saree-1.jpg",
             "label": "Bridal Edit",
             "subtitle": "For the big day",
-            "link": "shopify://collections/all"
+            "link": "/collections/all?category=bridal"
           }
         },
         "look_silk": {
@@ -205,7 +205,7 @@
             "fallback_image": "preview-saree-3.jpg",
             "label": "Kanjeevaram Silk",
             "subtitle": "Heritage in every weave",
-            "link": "shopify://collections/all"
+            "link": "/collections/all?category=kanjeevaram"
           }
         },
         "look_party": {
@@ -214,7 +214,7 @@
             "fallback_image": "look-party-wear.jpg",
             "label": "Party Wear",
             "subtitle": "Made for the spotlight",
-            "link": "shopify://collections/all"
+            "link": "/collections/all?category=party-wear"
           }
         },
         "look_organza": {
@@ -223,7 +223,7 @@
             "fallback_image": "preview-saree-2.jpg",
             "label": "Organza Edit",
             "subtitle": "Light as air",
-            "link": "shopify://collections/all"
+            "link": "/collections/all?category=organza"
           }
         },
         "look_daily": {
@@ -232,7 +232,7 @@
             "fallback_image": "preview-saree-6.jpg",
             "label": "Daily Drapes",
             "subtitle": "Easy everyday elegance",
-            "link": "shopify://collections/all"
+            "link": "/collections/all?category=handloom"
           }
         }
       },
