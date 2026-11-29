@@ -111,16 +111,16 @@
 
   {%- liquid
     assign nz_account_page_url = routes.all_products_collection_url | append: '?view=account'
-    assign nz_account_page_url_encoded = nz_account_page_url | url_encode
     if customer
       assign nz_account_href = nz_account_page_url
     else
-      assign nz_account_href = routes.account_login_url | append: '?return_url=' | append: nz_account_page_url_encoded
+      assign nz_account_href = routes.account_url
     endif
   -%}
   <a
       href="{{ nz_account_href }}"
       class="header-actions__action header-actions__account-trigger{% if customer %} is-signed-in{% endif %}"
+      {% unless customer %}data-nazar-login-link data-nazar-login-target="{{ nz_account_page_url }}"{% endunless %}
       aria-label="Account & Orders"
       title="Account & Orders"
     >
@@ -137,6 +137,41 @@
     data-testid="cart-count-live-region"
   ></span>
 </header-actions>
+
+{%- comment -%}
+  Login links point to /account so the GoKwik KwikPass popup can catch the click.
+  We remember where the shopper should land after logging in (custom account page,
+  or the cart/checkout they came from) and send them there once Shopify reports a customer.
+{%- endcomment -%}
+<script>
+  (() => {
+    const KEY = 'nazar-post-login-target';
+    const isSafePath = (p) => typeof p === 'string' && p.startsWith('/') && !p.startsWith('//');
+    {%- if customer %}
+    try {
+      const target = sessionStorage.getItem(KEY);
+      if (target) {
+        sessionStorage.removeItem(KEY);
+        const here = window.location.pathname + window.location.search;
+        if (isSafePath(target) && target !== here) window.location.replace(target);
+      }
+    } catch (e) {}
+    {%- else %}
+    document.addEventListener(
+      'click',
+      (event) => {
+        const link = event.target.closest('[data-nazar-login-link]');
+        if (!link) return;
+        const target = link.dataset.nazarLoginTarget || window.location.pathname + window.location.search;
+        try {
+          if (isSafePath(target)) sessionStorage.setItem(KEY, target);
+        } catch (e) {}
+      },
+      true
+    );
+    {%- endif %}
+  })();
+</script>
 
 <script
   type="module"

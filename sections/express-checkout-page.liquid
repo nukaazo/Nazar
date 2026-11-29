@@ -20,7 +20,7 @@
         <div class="express-checkout__card">
           <div class="express-checkout__card-head">
             <h2>1. Contact &amp; Delivery Address</h2>
-            <a href="{{ routes.account_login_url }}?return_url={{ routes.cart_url | append: '?view=checkout' | url_encode }}" id="CheckoutAuthHintLink" class="express-checkout__account-link">
+            <a href="{{ routes.account_url }}" data-nazar-login-link data-nazar-login-target="{{ routes.cart_url }}?view=checkout" id="CheckoutAuthHintLink" class="express-checkout__account-link">
               Sign in for Saved Addresses →
             </a>
           </div>
@@ -131,7 +131,7 @@
         </form>
 
         <div class="express-checkout__modal-foot">
-          <a href="{{ routes.account_login_url }}?return_url={{ routes.cart_url | append: '?view=checkout' | url_encode }}" class="express-checkout__modal-alt">
+          <a href="{{ routes.account_url }}" data-nazar-login-link data-nazar-login-target="{{ routes.cart_url }}?view=checkout" class="express-checkout__modal-alt">
             Or open full Account Hub &rarr;
           </a>
         </div>
@@ -226,13 +226,12 @@
       const user = store.getUser();
       const authLink = document.getElementById('CheckoutAuthHintLink');
       if (authLink) {
-        const returnParam = encodeURIComponent('{{ routes.cart_url }}?view=checkout');
         if (user?.phone || {% if customer %}true{% else %}false{% endif %}) {
-          authLink.textContent = `Manage Addresses (+91 ${user.phone}) →`;
+          authLink.textContent = user?.phone ? `Manage Addresses (+91 ${user.phone}) →` : 'Manage Addresses →';
           authLink.href = `{{ routes.all_products_collection_url }}?view=account#addresses`;
         } else {
           authLink.textContent = 'Sign in for Saved Addresses →';
-          authLink.href = `{{ routes.account_login_url }}?return_url=${returnParam}`;
+          authLink.href = `{{ routes.account_url }}`;
         }
       }
 
