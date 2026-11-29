@@ -1,0 +1,472 @@
+{%- liquid
+  assign source = section.settings.source
+  assign limit = section.settings.max_products
+  assign current_id = product.id | default: ''
+-%}
+
+<div
+  class="pdp-rail section section--page-width"
+  data-pdp-rail
+  data-source="{{ source }}"
+  data-section-id="pdp-product-rail"
+  data-product-id="{{ current_id }}"
+  data-limit="{{ limit }}"
+  data-search-url="{{ routes.search_url }}"
+  data-recommendations-url="{{ routes.product_recommendations_url }}"
+  style="--rail-pt: {{ section.settings.padding-block-start }}px; --rail-pb: {{ section.settings.padding-block-end }}px;"
+  {% if source == 'recent' %}hidden{% endif %}
+>
+  <div class="pdp-rail__inner">
+    <div class="pdp-rail__head">
+      <h2 class="pdp-rail__heading">{{ section.settings.heading | escape }}</h2>
+      <div class="pdp-rail__arrows">
+        <button type="button" class="pdp-rail__arrow" data-rail-prev aria-label="Previous products" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button type="button" class="pdp-rail__arrow" data-rail-next aria-label="Next products">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <ul class="pdp-rail__track" role="list" data-rail-track>
+      {%- if search.performed -%}
+        {%- for item in search.results limit: 24 -%}
+          {%- if item.object_type == 'product' -%}
+            {% render 'pdp-rail-card', product: item %}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- elsif recommendations.performed -%}
+        {%- for item in recommendations.products limit: limit -%}
+          {% render 'pdp-rail-card', product: item %}
+        {%- endfor -%}
+      {%- elsif request.design_mode and current_id == blank -%}
+        {%- for i in (1..5) -%}
+          <li class="pdp-rail__item">
+            <span class="pdp-rail-card">
+              <span class="pdp-rail-card__media">{{ 'product-apparel-1' | placeholder_svg_tag: 'pdp-rail-card__img pdp-rail-card__placeholder' }}</span>
+            </span>
+          </li>
+        {%- endfor -%}
+      {%- endif -%}
+    </ul>
+  </div>
+</div>
+
+<script>
+  (() => {
+    if (window.__nazarRailBound) {
+      window.__nazarRailInit?.();
+      return;
+    }
+    window.__nazarRailBound = true;
+
+    const RECENT_KEY = 'viewedProducts';
+
+    const fetchTrack = async (url) => {
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (!res.ok) return null;
+      const html = await res.text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      return doc.querySelector('[data-rail-track]');
+    };
+
+    const bindArrows = (rail) => {
+      const track = rail.querySelector('[data-rail-track]');
+      const prev = rail.querySelector('[data-rail-prev]');
+      const next = rail.querySelector('[data-rail-next]');
+      if (!track || !prev || !next) return;
+
+      const update = () => {
+        const max = track.scrollWidth - track.clientWidth - 2;
+        prev.disabled = track.scrollLeft <= 2;
+        next.disabled = track.scrollLeft >= max;
+        rail.classList.toggle('has-overflow', max > 0);
+      };
+
+      const step = (dir) => {
+        const item = track.querySelector('.pdp-rail__item');
+        const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+        const width = item ? item.getBoundingClientRect().width + gap : track.clientWidth;
+        const perView = Math.max(1, Math.floor((track.clientWidth + gap) / width));
+        track.scrollBy({ left: dir * width * perView, behavior: 'smooth' });
+      };
+
+      prev.addEventListener('click', () => step(-1));
+      next.addEventListener('click', () => step(1));
+      track.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+    };
+
+    const loadRecent = async (rail) => {
+      const current = rail.dataset.productId;
+      const limit = Number(rail.dataset.limit) || 10;
+      let ids = [];
+      try {
+        ids = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      } catch {}
+      ids = ids.filter((id) => String(id) !== String(current)).slice(0, limit);
+      if (!ids.length) return false;
+
+      const url = new URL(rail.dataset.searchUrl, location.origin);
+      url.searchParams.set('q', ids.map((id) => `id:${id}`).join(' OR '));
+      url.searchParams.set('type', 'product');
+      url.searchParams.set('section_id', rail.dataset.sectionId);
+
+      const fetched = await fetchTrack(url);
+      if (!fetched) return false;
+
+      const items = Array.from(fetched.querySelectorAll('[data-rail-product-id]'));
+      items.sort(
+        (a, b) => ids.indexOf(a.dataset.railProductId) - ids.indexOf(b.dataset.railProductId)
+      );
+      if (!items.length) return false;
+
+      const track = rail.querySelector('[data-rail-track]');
+      track.replaceChildren(...items);
+      return true;
+    };
+
+    const loadRelated = async (rail) => {
+      const current = rail.dataset.productId;
+      if (!current) return rail.querySelectorAll('.pdp-rail__item').length > 0;
+
+      const url = new URL(rail.dataset.recommendationsUrl, location.origin);
+      url.searchParams.set('product_id', current);
+      url.searchParams.set('limit', rail.dataset.limit || '10');
+      url.searchParams.set('intent', 'related');
+      url.searchParams.set('section_id', rail.dataset.sectionId);
+
+      const fetched = await fetchTrack(url);
+      const items = fetched ? Array.from(fetched.querySelectorAll('.pdp-rail__item')) : [];
+      if (!items.length) return false;
+
+      rail.querySelector('[data-rail-track]').replaceChildren(...items);
+      return true;
+    };
+
+    const init = () => {
+      document.querySelectorAll('[data-pdp-rail]:not([data-rail-ready])').forEach(async (rail) => {
+        rail.setAttribute('data-rail-ready', '');
+        let ok = false;
+        try {
+          ok = rail.dataset.source === 'recent' ? await loadRecent(rail) : await loadRelated(rail);
+        } catch {
+          ok = false;
+        }
+        if (!ok) {
+          rail.hidden = !window.Shopify?.designMode;
+          return;
+        }
+        rail.hidden = false;
+        bindArrows(rail);
+      });
+    };
+
+    window.__nazarRailInit = init;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+    document.addEventListener('shopify:section:load', init);
+  })();
+</script>
+
+{% stylesheet %}
+  .pdp-rail {
+    padding-block: var(--rail-pt, 40px) var(--rail-pb, 40px);
+  }
+
+  .pdp-rail__inner {
+    min-width: 0;
+  }
+
+  .pdp-rail[hidden] {
+    display: none;
+  }
+
+  .pdp-rail__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-block-end: 18px;
+  }
+
+  .pdp-rail__heading {
+    margin: 0;
+    font-family: var(--font-heading--family);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+
+  .pdp-rail__arrows {
+    display: none;
+    gap: 8px;
+  }
+
+  .pdp-rail.has-overflow .pdp-rail__arrows {
+    display: inline-flex;
+  }
+
+  .pdp-rail__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.2);
+    border-radius: 50%;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    cursor: pointer;
+    transition: border-color 0.2s ease, opacity 0.2s ease;
+  }
+
+  .pdp-rail__arrow:hover:not(:disabled) {
+    border-color: var(--color-foreground);
+  }
+
+  .pdp-rail__arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .pdp-rail__track {
+    --rail-gap: 16px;
+    --rail-per-view: 5;
+
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    gap: var(--rail-gap);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .pdp-rail__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pdp-rail__item {
+    flex: 0 0 calc((100% - (var(--rail-per-view) - 1) * var(--rail-gap)) / var(--rail-per-view));
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  .pdp-rail-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .pdp-rail-card__media {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background-color: #f4f4f4;
+  }
+
+  .pdp-rail-card__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.45s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .pdp-rail-card__img--secondary {
+    opacity: 0;
+  }
+
+  @media (hover: hover) {
+    .pdp-rail-card:hover .pdp-rail-card__img--primary {
+      transform: scale(1.04);
+    }
+
+    .pdp-rail-card:hover .pdp-rail-card__img--secondary {
+      opacity: 1;
+    }
+  }
+
+  .pdp-rail-card__tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 3px 8px;
+    background: rgb(255 255 255 / 0.92);
+    color: #111111;
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .pdp-rail-card__info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .pdp-rail-card__title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: rgb(var(--color-foreground-rgb) / 0.85);
+  }
+
+  .pdp-rail-card__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+    row-gap: 2px;
+    font-size: 0.8125rem;
+  }
+
+  .pdp-rail-card__now {
+    font-weight: 600;
+    color: var(--color-foreground);
+  }
+
+  .pdp-rail-card__was {
+    font-size: 0.75rem;
+    color: rgb(var(--color-foreground-rgb) / 0.45);
+  }
+
+  .pdp-rail-card__off {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #1f8a4c;
+  }
+
+  @media screen and (max-width: 989px) {
+    .pdp-rail__track {
+      --rail-per-view: 3.3;
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .pdp-rail {
+      padding-block: calc(var(--rail-pt, 40px) * 0.7) calc(var(--rail-pb, 40px) * 0.7);
+    }
+
+    .pdp-rail__head {
+      margin-block-end: 14px;
+    }
+
+    .pdp-rail__heading {
+      font-size: 0.9375rem;
+    }
+
+    .pdp-rail__arrows,
+    .pdp-rail.has-overflow .pdp-rail__arrows {
+      display: none;
+    }
+
+    .pdp-rail__track {
+      --rail-gap: 10px;
+      --rail-per-view: 2.25;
+
+      /* Full-bleed swipe row that still lines up with the page margin */
+      margin-inline: calc(var(--page-margin, 16px) * -1);
+      padding-inline: var(--page-margin, 16px);
+      scroll-padding-inline: var(--page-margin, 16px);
+    }
+
+    .pdp-rail-card {
+      gap: 8px;
+    }
+
+    .pdp-rail-card__title,
+    .pdp-rail-card__price {
+      font-size: 0.75rem;
+    }
+
+    .pdp-rail-card__was,
+    .pdp-rail-card__off {
+      font-size: 0.6875rem;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Product rail",
+  "tag": "section",
+  "class": "pdp-rail-section",
+  "settings": [
+    {
+      "type": "select",
+      "id": "source",
+      "label": "Products",
+      "options": [
+        { "value": "recent", "label": "Recently viewed" },
+        { "value": "related", "label": "You may also like (related)" }
+      ],
+      "default": "related"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "You May Also Like"
+    },
+    {
+      "type": "range",
+      "id": "max_products",
+      "label": "Maximum products",
+      "min": 4,
+      "max": 10,
+      "step": 1,
+      "default": 10
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "unit": "px",
+      "default": 40
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product rail"
+    }
+  ]
+}
+{% endschema %}

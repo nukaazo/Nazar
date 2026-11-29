@@ -18,6 +18,29 @@
   endif
 -%}
 
+{%- if template.name == 'product' and product != blank -%}
+  {%- assign pdp_variant = product.selected_or_first_available_variant -%}
+  <div class="nz-pdp-bar" data-pdp-bar>
+    <button
+      type="button"
+      class="nz-pdp-bar__wish"
+      data-wishlist-toggle="{{ product.id }}"
+      aria-pressed="false"
+      aria-label="Save to wishlist"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-9-9.2C2 7.6 4.1 4.5 7.3 4.5c1.9 0 3.5 1 4.7 2.7 1.2-1.7 2.8-2.7 4.7-2.7 3.2 0 5.3 3.1 4.3 6.3C19.5 15.4 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <span data-wishlist-label>Wishlist</span>
+    </button>
+    <button
+      type="button"
+      class="nz-pdp-bar__add"
+      data-pdp-bar-add
+      {% unless pdp_variant.available %}disabled{% endunless %}
+    >
+      {%- if pdp_variant.available -%}Add to Cart{%- else -%}Sold Out{%- endif -%}
+    </button>
+  </div>
+{%- else -%}
 <nav class="nz-tabbar" aria-label="Quick navigation">
   <div class="nz-tabbar__main">
     <a href="{{ routes.root_url }}" class="nz-tabbar__item{% if is_home %} is-active{% endif %}"{% if is_home %} aria-current="page"{% endif %}>
@@ -47,10 +70,50 @@
     {%- endif -%}
   </a>
 </nav>
+{%- endif -%}
 
 <script>
   (() => {
     const bar = document.currentScript.previousElementSibling;
+
+    const pdpAdd = bar.querySelector('[data-pdp-bar-add]');
+    if (pdpAdd) {
+      const findMainButton = () =>
+        Array.from(document.querySelectorAll('button[name="add"][ref="addToCartButton"]')).find(
+          (btn) => !btn.closest('sticky-add-to-cart')
+        );
+
+      const syncState = () => {
+        const main = findMainButton();
+        if (!main) return;
+        pdpAdd.disabled = main.disabled;
+        pdpAdd.textContent = main.disabled ? 'Sold Out' : 'Add to Cart';
+      };
+
+      pdpAdd.addEventListener('click', () => {
+        const main = findMainButton();
+        if (!main) return;
+        main.click();
+      });
+
+      const main = findMainButton();
+      if (main) {
+        new MutationObserver(syncState).observe(main, { attributes: true, attributeFilter: ['disabled'] });
+        syncState();
+      }
+
+      const wish = bar.querySelector('[data-wishlist-toggle]');
+      const relabel = () => {
+        const label = wish?.querySelector('[data-wishlist-label]');
+        if (label && label.textContent === 'Save') label.textContent = 'Wishlist';
+      };
+      if (wish) {
+        new MutationObserver(relabel).observe(wish, { subtree: true, childList: true, characterData: true });
+        relabel();
+      }
+      return;
+    }
+
     bar.querySelector('[data-tabbar-menu]')?.addEventListener('click', () => {
       document.querySelector('#header-component .header__icon--menu')?.click();
     });
@@ -67,6 +130,78 @@
 {% stylesheet %}
   .nz-tabbar {
     display: none;
+  }
+
+  .nz-pdp-bar {
+    display: none;
+  }
+
+  @media screen and (max-width: 749px) {
+    .nz-pdp-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      display: grid;
+      grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+      gap: 10px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      background: #ffffff;
+      border-top: 1px solid rgb(0 0 0 / 0.08);
+      box-shadow: 0 -4px 18px rgb(0 0 0 / 0.06);
+      font-family: var(--nz-font, var(--font-body--family));
+    }
+
+    .nz-pdp-bar__wish,
+    .nz-pdp-bar__add {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 48px;
+      padding: 0 12px;
+      border-radius: 0;
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .nz-pdp-bar__wish {
+      background: #ffffff;
+      color: #000000;
+      border: 1px solid #000000;
+    }
+
+    .nz-pdp-bar__wish svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .nz-pdp-bar__wish.is-saved svg path {
+      fill: #8c2d2d;
+      stroke: #8c2d2d;
+    }
+
+    .nz-pdp-bar__add {
+      background: #000000;
+      color: #ffffff;
+      border: 1px solid #000000;
+    }
+
+    .nz-pdp-bar__add:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* The bottom action bar replaces the floating sticky add-to-cart on phones */
+    body:has(.nz-pdp-bar) .sticky-add-to-cart {
+      display: none;
+    }
   }
 
   @media screen and (max-width: 749px) {

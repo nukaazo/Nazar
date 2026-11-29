@@ -34,14 +34,14 @@
           "type": "_product-media-gallery",
           "static": true,
           "settings": {
-            "media_presentation": "grid",
+            "media_presentation": "carousel",
             "media_columns": "two",
             "image_gap": 6,
             "large_first_image": false,
-            "slideshow_controls_style": "counter",
+            "slideshow_controls_style": "thumbnails",
             "slideshow_mobile_controls_style": "dots",
-            "thumbnail_position": "right",
-            "thumbnail_width": 44,
+            "thumbnail_position": "left",
+            "thumbnail_width": 112,
             "thumbnail_radius": 0,
             "aspect_ratio": "1/1.25",
             "constrain_to_viewport": false,
@@ -51,10 +51,11 @@
             "zoom": true,
             "video_loop": false,
             "hide_variants": true,
-            "padding-block-start": 16,
+            "padding-block-start": 24,
             "padding-block-end": 0,
             "padding-inline-start": 0,
-            "padding-inline-end": 0
+            "padding-inline-end": 0,
+            "icons_style": "chevron"
           },
           "blocks": {}
         },
@@ -68,7 +69,7 @@
             "custom_width_mobile": 100,
             "height": "fit",
             "details_position": "flex-start",
-            "gap": 20,
+            "gap": 22,
             "sticky_details_desktop": true,
             "background_media": "none",
             "background_color": "",
@@ -79,25 +80,12 @@
             "border_opacity": 100,
             "border_color": "",
             "border_radius": 0,
-            "padding-block-start": 16,
+            "padding-block-start": 24,
             "padding-block-end": 32,
             "padding-inline-start": 0,
             "padding-inline-end": 0
           },
           "blocks": {
-            "breadcrumbs_pdp": {
-              "type": "product-breadcrumbs",
-              "settings": {
-                "show_breadcrumbs": true,
-                "show_product_title": true,
-                "show_vendor": true,
-                "padding-block-start": 0,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            },
             "rating_wishlist_pdp": {
               "type": "product-rating-wishlist",
               "settings": {
@@ -163,7 +151,7 @@
                     "alignment": "left",
                     "type_preset": "custom",
                     "font": "var(--font-heading--family)",
-                    "font_size": "1.5rem",
+                    "font_size": "1.75rem",
                     "line_height": "tight",
                     "letter_spacing": "tight",
                     "case": "none",
@@ -178,33 +166,10 @@
                     "padding-inline-end": 0
                   },
                   "blocks": {}
-                },
-                "price_tVjtKg": {
-                  "type": "price",
-                  "settings": {
-                    "show_sale_price_first": true,
-                    "show_installments": false,
-                    "show_tax_info": true,
-                    "type_preset": "paragraph",
-                    "width": "100%",
-                    "alignment": "left",
-                    "font": "var(--font-body--family)",
-                    "font_size": "1rem",
-                    "line_height": "normal",
-                    "letter_spacing": "normal",
-                    "case": "none",
-                    "text_color": "",
-                    "padding-block-start": 0,
-                    "padding-block-end": 0,
-                    "padding-inline-start": 0,
-                    "padding-inline-end": 0
-                  },
-                  "blocks": {}
                 }
               },
               "block_order": [
-                "text_xrnftG",
-                "price_tVjtKg"
+                "text_xrnftG"
               ]
             },
             "divider_VJhene": {
@@ -237,19 +202,6 @@
                 "custom_selected_variant_text": "{{ settings.color_palette.background }}",
                 "custom_selected_variant_border": "{{ settings.color_palette.foreground }}",
                 "alignment": "left",
-                "padding-block-start": 0,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            },
-            "inventory_status": {
-              "type": "product-inventory",
-              "settings": {
-                "inventory_threshold": 5,
-                "show_inventory_quantity": true,
-                "text_color": "",
                 "padding-block-start": 0,
                 "padding-block-end": 0,
                 "padding-inline-start": 0,
@@ -326,8 +278,8 @@
                 "item_2_sub": "Hassle-free exchange",
                 "item_3_title": "Pay on Delivery",
                 "item_3_sub": "Cash on Delivery Only",
-                "padding-block-start": 4,
-                "padding-block-end": 4,
+                "padding-block-start": 0,
+                "padding-block-end": 0,
                 "padding-inline-start": 0,
                 "padding-inline-end": 0
               },
@@ -337,25 +289,8 @@
               "type": "product-delivery-check",
               "settings": {
                 "heading": "Check Delivery & COD Availability",
-                "padding-block-start": 2,
-                "padding-block-end": 2,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            },
-            "product_specs_pdp": {
-              "type": "product-specs",
-              "settings": {
-                "heading": "Product Highlights",
-                "fabric_default": "Pure Silk / Handloom Blend",
-                "weave_default": "Artisanal Zari & Handwoven Border",
-                "length_default": "5.5 Meters (Saree)",
-                "blouse_default": "0.9 Meters Unstitched Included",
-                "occasion_default": "Festive, Wedding & Evening",
-                "care_default": "Dry Clean Recommended",
-                "padding-block-start": 2,
-                "padding-block-end": 4,
+                "padding-block-start": 0,
+                "padding-block-end": 0,
                 "padding-inline-start": 0,
                 "padding-inline-end": 0
               },
@@ -375,7 +310,7 @@
                 "border_opacity": 100,
                 "border_color": "",
                 "border_radius": 0,
-                "padding-block-start": 4,
+                "padding-block-start": 8,
                 "padding-block-end": 0,
                 "padding-inline-start": 0,
                 "padding-inline-end": 0
@@ -385,7 +320,7 @@
                   "type": "_accordion-row",
                   "settings": {
                     "heading": "Description & Fit",
-                    "open_by_default": true,
+                    "open_by_default": false,
                     "icon": "shirt",
                     "width": 18
                   },
@@ -497,26 +432,96 @@
                   "block_order": [
                     "text_shipping"
                   ]
+                },
+                "row_highlights": {
+                  "type": "_accordion-row",
+                  "settings": {
+                    "heading": "Product Highlights",
+                    "open_by_default": false,
+                    "icon": "clipboard",
+                    "width": 18
+                  },
+                  "blocks": {
+                    "product_specs_pdp": {
+                      "type": "product-specs",
+                      "settings": {
+                        "heading": "",
+                        "fabric_default": "Pure Silk / Handloom Blend",
+                        "weave_default": "Artisanal Zari & Handwoven Border",
+                        "length_default": "5.5 Meters (Saree)",
+                        "blouse_default": "0.9 Meters Unstitched Included",
+                        "occasion_default": "Festive, Wedding & Evening",
+                        "care_default": "Dry Clean Recommended",
+                        "padding-block-start": 0,
+                        "padding-block-end": 8,
+                        "padding-inline-start": 0,
+                        "padding-inline-end": 0
+                      },
+                      "blocks": {}
+                    }
+                  },
+                  "block_order": [
+                    "product_specs_pdp"
+                  ]
                 }
               },
               "block_order": [
                 "row_description",
+                "row_highlights",
                 "row_fabric_care",
                 "row_shipping"
               ]
+            },
+            "price_tVjtKg": {
+              "type": "price",
+              "settings": {
+                "show_sale_price_first": true,
+                "show_installments": false,
+                "show_tax_info": true,
+                "type_preset": "paragraph",
+                "width": "100%",
+                "alignment": "left",
+                "font": "var(--font-body--family)",
+                "font_size": "1.25rem",
+                "line_height": "normal",
+                "letter_spacing": "normal",
+                "case": "none",
+                "text_color": "",
+                "padding-block-start": 0,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
+            },
+            "offers_pdp": {
+              "type": "product-offers",
+              "settings": {
+                "heading": "Offers for you",
+                "coupon_1_code": "NAZAR10",
+                "coupon_1_text": "Flat 10% off on your first order",
+                "coupon_2_code": "",
+                "coupon_2_text": "",
+                "coupon_3_code": "",
+                "coupon_3_text": "",
+                "padding-block-start": 0,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
             }
           },
           "block_order": [
-            "breadcrumbs_pdp",
-            "rating_wishlist_pdp",
             "group_icgrde",
+            "rating_wishlist_pdp",
+            "price_tVjtKg",
+            "offers_pdp",
             "divider_VJhene",
             "variant_picker_R3rGDr",
-            "inventory_status",
             "buy_buttons_eYQEYi",
-            "delivery_check_pdp",
             "trust_strip",
-            "product_specs_pdp",
+            "delivery_check_pdp",
             "product_accordion"
           ]
         }
@@ -536,170 +541,35 @@
         "padding-block-end": 24
       }
     },
-    "product_recommendations_qggXJq": {
-      "type": "product-recommendations",
-      "blocks": {
-        "text_cbcgyb": {
-          "type": "text",
-          "name": "t:names.header",
-          "settings": {
-            "text": "<h3>You May Also Like</h3>",
-            "width": "fit-content",
-            "max_width": "normal",
-            "alignment": "left",
-            "type_preset": "h4",
-            "font": "var(--font-heading--family)",
-            "font_size": "1.5rem",
-            "line_height": "tight",
-            "letter_spacing": "tight",
-            "case": "none",
-            "wrap": "pretty",
-            "text_color": "",
-            "background": false,
-            "background_color": "#00000026",
-            "corner_radius": 0,
-            "padding-block-start": 0,
-            "padding-block-end": 0,
-            "padding-inline-start": 0,
-            "padding-inline-end": 0
-          },
-          "blocks": {}
-        },
-        "static-product-card": {
-          "type": "_product-card",
-          "name": "t:names.product_card",
-          "static": true,
-          "settings": {
-            "product_card_gap": 8,
-            "background_color": "",
-            "border": "none",
-            "border_width": 1,
-            "border_opacity": 100,
-            "border_color": "",
-            "border_radius": 0,
-            "padding-block-start": 0,
-            "padding-block-end": 8,
-            "padding-inline-start": 0,
-            "padding-inline-end": 0
-          },
-          "blocks": {
-            "product_card_gallery_DNizbJ": {
-              "type": "_product-card-gallery",
-              "name": "t:names.product_card_media",
-              "settings": {
-                "image_ratio": "portrait",
-                "border": "none",
-                "border_width": 1,
-                "border_opacity": 100,
-                "border_color": "",
-                "border_radius": 0,
-                "padding-block-start": 0,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            },
-            "swatches_rec": {
-              "type": "swatches",
-              "settings": {
-                "product_swatches_alignment": "flex-start",
-                "product_swatches_alignment_mobile": "flex-start",
-                "hide_padding": false,
-                "product_swatches_padding_top": 2,
-                "product_swatches_padding_bottom": 0,
-                "product_swatches_padding_left": 0,
-                "product_swatches_padding_right": 0
-              },
-              "blocks": {}
-            },
-            "product_title_M7MJkb": {
-              "type": "product-title",
-              "name": "t:names.product_title",
-              "settings": {
-                "width": "100%",
-                "max_width": "normal",
-                "alignment": "left",
-                "type_preset": "custom",
-                "font": "var(--font-body--family)",
-                "font_size": "0.875rem",
-                "line_height": "normal",
-                "letter_spacing": "normal",
-                "case": "none",
-                "wrap": "pretty",
-                "text_color": "",
-                "background": false,
-                "background_color": "#00000026",
-                "corner_radius": 0,
-                "padding-block-start": 2,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            },
-            "price_gLWgA6": {
-              "type": "price",
-              "settings": {
-                "show_sale_price_first": true,
-                "show_installments": false,
-                "show_tax_info": false,
-                "type_preset": "custom",
-                "width": "100%",
-                "alignment": "left",
-                "font": "var(--font-subheading--family)",
-                "font_size": "0.875rem",
-                "line_height": "normal",
-                "letter_spacing": "normal",
-                "case": "none",
-                "text_color": "",
-                "padding-block-start": 0,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            }
-          },
-          "block_order": [
-            "product_card_gallery_DNizbJ",
-            "swatches_rec",
-            "product_title_M7MJkb",
-            "price_gLWgA6"
-          ]
-        }
-      },
-      "block_order": [
-        "text_cbcgyb"
-      ],
-      "name": "t:names.product_recommendations",
-      "settings": {
-        "product": "{{ closest.product }}",
-        "recommendation_type": "related",
-        "layout_type": "grid",
-        "carousel_on_mobile": true,
-        "max_products": 4,
-        "columns": 4,
-        "mobile_columns": "2",
-        "columns_gap": 16,
-        "rows_gap": 28,
-        "icons_style": "arrow",
-        "icons_shape": "none",
-        "section_width": "page-width",
-        "gap": 28,
-        "background_color": "{{ settings.color_palette.background }}",
-        "padding-block-start": 56,
-        "padding-block-end": 64
-      }
-    },
     "product_reviews_nazar": {
       "type": "product-reviews",
       "settings": {}
+    },
+    "pdp_recently_viewed": {
+      "type": "pdp-product-rail",
+      "settings": {
+        "source": "recent",
+        "heading": "Recently Viewed",
+        "max_products": 10,
+        "padding-block-start": 48,
+        "padding-block-end": 24
+      }
+    },
+    "pdp_you_may_also_like": {
+      "type": "pdp-product-rail",
+      "settings": {
+        "source": "related",
+        "heading": "You May Also Like",
+        "max_products": 10,
+        "padding-block-start": 24,
+        "padding-block-end": 56
+      }
     }
   },
   "order": [
     "main",
-    "product_reviews_nazar",
-    "product_recommendations_qggXJq"
+    "pdp_recently_viewed",
+    "pdp_you_may_also_like",
+    "product_reviews_nazar"
   ]
 }

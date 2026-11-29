@@ -1,0 +1,67 @@
+{%- doc -%}
+  Compact product card for the product page rails (Recently Viewed / You May Also Like).
+  Portrait image with a hover swap, one-line title, and a price row with discount.
+
+  @param {product} product - Product to render
+
+  @example
+  {% render 'pdp-rail-card', product: product %}
+{%- enddoc -%}
+
+{%- liquid
+  assign primary_image = product.featured_media.preview_image | default: product.featured_image
+  assign secondary_image = product.media[1].preview_image
+  assign compare = product.compare_at_price
+  assign price = product.price
+  assign discount = 0
+  if compare > price
+    assign discount = compare | minus: price | times: 100 | divided_by: compare
+  endif
+-%}
+
+<li class="pdp-rail__item" data-rail-product-id="{{ product.id }}">
+  <a href="{{ product.url }}" class="pdp-rail-card">
+    <span class="pdp-rail-card__media">
+      {%- if primary_image -%}
+        {{-
+          primary_image
+          | image_url: width: 900
+          | image_tag:
+            class: 'pdp-rail-card__img pdp-rail-card__img--primary',
+            widths: '240, 360, 480, 640, 900',
+            sizes: '(min-width: 990px) 20vw, (min-width: 750px) 30vw, 46vw',
+            loading: 'lazy',
+            alt: product.title
+        -}}
+        {%- if secondary_image -%}
+          {{-
+            secondary_image
+            | image_url: width: 900
+            | image_tag:
+              class: 'pdp-rail-card__img pdp-rail-card__img--secondary',
+              widths: '240, 360, 480, 640, 900',
+              sizes: '(min-width: 990px) 20vw, (min-width: 750px) 30vw, 46vw',
+              loading: 'lazy',
+              alt: ''
+          -}}
+        {%- endif -%}
+      {%- else -%}
+        {{ 'product-apparel-1' | placeholder_svg_tag: 'pdp-rail-card__img pdp-rail-card__placeholder' }}
+      {%- endif -%}
+      {%- unless product.available -%}
+        <span class="pdp-rail-card__tag">Sold out</span>
+      {%- endunless -%}
+    </span>
+
+    <span class="pdp-rail-card__info">
+      <span class="pdp-rail-card__title">{{ product.title | escape }}</span>
+      <span class="pdp-rail-card__price">
+        <span class="pdp-rail-card__now">{{ price | money }}</span>
+        {%- if discount > 0 -%}
+          <s class="pdp-rail-card__was">{{ compare | money }}</s>
+          <span class="pdp-rail-card__off">{{ discount }}% off</span>
+        {%- endif -%}
+      </span>
+    </span>
+  </a>
+</li>
