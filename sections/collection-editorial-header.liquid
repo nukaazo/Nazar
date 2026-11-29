@@ -78,9 +78,8 @@
 
 -%}
 
-<div class="section-background" style="background-color: {{ section.settings.background_color | default: 'var(--color-background)' }};"></div>
 <section
-  class="collection-banner-header section section--{{ section_width }} spacing-style"
+  class="collection-banner-header"
   style="
     --padding-block-start: {{ section.settings.padding-block-start }}px;
     --padding-block-end: {{ section.settings.padding-block-end }}px;
@@ -89,7 +88,7 @@
   aria-label="{{ display_title | escape }}"
 >
   {%- if has_banner -%}
-    <div class="collection-banner-header__banner" {% if banner_block != nil %}{{ banner_block.shopify_attributes }}{% endif %}>
+    <div class="collection-banner-header__banner{% if section_width == 'page-width' %} nz-container{% endif %}" {% if banner_block != nil %}{{ banner_block.shopify_attributes }}{% endif %}>
       {%- if banner_link != blank -%}<a href="{{ banner_link }}" class="collection-banner-header__banner-link">{%- endif -%}
       {%- if banner_image != nil -%}
         <picture>
@@ -132,14 +131,13 @@
 
 {% stylesheet %}
   .collection-banner-header {
+    background: #fff;
     padding-block: var(--padding-block-start, 0px) var(--padding-block-end, 0px);
   }
 
-  /* Banner: edge to edge, like a campaign strip */
+  /* Banner: same width as the homepage promo banner (.nz-container); full-width option bleeds */
   .collection-banner-header__banner {
-    grid-column: 1 / -1;
     position: relative;
-    width: 100%;
     aspect-ratio: 2 / 1;
     overflow: hidden;
     background: #111111;
@@ -149,6 +147,10 @@
     .collection-banner-header__banner {
       aspect-ratio: var(--cbh-ratio-desktop, 3 / 1);
     }
+  }
+
+  .collection-banner-header__banner:not(.nz-container) {
+    width: 100%;
   }
 
   .collection-banner-header__banner-link,

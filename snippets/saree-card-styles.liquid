@@ -148,4 +148,108 @@
     font-weight: 400;
     text-decoration-color: rgba(17, 17, 17, 0.42);
   }
+
+  /* Shared product grid (homepage Trending + collection pages): 4 / 3 / 2 columns */
+  .nz-product-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 36px 16px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ------------------------------------------------ theme saree card */
+
+  .nz-product-grid > li {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .nz-product-grid .saree-preview-card__title {
+    font-family: var(--nz-font);
+    font-size: var(--nz-fs-body);
+    font-weight: var(--nz-fw-medium);
+  }
+
+  .nz-product-grid .saree-preview-card__body .price-display,
+  .nz-product-grid .saree-preview-card__price-row {
+    font-family: var(--nz-font);
+    font-size: var(--nz-fs-body);
+  }
+
+  .nz-product-grid .card-offer-ribbon {
+    z-index: 4;
+  }
+
+  @media screen and (max-width: 1199px) {
+    .nz-product-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 32px 14px;
+    }
+  }
+
+  @media screen and (max-width: 989px) {
+    .nz-product-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px 12px;
+    }
+  }
+
+  /* Phones: two even columns, compact controls so nothing crowds the photo */
+  @media screen and (max-width: 749px) {
+    .nz-product-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 10px;
+    }
+
+    .nz-product-grid .saree-preview-card .product-grid__card {
+      gap: 6px;
+    }
+
+    .nz-product-grid .saree-preview-card__title {
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .nz-product-grid .saree-preview-card__body {
+      gap: 4px;
+    }
+
+    .nz-product-grid .saree-preview-card__body .price-display,
+    .nz-product-grid .saree-preview-card__price-row {
+      font-size: 13px;
+    }
+
+    .nz-product-grid .saree-preview-card__price-row .compare-at-price {
+      font-size: 11px;
+    }
+
+    .nz-product-grid .price-drop-pill {
+      padding: 3px 7px;
+      font-size: 10px;
+    }
+
+    .nz-product-grid .price-off {
+      font-size: 11px;
+    }
+
+    .nz-product-grid .price-drop-pill svg {
+      width: 10px;
+      height: 10px;
+    }
+
+    .nz-product-grid .product-card__wishlist-btn {
+      top: 6px;
+      right: 6px;
+    }
+
+    .nz-product-grid .saree-preview-card__quick-btn {
+      right: 6px;
+      bottom: 6px;
+      height: 26px;
+      padding: 0 9px;
+      font-size: 10px;
+    }
+  }
 {% endstylesheet %}

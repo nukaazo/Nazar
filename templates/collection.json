@@ -8,32 +8,20 @@
  * ------------------------------------------------------------
  */{
   "sections": {
-    "collection_header": {
-      "type": "collection-editorial-header",
-      "settings": {
-        "banner_ratio": "3 / 1",
-        "use_asset_fallback": true,
-        "section_width": "page-width",
-        "background_color": "{{ settings.color_palette.background }}",
-        "padding-block-start": 0,
-        "padding-block-end": 0
-      },
-      "blocks": {},
-      "block_order": []
-    },
     "main": {
       "type": "collection-plp",
       "settings": {
-        "all_collection_title": "The Saree Edit",
-        "show_chips": true,
-        "columns_desktop": "4",
-        "image_ratio": "2 / 3",
-        "products_per_page": 24
-      }
+        "all_tab_label": "All Sarees",
+        "use_asset_fallback": true,
+        "banner_ratio": "25 / 4",
+        "columns_desktop": "5",
+        "products_per_page": 25
+      },
+      "blocks": {},
+      "block_order": []
     }
   },
   "order": [
-    "collection_header",
     "main"
   ]
 }

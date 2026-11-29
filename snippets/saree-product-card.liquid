@@ -1,0 +1,108 @@
+{%- doc -%}
+  The store's one product card (homepage Trending grid, collection pages, …):
+  photo with hover swap, offer ribbon, wishlist heart, + Bag pill, title,
+  price and price-drop pill. Render it inside a <ul class="nz-product-grid">.
+  Styles: saree-card-styles, price-styles, product-badges-styles.
+
+  @param {product} product - Product to render
+  @param {number} [index] - 0-based position in the grid (first 4 load eagerly)
+  @param {number} [page] - Current paginate page
+
+  @example
+  {% render 'saree-product-card', product: product, index: forloop.index0, page: paginate.current_page %}
+{%- enddoc -%}
+
+{%- liquid
+  assign p_img_primary = product.featured_media.preview_image
+  assign p_img_secondary = product.media[1].preview_image
+  assign p_price_num = product.price | divided_by: 100
+  assign p_compare_num = product.compare_at_price | divided_by: 100
+  assign p_img_url = p_img_primary | image_url: width: 720
+  assign p_keys = product.tags | join: '|' | append: '|' | append: product.type | downcase
+  assign loading = 'lazy'
+  if page == 1 and index < 4
+    assign loading = 'eager'
+  endif
+-%}
+<li
+  class="product-grid__item"
+  data-saree-item
+  data-filter-keys="{{ p_keys | escape }}"
+  data-slug="{{ product.handle | escape }}"
+  data-title="{{ product.title | escape }}"
+  data-price-num="{{ p_price_num }}"
+  data-compare-num="{{ p_compare_num }}"
+  data-image="{{ p_img_url }}"
+  data-url="{{ product.url | escape }}"
+  data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+>
+  <div class="product-card saree-preview-card">
+    <div class="product-card__content product-grid__card">
+      <div class="card-gallery saree-preview-card__gallery">
+        {% render 'saree-card-ribbon' %}
+        <a href="{{ product.url }}" class="saree-preview-card__link" aria-label="{{ product.title | escape }}">
+          <div class="saree-preview-card__media">
+            {%- if p_img_primary != blank -%}
+              {{
+                p_img_primary
+                | image_url: width: 900
+                | image_tag:
+                  widths: '400, 600, 900',
+                  sizes: '(max-width: 749px) 50vw, (max-width: 989px) 33vw, 25vw',
+                  loading: loading,
+                  class: 'saree-preview-card__img saree-preview-card__img--primary',
+                  alt: product.title
+              }}
+            {%- else -%}
+              {{ 'product-1' | placeholder_svg_tag: 'saree-preview-card__img saree-preview-card__img--primary' }}
+            {%- endif -%}
+            {%- if p_img_secondary != blank -%}
+              {{
+                p_img_secondary
+                | image_url: width: 900
+                | image_tag:
+                  widths: '400, 600, 900',
+                  sizes: '(max-width: 749px) 50vw, (max-width: 989px) 33vw, 25vw',
+                  loading: 'lazy',
+                  class: 'saree-preview-card__img saree-preview-card__img--secondary',
+                  alt: ''
+              }}
+            {%- endif -%}
+          </div>
+        </a>
+
+        <button
+          type="button"
+          class="product-card__wishlist-btn"
+          data-wishlist-toggle="{{ product.handle | escape }}"
+          aria-label="Save {{ product.title | escape }} to wishlist"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="saree-preview-card__quick-btn"
+          data-quick-bag-add="{{ product.handle | escape }}"
+          aria-label="Add {{ product.title | escape }} to bag"
+        >
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>Bag</span>
+        </button>
+      </div>
+
+      <div class="saree-preview-card__body">
+        <a href="{{ product.url }}" class="saree-preview-card__title-link">
+          <span class="saree-preview-card__title">{{ product.title }}</span>
+        </a>
+        {%- comment -%} Single discount display: the price snippet's "% Price Drop" pill {%- endcomment -%}
+        {% render 'price', product_resource: product, show_sale_price_first: true %}
+      </div>
+    </div>
+  </div>
+</li>

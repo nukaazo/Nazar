@@ -1,26 +1,26 @@
 {%- comment -%}
-  Collection PLP — modelled on the Snitch product listing page:
-    • title row: UPPERCASE title + style count (left), FILTERS / SORT BY buttons (right, desktop)
-    • sticky quick-filter chip bar (filter values as toggle chips)
-    • mobile sticky bar: 2-up / 1-up grid toggle (left) · SORT | FILTER (right)
-    • tight product grid (4px column gap) with self-contained cards:
-      tall image, wishlist heart top-right, status tag top-left,
-      1-line title, bold price + struck MRP + % OFF, colour squares, add-to-bag icon
-    • right-side filter drawer (CLEAR ALL / APPLY) and sort sheet
-    • infinite scroll via the Section Rendering API, "N more styles" footer
-  Cards are rendered here directly (not through theme-editor blocks) so product
-  images always show.
+  Collection PLP — laid out like the Snitch product listing page:
+    1. title row: big UPPERCASE title (left) · FILTERS / SORT BY (right, desktop)
+    2. campaign banner strip (per-collection artwork, inside the page width)
+    3. sticky tab bar: ALL · NEW · one tab per filter (Fabric, Colour, Occasion…);
+       a filter tab expands a row of value chips underneath
+       + phone bar: 2-up / 1-up grid toggle · SORT | FILTER
+    4. product grid with the store's shared card (snippets/saree-product-card)
+    5. right-side filter drawer (CLEAR ALL / APPLY) and sort sheet
+    6. infinite scroll via the Section Rendering API
+  Width follows the homepage: everything sits in .nz-container (1440px max + --nz-gutter).
 {%- endcomment -%}
 
 {%- liquid
   assign display_title = collection.title
-  if collection.handle == 'all' and collection.title == 'Products' and section.settings.all_collection_title != blank
-    assign display_title = section.settings.all_collection_title
+  assign all_label = section.settings.all_tab_label | default: 'All Sarees'
+  if collection.handle == 'all'
+    assign display_title = all_label
   endif
 
   assign total_count = collection.products_count
   assign current_sort = collection.sort_by | default: collection.default_sort_by
-  assign per_page = section.settings.products_per_page | default: 24
+  assign per_page = section.settings.products_per_page | default: 25
 
   assign active_filter_count = 0
   for filter in collection.filters
@@ -33,72 +33,171 @@
     endif
   endfor
 
-  assign chip_count = 0
-  for filter in collection.filters
-    if filter.type == 'list' and filter.param_name != 'filter.v.availability'
-      assign chip_count = chip_count | plus: filter.values.size
+  assign clear_url = collection.url
+  if current_sort != collection.default_sort_by
+    assign clear_url = collection.url | append: '?sort_by=' | append: current_sort
+  endif
+
+  assign tab_collections = section.settings.tab_collections
+  # ---- Banner: matching block → section default → theme artwork by collection type
+  assign banner_block = nil
+  for block in section.blocks
+    if block.type == 'collection_banner'
+      assign block_handle = block.settings.handle | strip | downcase
+      if block.settings.collection != blank and block.settings.collection.id == collection.id
+        assign banner_block = block
+        break
+      elsif block_handle != blank and block_handle == collection.handle
+        assign banner_block = block
+        break
+      endif
     endif
   endfor
+
+  assign banner_image = nil
+  assign banner_image_mobile = nil
+  assign banner_link = nil
+  assign banner_alt = display_title
+  if banner_block != nil and banner_block.settings.image != blank
+    assign banner_image = banner_block.settings.image
+    assign banner_image_mobile = banner_block.settings.image_mobile
+    assign banner_link = banner_block.settings.link
+    if banner_block.settings.alt != blank
+      assign banner_alt = banner_block.settings.alt
+    endif
+  elsif section.settings.banner_image != blank
+    assign banner_image = section.settings.banner_image
+    assign banner_image_mobile = section.settings.banner_image_mobile
+    assign banner_link = section.settings.banner_link
+    if section.settings.banner_alt != blank
+      assign banner_alt = section.settings.banner_alt
+    endif
+  endif
+
+  assign fallback_asset = blank
+  if banner_image == nil and section.settings.use_asset_fallback
+    assign match_key = collection.handle | append: ' ' | append: collection.title | downcase
+    if match_key contains 'bridal' or match_key contains 'wedding'
+      assign fallback_asset = 'hero-bridal-saree.jpg'
+    elsif match_key contains 'party' or match_key contains 'cocktail'
+      assign fallback_asset = 'hero-party-saree.jpg'
+    elsif match_key contains 'organza' or match_key contains 'festive'
+      assign fallback_asset = 'hero-festive-organza.jpg'
+    elsif match_key contains 'banarasi' or match_key contains 'heritage' or match_key contains 'handloom'
+      assign fallback_asset = 'hero-royal-heritage.jpg'
+    else
+      assign fallback_asset = 'hero-royal-silk.jpg'
+    endif
+  endif
+
+  assign banner_src = blank
+  if banner_image != nil
+    assign banner_src = banner_image | image_url: width: 2400
+  elsif fallback_asset != blank
+    assign banner_src = fallback_asset | asset_url
+  endif
 -%}
+
+{% render 'price-styles' %}
+{% render 'saree-card-styles' %}
+{% render 'product-badges-styles' %}
 
 <section
   class="plp"
   id="plp-{{ section.id }}"
   data-section-id="{{ section.id }}"
-  style="--plp-cols-desktop: {{ section.settings.columns_desktop }}; --plp-ratio: {{ section.settings.image_ratio }};"
+  style="--plp-cols: {{ section.settings.columns_desktop | default: 5 }}; --plp-banner-ratio: {{ section.settings.banner_ratio | default: '25 / 4' }};"
 >
-  {%- comment -%} ───── Title row ───── {%- endcomment -%}
+  <div class="nz-container">
+  {%- comment -%} ───── 1. Title row ───── {%- endcomment -%}
   <div class="plp__titlebar">
-    <div class="plp__titlebar-inner">
-      <div class="plp__heading">
-        <h1 class="plp__title">{{ display_title | escape }}</h1>
-        <span class="plp__count">{{ total_count }} {% if total_count == 1 %}Style{% else %}Styles{% endif %}</span>
-      </div>
-      <div class="plp__actions plp__actions--desktop">
-        <button type="button" class="plp__action" data-plp-open="filter" aria-haspopup="dialog">
-          <span class="plp__action-icon">
-            {%- render 'plp-icon', name: 'filter' -%}
-            {%- if active_filter_count > 0 -%}<span class="plp__badge">{{ active_filter_count }}</span>{%- endif -%}
-          </span>
-          <span>Filters</span>
-        </button>
-        <button type="button" class="plp__action" data-plp-open="sort" aria-haspopup="dialog">
-          <span class="plp__action-icon">
-            {%- render 'plp-icon', name: 'sort' -%}
-            {%- if current_sort != collection.default_sort_by -%}<span class="plp__badge">1</span>{%- endif -%}
-          </span>
-          <span>Sort By</span>
-        </button>
-      </div>
+    <h1 class="plp__title">{{ display_title | escape }}</h1>
+    <div class="plp__actions plp__actions--desktop">
+      <button type="button" class="plp__action" data-plp-open="filter" aria-haspopup="dialog">
+        <span class="plp__action-icon">
+          {%- render 'plp-icon', name: 'filter' -%}
+          {%- if active_filter_count > 0 -%}<span class="plp__badge">{{ active_filter_count }}</span>{%- endif -%}
+        </span>
+        <span>Filters</span>
+      </button>
+      <button type="button" class="plp__action" data-plp-open="sort" aria-haspopup="dialog">
+        <span class="plp__action-icon">
+          {%- render 'plp-icon', name: 'sort' -%}
+          {%- if current_sort != collection.default_sort_by -%}<span class="plp__badge">1</span>{%- endif -%}
+        </span>
+        <span>Sort By</span>
+      </button>
     </div>
   </div>
 
-  {%- comment -%} ───── Sticky controls: chips + mobile bar ───── {%- endcomment -%}
-  <div class="plp__sticky">
-    {%- if section.settings.show_chips and chip_count > 0 -%}
-      <div class="plp__chips" role="list">
-        {%- for filter in collection.filters -%}
-          {%- if filter.type == 'list' and filter.param_name != 'filter.v.availability' -%}
-            {%- for value in filter.values -%}
-              {%- if value.count > 0 or value.active -%}
-                <a
-                  role="listitem"
-                  href="{% if value.active %}{{ value.url_to_remove }}{% else %}{{ value.url_to_add }}{% endif %}"
-                  class="plp__chip{% if value.active %} is-active{% endif %}"
-                  {% if value.active %}aria-current="true"{% endif %}
-                >
-                  {%- if value.swatch.color -%}
-                    <span class="plp__chip-swatch" style="background: {{ value.swatch.color }};"></span>
-                  {%- endif -%}
-                  {{ value.label | escape }}
-                  {%- if value.active -%}<span class="plp__chip-x" aria-hidden="true">×</span>{%- endif -%}
-                </a>
-              {%- endif -%}
-            {%- endfor -%}
+  {%- comment -%} ───── 2. Banner strip ───── {%- endcomment -%}
+  {%- if banner_src != blank -%}
+    <div class="plp__banner" {% if banner_block != nil %}{{ banner_block.shopify_attributes }}{% endif %}>
+      {%- if banner_link != blank -%}<a href="{{ banner_link }}" class="plp__banner-link">{%- endif -%}
+      <span class="plp__banner-bg" style="background-image: url('{{ banner_src }}');" aria-hidden="true"></span>
+      {%- if banner_image != nil -%}
+        <picture>
+          {%- if banner_image_mobile != blank -%}
+            <source media="(max-width: 749px)" srcset="{{ banner_image_mobile | image_url: width: 750 }} 750w, {{ banner_image_mobile | image_url: width: 1100 }} 1100w" sizes="100vw">
           {%- endif -%}
+          {{
+            banner_image
+            | image_url: width: 2400
+            | image_tag:
+              widths: '750, 1100, 1500, 1920, 2400',
+              sizes: '(min-width: 1440px) 1440px, 100vw',
+              fetchpriority: 'high',
+              class: 'plp__banner-img',
+              alt: banner_alt
+          }}
+        </picture>
+      {%- else -%}
+        <img src="{{ banner_src }}" alt="{{ banner_alt | escape }}" width="2400" height="1200" fetchpriority="high" class="plp__banner-img">
+      {%- endif -%}
+      {%- if banner_link != blank -%}</a>{%- endif -%}
+    </div>
+  {%- endif -%}
+
+  {%- comment -%} ───── 3. Sticky tab bar + phone bar ───── {%- endcomment -%}
+  <div class="plp__sticky">
+    {%- comment -%}
+      Collection tabs: each tab is its own collection page, so the heading, products
+      and the FILTERS drawer all follow the selected collection.
+    {%- endcomment -%}
+    <nav class="plp__tabs" aria-label="Shop by collection">
+      <a
+        href="{{ routes.all_products_collection_url }}"
+        class="plp__tab{% if collection.handle == 'all' %} is-active{% endif %}"
+        {% if collection.handle == 'all' %}aria-current="page"{% endif %}
+      >
+        {{- all_label | escape -}}
+      </a>
+      {%- if tab_collections != blank -%}
+        {%- for col in tab_collections -%}
+          {%- unless col.handle == 'all' -%}
+            <a
+              href="{{ col.url }}"
+              class="plp__tab{% if col.id == collection.id %} is-active{% endif %}"
+              {% if col.id == collection.id %}aria-current="page"{% endif %}
+            >
+              {{- col.title | escape -}}
+            </a>
+          {%- endunless -%}
         {%- endfor -%}
-      </div>
-    {%- endif -%}
+      {%- else -%}
+        {%- for col in collections -%}
+          {%- unless col.handle == 'all' or col.handle == 'frontpage' or col.products_count == 0 -%}
+            <a
+              href="{{ col.url }}"
+              class="plp__tab{% if col.id == collection.id %} is-active{% endif %}"
+              {% if col.id == collection.id %}aria-current="page"{% endif %}
+            >
+              {{- col.title | escape -}}
+            </a>
+          {%- endunless -%}
+        {%- endfor -%}
+      {%- endif -%}
+    </nav>
 
     <div class="plp__mobilebar">
       <div class="plp__grid-toggle" role="group" aria-label="Grid layout">
@@ -129,9 +228,9 @@
   {%- comment -%} ───── Grid ───── {%- endcomment -%}
   {%- paginate collection.products by per_page -%}
     {%- if collection.products.size > 0 -%}
-      <ul class="plp__grid" data-plp-grid-list data-cols="2">
+      <ul class="plp__grid nz-product-grid" role="list" data-plp-grid-list data-cols="2">
         {%- for product in collection.products -%}
-          {%- render 'plp-card', product: product, index: forloop.index0, page: paginate.current_page -%}
+          {%- render 'saree-product-card', product: product, index: forloop.index0, page: paginate.current_page -%}
         {%- endfor -%}
       </ul>
 
@@ -146,7 +245,7 @@
     {%- else -%}
       <div class="plp__empty">
         <p>No styles match these filters.</p>
-        <a href="{{ collection.url }}{% if current_sort != collection.default_sort_by %}?sort_by={{ current_sort }}{% endif %}" class="plp__btn plp__btn--dark">Clear filters</a>
+        <a href="{{ clear_url }}" class="plp__btn plp__btn--dark">Clear filters</a>
       </div>
     {%- endif -%}
   {%- endpaginate -%}
@@ -227,7 +326,7 @@
       </div>
 
       <div class="plp__drawer-foot">
-        <a href="{{ collection.url }}{% if current_sort != collection.default_sort_by %}?sort_by={{ current_sort }}{% endif %}" class="plp__btn plp__btn--outline">Clear all</a>
+        <a href="{{ clear_url }}" class="plp__btn plp__btn--outline">Clear all</a>
         <button type="submit" class="plp__btn plp__btn--dark">
           Apply
           {%- if active_filter_count > 0 -%}<span class="plp__btn-count">{{ active_filter_count }}</span>{%- endif -%}
@@ -262,6 +361,7 @@
       {%- endfor -%}
     </form>
   </aside>
+  </div>
 </section>
 
 <script>
@@ -371,63 +471,75 @@
   .plp {
     --plp-line: rgba(0, 0, 0, 0.1);
     --plp-muted: rgba(0, 0, 0, 0.55);
-    --plp-sale: #e54b29;
-    --plp-gutter: 12px;
     background: #fff;
     color: #000;
-    max-width: 1500px;
-    margin-inline: auto;
     padding-bottom: 48px;
   }
 
-  @media screen and (min-width: 750px) {
-    .plp { --plp-gutter: 40px; }
-  }
-
-  /* Title row */
+  /* 1. Title row: big title left, FILTERS / SORT BY right */
   .plp__titlebar {
-    padding: 18px var(--plp-gutter) 10px;
-  }
-
-  @media screen and (min-width: 750px) {
-    .plp__titlebar { padding-block: 28px 14px; }
-  }
-
-  .plp__titlebar-inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-  }
-
-  .plp__heading {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    min-width: 0;
-  }
-
-  .plp__title {
-    margin: 0;
-    font-family: var(--font-heading--family);
-    font-size: 22px;
-    line-height: 1.15;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-    color: #000;
+    padding: 18px 0 14px;
   }
 
   @media screen and (min-width: 750px) {
-    .plp__title { font-size: 28px; }
+    .plp__titlebar { padding-block: 32px 20px; }
   }
 
-  .plp__count {
-    font-size: 12px;
-    color: var(--plp-muted);
-    letter-spacing: 0.02em;
-    white-space: nowrap;
+  /* Same type as the homepage section headings (.snitch-trending__heading), one step up */
+  .plp__title {
+    margin: 0;
+    font-family: var(--nz-font);
+    font-size: calc(var(--nz-fs-h2) + 4px);
+    font-weight: var(--nz-fw-bold);
+    line-height: var(--nz-lh-heading);
+    letter-spacing: var(--nz-ls-tight);
+    text-transform: uppercase;
+    color: var(--nz-ink, #000);
+  }
+
+  /* 2. Banner strip */
+  .plp__banner {
+    position: relative;
+    aspect-ratio: 2 / 1;
+    overflow: hidden;
+    background: #111;
+  }
+
+  @media screen and (min-width: 750px) {
+    .plp__banner { aspect-ratio: var(--plp-banner-ratio, 25 / 4); }
+  }
+
+  .plp__banner-link,
+  .plp__banner picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Blurred copy of the artwork fills the strip; the artwork itself is shown whole */
+  .plp__banner-bg {
+    position: absolute;
+    inset: -24px;
+    background-size: cover;
+    background-position: center;
+    filter: blur(24px) brightness(0.55);
+  }
+
+  .plp__banner-img {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  @media screen and (max-width: 749px) {
+    .plp__banner { margin-inline: calc(var(--nz-gutter) * -1); }
+    .plp__banner-img { object-fit: cover; }
   }
 
   .plp__actions {
@@ -493,61 +605,74 @@
     background: #fff;
   }
 
-  .plp__chips {
+  /* 3. Tabs: one per collection, homepage Trending tab style */
+  .plp__tabs {
     display: flex;
-    gap: 8px;
-    padding: 8px var(--plp-gutter);
+    gap: 32px;
+    margin-top: 12px;
+    border-bottom: 1px solid var(--nz-line, rgba(0, 0, 0, 0.1));
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  .plp__chips::-webkit-scrollbar { display: none; }
+  .plp__tabs::-webkit-scrollbar { display: none; }
 
-  .plp__chip {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 14px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    font-size: 12px;
+  .plp__tab {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 14px 0 12px;
+    font-family: var(--nz-font);
+    font-size: var(--nz-fs-label);
+    font-weight: var(--nz-fw-light);
+    line-height: var(--nz-lh-body);
     letter-spacing: 0.02em;
-    color: #000;
+    text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
-    background: #fff;
-    transition: border-color 0.15s ease, background 0.15s ease;
+    color: var(--nz-ink, #000);
   }
 
-  .plp__chip:hover { border-color: #000; }
-
-  .plp__chip.is-active {
-    background: #000;
-    border-color: #000;
-    color: #fff;
+  @media screen and (min-width: 990px) {
+    .plp__tab { font-size: 16px; }
   }
 
-  .plp__chip-swatch {
-    width: 12px;
-    height: 12px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
+  .plp__tab::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--nz-ink, #000);
+    transform: scaleX(0);
+    transition: transform 0.2s ease;
   }
 
-  .plp__chip-x { font-size: 14px; line-height: 1; }
+  .plp__tab:hover::after { transform: scaleX(0.4); }
+
+  .plp__tab.is-active { font-weight: var(--nz-fw-bold); }
+  .plp__tab.is-active::after { transform: scaleX(1); }
+
+  @media screen and (max-width: 749px) {
+    .plp__tabs {
+      gap: 24px;
+      margin-top: 8px;
+      margin-inline: calc(var(--nz-gutter) * -1);
+      padding-inline: var(--nz-gutter);
+    }
+  }
 
   .plp__mobilebar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 16px;
-    border-top: 1px solid var(--plp-line);
+    margin-inline: calc(var(--nz-gutter) * -1);
+    padding: 12px var(--nz-gutter);
     border-bottom: 1px solid var(--plp-line);
   }
 
   @media screen and (min-width: 750px) {
     .plp__mobilebar { display: none; }
-    .plp__sticky { padding-bottom: 8px; }
   }
 
   .plp__grid-toggle {
@@ -572,188 +697,23 @@
     background: var(--plp-line);
   }
 
-  /* Grid */
-  .plp__grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px 4px;
-    margin: 4px 0 0;
-    padding: 0 4px;
-    list-style: none;
-  }
-
-  .plp__grid[data-cols='1'] { grid-template-columns: minmax(0, 1fr); }
-
-  @media screen and (min-width: 750px) {
-    .plp__grid,
-    .plp__grid[data-cols='1'] {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      padding: 0 var(--plp-gutter);
-      margin-top: 8px;
-    }
-  }
-
-  @media screen and (min-width: 1100px) {
-    .plp__grid,
-    .plp__grid[data-cols='1'] {
-      grid-template-columns: repeat(var(--plp-cols-desktop, 4), minmax(0, 1fr));
-    }
-  }
-
-  /* Card */
-  .plp-card {
-    position: relative;
-    min-width: 0;
-  }
-
-  .plp-card__media {
-    position: relative;
-    display: block;
-    aspect-ratio: var(--plp-ratio, 2 / 3);
-    overflow: hidden;
-    background: #f2f2f2;
-  }
-
-  .plp-card__media img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top center;
-    transition: opacity 0.35s ease;
-  }
-
-  .plp-card__media .plp-card__img--alt { opacity: 0; }
-
-  @media (hover: hover) {
-    .plp-card__media:hover .plp-card__img--alt { opacity: 1; }
-  }
-
-  .plp-card__placeholder {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    fill: #c8c8c8;
-  }
-
-  .plp-card__wish {
-    position: absolute;
-    top: 0;
-    right: 0;
-    z-index: 2;
-    display: inline-flex;
-    padding: 8px;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    color: #000;
-  }
-
-  .plp-card__wish.is-saved svg {
-    fill: var(--plp-sale);
-    stroke: var(--plp-sale);
-  }
-
-  .plp-card__tag {
-    position: absolute;
-    top: 8px;
-    left: 0;
-    z-index: 2;
-    padding: 2px 10px 2px 6px;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #fff;
-    background: var(--plp-sale);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
-  }
-
-  .plp-card__tag--dark { background: #000; }
-
-  .plp-card__info {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 0 8px 8px;
-  }
-
-  .plp-card__text { min-width: 0; flex: 1; }
-
-  .plp-card__title {
-    margin: 6px 0 0;
-    font-family: var(--font-body--family);
-    font-size: 13px;
-    font-weight: 300;
-    line-height: 1.35;
-    color: #000;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .plp-card__title a { color: inherit; text-decoration: none; }
-
-  .plp-card__price {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 6px;
+  /* 4. Grid: the shared .nz-product-grid card + grid, packed tighter like Snitch
+     (5 columns on wide screens, narrow column gap). */
+  .plp .plp__grid.nz-product-grid {
     margin-top: 4px;
-    font-size: 13px;
+    column-gap: 6px;
   }
 
-  @media screen and (min-width: 750px) {
-    .plp-card__title { font-size: 14px; }
-    .plp-card__price { font-size: 14px; }
+  @media screen and (min-width: 1200px) {
+    .plp .plp__grid.nz-product-grid {
+      grid-template-columns: repeat(var(--plp-cols, 5), minmax(0, 1fr));
+    }
   }
 
-  .plp-card__sell { font-weight: 700; }
-
-  .plp-card__mrp {
-    font-size: 0.9em;
-    font-weight: 300;
-    color: var(--plp-muted);
-    text-decoration: line-through;
+  @media screen and (max-width: 749px) {
+    .plp .plp__grid.nz-product-grid { column-gap: 4px; }
+    .plp .plp__grid[data-cols='1'] { grid-template-columns: minmax(0, 1fr); }
   }
-
-  .plp-card__off {
-    font-size: 0.9em;
-    font-weight: 500;
-    color: var(--plp-sale);
-  }
-
-  .plp-card__colors {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 8px;
-    font-size: 11px;
-    font-weight: 300;
-  }
-
-  .plp-card__colors i {
-    width: 8px;
-    height: 8px;
-    box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.2);
-  }
-
-  .plp-card__bag {
-    flex: none;
-    display: inline-flex;
-    margin-top: 6px;
-    padding: 2px 0 8px;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    color: #0b0b0b;
-  }
-
-  /* Single column (mobile) gets a slightly larger card text */
-  .plp__grid[data-cols='1'] .plp-card__title { font-size: 14px; }
 
   /* Footer / empty */
   .plp__more {
@@ -1071,60 +1031,142 @@
 
 {% schema %}
 {
-  "name": "Collection products (PLP)",
+  "name": "Collection page",
   "enabled_on": {
     "templates": ["collection"]
   },
   "settings": [
     {
+      "type": "header",
+      "content": "Collection tabs"
+    },
+    {
       "type": "text",
-      "id": "all_collection_title",
-      "label": "Title override for 'Products'",
-      "info": "Replaces Shopify's default 'Products' title on /collections/all.",
-      "default": "The Saree Edit"
+      "id": "all_tab_label",
+      "label": "'All' tab label",
+      "info": "Also the heading on /collections/all.",
+      "default": "All Sarees"
+    },
+    {
+      "type": "collection_list",
+      "id": "tab_collections",
+      "label": "Tabs",
+      "info": "Pick the collections to show as tabs, in order (e.g. Silk, Banarasi, Organza). Leave empty to list every collection that has products."
+    },
+    {
+      "type": "header",
+      "content": "Banner"
+    },
+    {
+      "type": "paragraph",
+      "content": "Add a 'Collection banner' block per collection. Collections without one use the default banner, then matching theme artwork."
+    },
+    {
+      "type": "image_picker",
+      "id": "banner_image",
+      "label": "Default banner",
+      "info": "Wide strip, about 2500 × 400 px. Other shapes are shown whole on a blurred backdrop."
+    },
+    {
+      "type": "image_picker",
+      "id": "banner_image_mobile",
+      "label": "Default phone banner",
+      "info": "About 1100 × 550 px (2 : 1)."
+    },
+    {
+      "type": "text",
+      "id": "banner_alt",
+      "label": "Default banner description"
+    },
+    {
+      "type": "url",
+      "id": "banner_link",
+      "label": "Default banner link"
     },
     {
       "type": "checkbox",
-      "id": "show_chips",
-      "label": "Show quick-filter chips",
-      "info": "Built from your Search & Discovery filters (fabric, colour, occasion…).",
+      "id": "use_asset_fallback",
+      "label": "Use matching theme artwork when no banner is set",
       "default": true
     },
     {
       "type": "select",
-      "id": "columns_desktop",
-      "label": "Desktop columns",
+      "id": "banner_ratio",
+      "label": "Desktop banner shape",
       "options": [
-        { "value": "3", "label": "3" },
-        { "value": "4", "label": "4" },
-        { "value": "5", "label": "5" }
+        { "value": "25 / 4", "label": "Strip (25 : 4)" },
+        { "value": "4 / 1", "label": "4 : 1" },
+        { "value": "3 / 1", "label": "3 : 1" }
       ],
-      "default": "4"
+      "default": "25 / 4"
+    },
+    {
+      "type": "header",
+      "content": "Grid"
     },
     {
       "type": "select",
-      "id": "image_ratio",
-      "label": "Image shape",
+      "id": "columns_desktop",
+      "label": "Columns on large screens",
       "options": [
-        { "value": "2 / 3", "label": "Tall (2 : 3)" },
-        { "value": "3 / 4", "label": "Portrait (3 : 4)" },
-        { "value": "4 / 5", "label": "Portrait (4 : 5)" }
+        { "value": "4", "label": "4" },
+        { "value": "5", "label": "5" }
       ],
-      "default": "2 / 3"
+      "default": "5"
     },
     {
       "type": "range",
       "id": "products_per_page",
       "label": "Products per load",
-      "min": 12,
-      "max": 48,
-      "step": 4,
-      "default": 24
+      "min": 15,
+      "max": 50,
+      "step": 5,
+      "default": 25
+    }
+  ],
+  "blocks": [
+    {
+      "type": "collection_banner",
+      "name": "Collection banner",
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection"
+        },
+        {
+          "type": "text",
+          "id": "handle",
+          "label": "…or collection handle",
+          "info": "Use 'all' for the All Sarees page."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Banner",
+          "info": "Wide strip, about 2500 × 400 px."
+        },
+        {
+          "type": "image_picker",
+          "id": "image_mobile",
+          "label": "Phone banner"
+        },
+        {
+          "type": "text",
+          "id": "alt",
+          "label": "Banner description"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link"
+        }
+      ]
     }
   ],
   "presets": [
     {
-      "name": "Collection products (PLP)"
+      "name": "Collection page"
     }
   ]
 }
