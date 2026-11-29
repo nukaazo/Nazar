@@ -100,7 +100,7 @@
         aria-label="{{ 'accessibility.header_navigation_label' | t }}"
       >
         <div class="nazar-drawer-account-mobile">
-          <a href="{% if customer %}{{ routes.all_products_collection_url }}?view=account{% else %}{{ routes.account_url }}{% endif %}" class="nazar-drawer-account-btn"{% unless customer %} data-nazar-login-link data-nazar-login-target="{{ routes.all_products_collection_url }}?view=account"{% endunless %}>
+          <a href="{% if customer %}/pages/account{% else %}{{ routes.account_url }}{% endif %}" class="nazar-drawer-account-btn"{% unless customer %} data-nazar-login-link data-nazar-login-target="/pages/account"{% endunless %}>
             <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="10" cy="6.75" r="3"/>
               <path d="M4.5 16.25c.75-2.7 2.95-4.25 5.5-4.25s4.75 1.55 5.5 4.25"/>

@@ -110,7 +110,7 @@
   </a>
 
   {%- liquid
-    assign nz_account_page_url = routes.all_products_collection_url | append: '?view=account'
+    assign nz_account_page_url = '/pages/account'
     if customer
       assign nz_account_href = nz_account_page_url
     else

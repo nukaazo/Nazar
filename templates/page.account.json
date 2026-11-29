@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "account_hub": {
+      "type": "account-page",
+      "settings": {}
+    }
+  },
+  "order": [
+    "account_hub"
+  ]
+}
