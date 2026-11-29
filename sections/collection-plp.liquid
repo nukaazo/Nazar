@@ -527,6 +527,26 @@
 </script>
 
 {% stylesheet %}
+  /* Collection page: solid white header with no line, shadow or blur, so it runs
+     straight into the sticky title row as one surface */
+  body:has(.plp) .header,
+  body:has(.plp) .header[data-sticky-state='active'] {
+    box-shadow: none;
+  }
+
+  body:has(.plp) .header__underlay-closed,
+  body:has(.plp) .header[data-sticky-state='active'] .header__underlay-closed {
+    background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  body:has(.plp) .header__row--top,
+  body:has(.plp) .header__row--top .header__columns,
+  body:has(.plp) .header__row--bottom {
+    border-bottom: 0 !important;
+  }
+
   .plp {
     --plp-line: rgba(0, 0, 0, 0.1);
     --plp-muted: rgba(0, 0, 0, 0.55);

@@ -116,6 +116,19 @@
     color: var(--pdp-save);
   }
 
+  /* Clean photo: no arrows, dots or counter over the gallery (thumbnails stay on desktop) */
+  {{ scope }} slideshow-arrows,
+  {{ scope }} .slideshow-controls__arrows,
+  {{ scope }} .slideshow-controls__dots,
+  {{ scope }} .slideshow-controls__counter {
+    display: none !important;
+  }
+
+  /* Product page header: search then cart, no wishlist heart */
+  .header-actions__wishlist-link {
+    display: none !important;
+  }
+
   .sticky-add-to-cart__price .pdp-you-save {
     display: none;
   }
