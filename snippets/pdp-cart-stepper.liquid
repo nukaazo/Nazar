@@ -1,0 +1,269 @@
+{%- doc -%}
+  Swaps the product page "Add to cart" button for a − qty + stepper once the
+  selected variant is in the cart (and back again when it reaches 0).
+  Works on the main buy button and the mobile bottom action bar.
+  Also keeps the mobile gallery cart badge ([data-pdp-cart-count]) in sync.
+
+  @param {string} section_id - The product-information section id
+{%- enddoc -%}
+
+<script type="module">
+  import { StandardEvents, CartLinesUpdateEvent } from '@shopify/events';
+
+  const section = document.getElementById('shopify-section-{{ section_id }}');
+
+  if (section && !section.__pdpStepper) {
+    section.__pdpStepper = true;
+
+    const MINUS =
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+    const PLUS =
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
+    let line = null; // { key, quantity }
+    let busy = false;
+
+    const mainButton = () =>
+      Array.from(section.querySelectorAll('button[name="add"][ref="addToCartButton"]')).find(
+        (btn) => !btn.closest('sticky-add-to-cart')
+      );
+
+    const currentVariantId = () => {
+      const btn = mainButton();
+      const form = btn?.form || btn?.closest('form') || section.querySelector('form[action*="/cart/add"]');
+      const input = form?.querySelector('input[name="id"]');
+      return input ? String(input.value) : '';
+    };
+
+    const buildStepper = (variant) => {
+      const el = document.createElement('div');
+      el.className = `pdp-stepper pdp-stepper--${variant}`;
+      el.hidden = true;
+      el.innerHTML = `
+        <button type="button" class="pdp-stepper__btn" data-step="-1" aria-label="Decrease quantity">${MINUS}</button>
+        <span class="pdp-stepper__value" aria-live="polite">
+          <span class="pdp-stepper__qty" data-stepper-qty>1</span>
+          <span class="pdp-stepper__label">in cart</span>
+        </span>
+        <button type="button" class="pdp-stepper__btn" data-step="1" aria-label="Increase quantity">${PLUS}</button>`;
+      el.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-step]');
+        if (btn) change(Number(btn.dataset.step));
+      });
+      return el;
+    };
+
+    /** Each host: the element to hide + the stepper shown in its place */
+    const hosts = [];
+
+    const mountHosts = () => {
+      if (hosts.length) return;
+      const btn = mainButton();
+      const container = btn?.closest('[ref="addToCartButtonContainer"]') || btn;
+      if (container) {
+        const stepper = buildStepper('main');
+        container.insertAdjacentElement('afterend', stepper);
+        hosts.push({ hide: container, stepper });
+      }
+
+      const barAdd = document.querySelector('[data-pdp-bar-add]');
+      if (barAdd) {
+        const stepper = buildStepper('bar');
+        barAdd.insertAdjacentElement('afterend', stepper);
+        hosts.push({ hide: barAdd, stepper });
+      }
+    };
+
+    const render = () => {
+      mountHosts();
+      const inCart = Boolean(line && line.quantity > 0);
+      hosts.forEach(({ hide, stepper }) => {
+        hide.classList.toggle('pdp-stepper-hidden', inCart);
+        stepper.hidden = !inCart;
+        stepper.classList.toggle('is-busy', busy);
+        const qty = stepper.querySelector('[data-stepper-qty]');
+        if (qty && inCart) qty.textContent = String(line.quantity);
+      });
+    };
+
+    const setCartCount = (count) => {
+      document.querySelectorAll('[data-pdp-cart-count]').forEach((badge) => {
+        badge.textContent = String(count);
+        badge.hidden = !count;
+      });
+    };
+
+    const applyCart = (cart) => {
+      const id = currentVariantId();
+      const items = (cart?.items || []).filter((item) => String(item.variant_id) === id);
+      line = items.length
+        ? { key: items[0].key, quantity: items.reduce((sum, item) => sum + item.quantity, 0) }
+        : null;
+      setCartCount(cart?.item_count || 0);
+      render();
+    };
+
+    const refresh = async () => {
+      try {
+        const res = await fetch(`${window.Theme?.routes?.cart_url || '/cart'}.js`, {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+        });
+        if (res.ok) applyCart(await res.json());
+      } catch {}
+    };
+
+    const change = async (delta) => {
+      if (!line || busy) return;
+      const quantity = Math.max(0, line.quantity + delta);
+      busy = true;
+      render();
+
+      const deferred = CartLinesUpdateEvent.createPromise();
+      section.dispatchEvent(
+        new CartLinesUpdateEvent({
+          action: quantity > 0 ? 'update' : 'remove',
+          context: 'product',
+          lines: [{ id: line.key, quantity }],
+          promise: deferred.promise,
+        })
+      );
+
+      try {
+        const res = await fetch(`${window.Theme?.routes?.cart_change_url || '/cart/change'}.js`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ id: line.key, quantity }),
+        });
+        const cart = await res.json();
+
+        if (!res.ok || cart.status) {
+          deferred.reject(new Error(cart.description || cart.message || 'Cart update failed'));
+          busy = false;
+          await refresh();
+          return;
+        }
+
+        deferred.resolve({
+          cart: CartLinesUpdateEvent.createCartFromAjaxResponse(cart),
+          detail: {
+            items: cart.items,
+            itemCount: cart.item_count,
+            source: 'pdp-cart-stepper',
+            didError: false,
+          },
+        });
+        busy = false;
+        applyCart(cart);
+      } catch (error) {
+        deferred.reject(error);
+        busy = false;
+        await refresh();
+      }
+    };
+
+    // Any cart change elsewhere (add to cart, drawer edits) → resync
+    document.addEventListener(StandardEvents.cartLinesUpdate, (event) => {
+      if (event.target === section) return;
+      const after = () => setTimeout(refresh, 50);
+      event.promise ? event.promise.then(after, after) : after();
+    });
+
+    // Variant changed → the stepper must reflect the new variant
+    section.addEventListener(StandardEvents.productSelect, (event) => {
+      const after = () => setTimeout(refresh, 50);
+      event.promise ? event.promise.then(after, after) : after();
+    });
+    section.addEventListener('change', (event) => {
+      if (event.target.closest('variant-picker, .variant-picker')) setTimeout(refresh, 400);
+    });
+
+    // Back/forward cache restores stale state
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) refresh();
+    });
+
+    refresh();
+  }
+</script>
+
+<style>
+  .pdp-stepper-hidden {
+    display: none !important;
+  }
+
+  .pdp-stepper {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 58px;
+    border: 1px solid #000000;
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .pdp-stepper[hidden] {
+    display: none;
+  }
+
+  .pdp-stepper.is-busy {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  .pdp-stepper__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 64px;
+    padding: 0;
+    border: 0;
+    background: #000000;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .pdp-stepper__btn:hover {
+    background: #2a2a2a;
+  }
+
+  .pdp-stepper__value {
+    flex: 1;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    align-self: center;
+    gap: 6px;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  .pdp-stepper__qty {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .pdp-stepper__label {
+    font-size: 0.8125rem;
+    color: rgb(0 0 0 / 0.6);
+  }
+
+  /* Mobile bottom bar: same height as its buttons */
+  .pdp-stepper--bar {
+    min-height: 48px;
+  }
+
+  .pdp-stepper--bar .pdp-stepper__btn {
+    flex-basis: 52px;
+  }
+
+  @media screen and (max-width: 749px) {
+    .pdp-stepper--main {
+      min-height: 54px;
+    }
+  }
+</style>

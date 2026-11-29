@@ -28,7 +28,10 @@ const writeStore = (key, value) => {
 
 const formatINR = (num) => `₹${Number(num || 0).toLocaleString('en-IN')}`;
 
-const showToast = (message, actionsHtml = '') => {
+const escapeHtml = (value) =>
+  String(value || '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+
+const showToast = (message, actionsHtml = '', options = {}) => {
   let toast = document.getElementById('NazarActionToast');
   if (!toast) {
     toast = document.createElement('div');
@@ -38,7 +41,21 @@ const showToast = (message, actionsHtml = '') => {
     toast.setAttribute('aria-live', 'polite');
     document.body.appendChild(toast);
   }
-  toast.innerHTML = `<div class="nazar-toast__msg">${message}</div>${actionsHtml ? `<div class="nazar-toast__actions">${actionsHtml}</div>` : ''}`;
+  const media = options.image
+    ? `<img class="nazar-toast__img" src="${escapeHtml(options.image)}" alt="" width="56" height="70" loading="eager">`
+    : '';
+  const body = options.title
+    ? `<div class="nazar-toast__msg">
+        <span class="nazar-toast__eyebrow">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          ${escapeHtml(options.eyebrow || message)}
+        </span>
+        <span class="nazar-toast__title">${escapeHtml(options.title)}</span>
+      </div>`
+    : `<div class="nazar-toast__msg"><span class="nazar-toast__text">${message}</span></div>`;
+  toast.classList.toggle('nazar-toast--rich', Boolean(options.title));
+  toast.classList.toggle('nazar-toast--has-media', Boolean(media));
+  toast.innerHTML = `${media}${body}${actionsHtml ? `<div class="nazar-toast__actions">${actionsHtml}</div>` : ''}`;
   toast.classList.add('is-visible');
   clearTimeout(window.__nazarToastTimer);
   window.__nazarToastTimer = setTimeout(() => {
@@ -104,8 +121,9 @@ const NazarStore = {
     window.dispatchEvent(new CustomEvent('nazar:bag-updated', { detail: bag }));
     if (openToast) {
       showToast(
-        `Added <strong>${item.title}</strong> to Bag`,
-        '<a href="/cart" class="nazar-toast__link">View Bag</a><a href="/cart?view=checkout" class="nazar-toast__btn">Checkout →</a>'
+        'Added to Cart',
+        '<a href="/cart" class="nazar-toast__link">View Cart</a><a href="/cart?view=checkout" class="nazar-toast__btn">Checkout</a>',
+        { title: item.title, image: item.image, eyebrow: 'Added to Cart' }
       );
     }
   },

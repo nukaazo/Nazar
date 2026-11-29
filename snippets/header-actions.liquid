@@ -458,23 +458,32 @@
 
   .nazar-toast {
     position: fixed;
-    right: 20px;
-    bottom: max(20px, var(--safe-area-inset-bottom, 0px));
+    right: 24px;
+    bottom: max(24px, var(--safe-area-inset-bottom, 0px));
     z-index: 40;
     display: flex;
     align-items: center;
     gap: 14px;
-    max-width: min(92vw, 440px);
-    padding: 12px 16px;
+    box-sizing: border-box;
+    width: 460px;
+    max-width: calc(100vw - 32px);
+    height: 72px;
+    padding: 0 16px;
     background: #111111;
     color: #ffffff;
-    border-radius: 2px;
+    border-radius: 4px;
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
-    font-size: 0.8125rem;
+    font-family: var(--snitch-font, var(--font-body--family));
+    font-size: 0.875rem;
     opacity: 0;
     transform: translateY(16px);
     pointer-events: none;
     transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  .nazar-toast--rich {
+    height: 96px;
+    padding: 12px 16px 12px 12px;
   }
 
   .nazar-toast.is-visible {
@@ -483,15 +492,51 @@
     pointer-events: auto;
   }
 
+  .nazar-toast__img {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 72px;
+    object-fit: cover;
+    background: #2a2a2a;
+  }
+
   .nazar-toast__msg {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .nazar-toast__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8fd19e;
+  }
+
+  .nazar-toast__title,
+  .nazar-toast__text {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    line-height: 1.35;
+  }
+
+  .nazar-toast__title {
+    font-size: 0.9375rem;
+    font-weight: 500;
   }
 
   .nazar-toast__actions {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
     flex-shrink: 0;
   }
 
@@ -499,19 +544,65 @@
     color: #ffffff;
     text-decoration: underline;
     text-underline-offset: 3px;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     white-space: nowrap;
   }
 
   .nazar-toast__btn {
-    padding: 6px 11px;
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 16px;
     background: #ffffff;
     color: #111111;
     text-decoration: none;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     white-space: nowrap;
+  }
+
+  @media screen and (max-width: 749px) {
+    .nazar-toast {
+      left: 12px;
+      right: 12px;
+      width: auto;
+      max-width: none;
+      /* Sit above the bottom tab bar / product action bar */
+      bottom: calc(84px + env(safe-area-inset-bottom));
+      height: 64px;
+    }
+
+    .nazar-toast--rich {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: 1fr auto;
+      column-gap: 12px;
+      row-gap: 8px;
+      height: 124px;
+      padding: 12px;
+    }
+
+    .nazar-toast--rich:not(.nazar-toast--has-media) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nazar-toast--rich .nazar-toast__img {
+      grid-row: 1 / 3;
+      width: 72px;
+      height: 100%;
+    }
+
+    .nazar-toast--rich .nazar-toast__actions {
+      justify-content: space-between;
+    }
+
+    .nazar-toast--rich .nazar-toast__btn {
+      height: 36px;
+      flex: 1;
+      justify-content: center;
+      max-width: 160px;
+    }
   }
 {% endstylesheet %}

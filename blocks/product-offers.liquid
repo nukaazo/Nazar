@@ -1,250 +1,323 @@
+{%- doc -%}
+  Deal cards shown under the price:
+  1. Deal card — badge + "Get at ₹X with CODE" header, then the coupon name and its bullet points.
+  2. Free-gift card — "Claim Free: order above ₹N" with bullet points.
+  Product metafields can override the coupon per product:
+  custom.deal_coupon (single line text), custom.deal_percent (integer), custom.deal_points (multi-line text).
+{%- enddoc -%}
+
 {%- liquid
-  assign block_settings = block.settings
-  assign has_offer = false
-  if block_settings.coupon_1_code != blank or block_settings.coupon_2_code != blank or block_settings.coupon_3_code != blank
-    assign has_offer = true
+  assign s = block.settings
+  assign current_product = closest.product
+  assign variant = current_product.selected_or_first_available_variant
+
+  assign coupon = current_product.metafields.custom.deal_coupon.value | default: s.coupon_code | strip
+  assign deal_percent = current_product.metafields.custom.deal_percent.value | default: s.deal_percent | plus: 0
+  assign deal_flat = s.deal_flat | plus: 0
+  assign points_text = current_product.metafields.custom.deal_points.value | default: s.coupon_points
+
+  assign base_price = variant.price | default: current_product.price | default: 0
+  assign percent_off = base_price | times: deal_percent | divided_by: 100
+  assign deal_price = base_price | minus: percent_off | minus: deal_flat
+  if deal_price < 0
+    assign deal_price = 0
+  endif
+
+  assign show_deal = false
+  if coupon != blank
+    assign show_deal = true
+  endif
+
+  assign show_free = false
+  if s.free_title != blank and s.free_points != blank
+    assign show_free = true
   endif
 -%}
 
-{%- if has_offer -%}
+{%- if show_deal or show_free -%}
   <div
-    class="pdp-offers spacing-style"
-    style="{% render 'spacing-style', settings: block_settings %}"
-    data-pdp-offers
+    class="pdp-deals spacing-style"
+    style="{% render 'spacing-style', settings: s %}"
     {{ block.shopify_attributes }}
   >
-    {%- if block_settings.heading != blank -%}
-      <p class="pdp-offers__heading">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/>
-          <circle cx="7" cy="7" r="1.5"/>
-        </svg>
-        {{ block_settings.heading | escape }}
-      </p>
+    {%- if show_deal -%}
+      <div class="pdp-deal">
+        <div class="pdp-deal__head">
+          {%- if s.badge_text != blank -%}
+            <span class="pdp-deal__badge" aria-hidden="true">{{ s.badge_text | escape }}</span>
+          {%- endif -%}
+          <p class="pdp-deal__headline">
+            {%- if deal_price < base_price -%}
+              Get at <strong class="pdp-deal__price">{{ deal_price | money_without_trailing_zeros }}</strong>
+              <span class="pdp-deal__with">with {{ coupon | escape }}</span>
+            {%- else -%}
+              Use code <strong class="pdp-deal__price">{{ coupon | escape }}</strong>
+            {%- endif -%}
+          </p>
+        </div>
+
+        <div class="pdp-deal__body">
+          <p class="pdp-deal__title">Coupon: {{ coupon | escape }}</p>
+          {%- assign points = points_text | newline_to_br | split: '<br />' -%}
+          {%- if points_text != blank -%}
+            <ul class="pdp-deal__list">
+              {%- for point in points -%}
+                {%- assign point = point | strip -%}
+                {%- if point != blank -%}
+                  <li>{{ point | escape }}</li>
+                {%- endif -%}
+              {%- endfor -%}
+            </ul>
+          {%- endif -%}
+        </div>
+      </div>
     {%- endif -%}
 
-    <ul class="pdp-offers__list" role="list">
-      {%- for i in (1..3) -%}
-        {%- liquid
-          assign code_key = 'coupon_' | append: i | append: '_code'
-          assign text_key = 'coupon_' | append: i | append: '_text'
-          assign code = block_settings[code_key] | strip | upcase
-          assign text = block_settings[text_key]
-        -%}
-        {%- if code != blank -%}
-          <li class="pdp-offers__item">
-            <div class="pdp-offers__copy">
-              {%- if text != blank -%}
-                <span class="pdp-offers__text">{{ text | escape }}</span>
-              {%- endif -%}
-              <span class="pdp-offers__code-line">
-                Use code <span class="pdp-offers__code">{{ code | escape }}</span>
-              </span>
-            </div>
-            <button
-              type="button"
-              class="pdp-offers__btn"
-              data-offer-copy="{{ code | escape }}"
-              aria-label="Copy coupon code {{ code | escape }}"
-            >
-              Copy
-            </button>
-          </li>
-        {%- endif -%}
-      {%- endfor -%}
-    </ul>
+    {%- if show_free -%}
+      <div class="pdp-free">
+        <p class="pdp-free__title">
+          <strong>{{ s.free_title | escape }}</strong>
+          {%- if s.free_subtitle != blank %} {{ s.free_subtitle | escape }}{%- endif -%}
+        </p>
+        {%- assign free_points = s.free_points | newline_to_br | split: '<br />' -%}
+        <ul class="pdp-deal__list">
+          {%- for point in free_points -%}
+            {%- assign point = point | strip -%}
+            {%- if point != blank -%}
+              <li>{{ point | escape }}</li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      </div>
+    {%- endif -%}
   </div>
-
-  <script>
-    if (!window.__nazarOffersBound) {
-      window.__nazarOffersBound = true;
-
-      const fallbackCopy = (value) => {
-        const area = document.createElement('textarea');
-        area.value = value;
-        area.setAttribute('readonly', '');
-        area.style.position = 'fixed';
-        area.style.opacity = '0';
-        document.body.appendChild(area);
-        area.select();
-        try {
-          document.execCommand('copy');
-        } catch {}
-        area.remove();
-      };
-
-      document.addEventListener('click', async (event) => {
-        const btn = event.target.closest('[data-offer-copy]');
-        if (!btn) return;
-
-        const code = btn.getAttribute('data-offer-copy');
-        try {
-          await navigator.clipboard.writeText(code);
-        } catch {
-          fallbackCopy(code);
-        }
-
-        if (window.NazarStore && typeof window.NazarStore.setCoupon === 'function') {
-          window.NazarStore.setCoupon(code);
-        }
-
-        document.querySelectorAll('[data-offer-copy]').forEach((other) => {
-          other.classList.remove('is-copied');
-          other.textContent = 'Copy';
-        });
-        btn.classList.add('is-copied');
-        btn.textContent = 'Copied';
-        clearTimeout(btn.__resetTimer);
-        btn.__resetTimer = setTimeout(() => {
-          btn.classList.remove('is-copied');
-          btn.textContent = 'Copy';
-        }, 2200);
-      });
-    }
-  </script>
 {%- endif -%}
 
 {% stylesheet %}
-  .pdp-offers {
+  .pdp-deals {
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
   }
 
-  .pdp-offers__heading {
-    margin: 0;
+  .pdp-deal {
+    border-radius: 14px;
+    background: #e5eefc;
+    overflow: hidden;
+  }
+
+  .pdp-deal__head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 20px 12px;
+  }
+
+  .pdp-deal__badge {
+    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.1em;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    padding: 4px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff9a6b 0%, #f05a2a 70%);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 900;
+    font-style: italic;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    text-align: center;
     text-transform: uppercase;
-    color: rgb(var(--color-foreground-rgb) / 0.72);
+    transform: rotate(-8deg);
+    text-shadow:
+      -1px -1px 0 #111,
+      1px -1px 0 #111,
+      -1px 1px 0 #111,
+      1px 1px 0 #111,
+      0 2px 0 #111;
   }
 
-  .pdp-offers__list {
-    list-style: none;
+  .pdp-deal__headline {
     margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    font-size: 1.375rem;
+    font-weight: 400;
+    line-height: 1.25;
+    color: #111111;
   }
 
-  .pdp-offers__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px dashed rgb(var(--color-foreground-rgb) / 0.28);
-    background-color: rgb(var(--color-foreground-rgb) / 0.025);
+  .pdp-deal__price {
+    position: relative;
+    display: inline-block;
+    font-weight: 700;
   }
 
-  .pdp-offers__copy {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
+  .pdp-deal__price::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -6px;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #e2412b, #f5a33a);
   }
 
-  .pdp-offers__text {
+  .pdp-deal__with {
+    margin-inline-start: 4px;
     font-size: 0.8125rem;
-    font-weight: 500;
-    line-height: 1.35;
-    color: var(--color-foreground);
+    letter-spacing: 0.02em;
   }
 
-  .pdp-offers__code-line {
-    font-size: 0.72rem;
-    color: rgb(var(--color-foreground-rgb) / 0.6);
+  .pdp-deal__body {
+    margin: 4px 0 0;
+    padding: 18px 22px 20px;
+    border: 1px solid #d6d6d6;
+    border-radius: 14px;
+    background: #ffffff;
   }
 
-  .pdp-offers__code {
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    color: var(--color-foreground);
+  .pdp-deal__title,
+  .pdp-free__title {
+    margin: 0 0 10px;
+    font-size: 1.1875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #111111;
   }
 
-  .pdp-offers__btn {
-    flex-shrink: 0;
-    min-width: 72px;
-    height: 32px;
-    padding: 0 14px;
-    border: 1px solid var(--color-foreground);
-    background: transparent;
-    color: var(--color-foreground);
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
+  .pdp-free__title {
+    font-weight: 400;
   }
 
-  .pdp-offers__btn:hover,
-  .pdp-offers__btn.is-copied {
-    background-color: var(--color-foreground);
-    color: var(--color-background);
+  .pdp-free__title strong {
+    font-weight: 700;
+  }
+
+  .pdp-deal__list {
+    margin: 0;
+    padding-inline-start: 1.5em;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    color: #111111;
+  }
+
+  .pdp-free {
+    padding: 18px 22px 20px;
+    border: 1px solid #f6ebdc;
+    border-radius: 14px;
+    background: #fdf7f0;
+  }
+
+  @media screen and (max-width: 749px) {
+    .pdp-deal__head {
+      gap: 12px;
+      padding: 12px 16px 10px;
+    }
+
+    .pdp-deal__badge {
+      width: 50px;
+      height: 50px;
+      font-size: 0.6875rem;
+    }
+
+    .pdp-deal__headline {
+      font-size: 1.1875rem;
+    }
+
+    .pdp-deal__body,
+    .pdp-free {
+      padding: 16px 18px 18px;
+    }
+
+    .pdp-deal__title,
+    .pdp-free__title {
+      font-size: 1.0625rem;
+    }
+
+    .pdp-deal__list {
+      font-size: 0.875rem;
+    }
   }
 {% endstylesheet %}
 
 {% schema %}
 {
-  "name": "Offers & coupons",
+  "name": "Deals & offers",
   "tag": null,
   "settings": [
     {
+      "type": "header",
+      "content": "Deal card"
+    },
+    {
+      "type": "paragraph",
+      "content": "Per product overrides: metafields custom.deal_coupon, custom.deal_percent and custom.deal_points."
+    },
+    {
       "type": "text",
-      "id": "heading",
-      "label": "Heading",
-      "default": "Offers for you"
+      "id": "badge_text",
+      "label": "Badge text",
+      "default": "Mega Deal"
+    },
+    {
+      "type": "text",
+      "id": "coupon_code",
+      "label": "Coupon code",
+      "info": "Leave empty to hide the deal card.",
+      "default": "B2G1"
+    },
+    {
+      "type": "range",
+      "id": "deal_percent",
+      "label": "Deal discount for \"Get at\" price",
+      "min": 0,
+      "max": 90,
+      "step": 1,
+      "unit": "%",
+      "default": 33
+    },
+    {
+      "type": "number",
+      "id": "deal_flat",
+      "label": "Extra flat discount (in paise, e.g. 5000 = ₹50)",
+      "default": 0
+    },
+    {
+      "type": "textarea",
+      "id": "coupon_points",
+      "label": "Coupon details (one per line)",
+      "default": "Buy 2 items get 3rd FREE\nExtra ₹50 OFF on Prepaid\nFor 1st Time Buyers only"
     },
     {
       "type": "header",
-      "content": "Coupon 1"
+      "content": "Free gift card"
     },
     {
       "type": "text",
-      "id": "coupon_1_code",
-      "label": "Code",
-      "default": "NAZAR10"
+      "id": "free_title",
+      "label": "Title (bold)",
+      "default": "Claim Free:"
     },
     {
       "type": "text",
-      "id": "coupon_1_text",
-      "label": "Description",
-      "default": "Flat 10% off on your first order"
+      "id": "free_subtitle",
+      "label": "Subtitle",
+      "default": "order above ₹1499"
     },
     {
-      "type": "header",
-      "content": "Coupon 2"
-    },
-    {
-      "type": "text",
-      "id": "coupon_2_code",
-      "label": "Code"
-    },
-    {
-      "type": "text",
-      "id": "coupon_2_text",
-      "label": "Description"
-    },
-    {
-      "type": "header",
-      "content": "Coupon 3"
-    },
-    {
-      "type": "text",
-      "id": "coupon_3_code",
-      "label": "Code"
-    },
-    {
-      "type": "text",
-      "id": "coupon_3_text",
-      "label": "Description"
+      "type": "textarea",
+      "id": "free_points",
+      "label": "Benefits (one per line)",
+      "info": "Leave empty to hide the free gift card.",
+      "default": "Free Shipping (Save ₹99)\nFree Gift worth ₹199"
     },
     {
       "type": "header",
@@ -293,7 +366,7 @@
   ],
   "presets": [
     {
-      "name": "Offers & coupons",
+      "name": "Deals & offers",
       "category": "t:categories.product"
     }
   ]

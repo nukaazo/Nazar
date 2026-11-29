@@ -1,0 +1,185 @@
+{%- doc -%}
+  Phone-only overlay on top of the product gallery (Snitch pattern):
+  back arrow on the left; share, wishlist and cart (with count) stacked on the right.
+  The site header is hidden on phones on the product page so the photo runs edge to edge.
+
+  @param {product} product - Current product
+  @param {string} scope - CSS selector for the product section wrapper
+{%- enddoc -%}
+
+{%- liquid
+  assign back_url = collection.url | default: product.collections.first.url | default: routes.all_products_collection_url
+-%}
+
+<div class="pdp-overlay" data-pdp-overlay>
+  <a href="{{ back_url }}" class="pdp-overlay__btn pdp-overlay__back" data-pdp-back aria-label="Go back">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>
+  </a>
+
+  <div class="pdp-overlay__actions">
+    <button type="button" class="pdp-overlay__btn" data-share-trigger aria-label="Share product">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H5.5v10.5h13V10H16"/></svg>
+      <span class="pdp-overlay__toast" data-share-label>Share</span>
+    </button>
+
+    <button
+      type="button"
+      class="pdp-overlay__btn pdp-overlay__wish"
+      data-wishlist-toggle="{{ product.id }}"
+      aria-pressed="false"
+      aria-label="Save to wishlist"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.5s-7.5-4.6-9-9.2C2 7.1 4.1 4 7.3 4c1.9 0 3.5 1 4.7 2.7C13.2 5 14.8 4 16.7 4c2.4 0 4.2 1.7 4.6 3.9"/><path d="M18.5 12v7M15 15.5h7"/></svg>
+      <span class="visually-hidden" data-wishlist-label>Save</span>
+    </button>
+
+    <a href="{{ routes.cart_url }}" class="pdp-overlay__btn pdp-overlay__cart" data-pdp-cart aria-label="Cart">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1 12.5h-11z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+      <span class="pdp-overlay__count" data-pdp-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span>
+    </a>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const overlay = document.currentScript.previousElementSibling;
+    overlay.querySelector('[data-pdp-back]')?.addEventListener('click', (event) => {
+      try {
+        if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) {
+          event.preventDefault();
+          history.back();
+        }
+      } catch {}
+    });
+    overlay.querySelector('[data-pdp-cart]')?.addEventListener('click', (event) => {
+      const drawerTrigger = document.querySelector('[data-testid="cart-drawer-trigger"]');
+      if (drawerTrigger) {
+        event.preventDefault();
+        drawerTrigger.click();
+      }
+    });
+  })();
+</script>
+
+<style>
+  .pdp-overlay {
+    display: none;
+  }
+
+  @media screen and (max-width: 749px) {
+    /* Photo runs to the top edge: no site header on the phone product page */
+    body:has(.pdp-overlay) #header-group {
+      display: none;
+    }
+
+    {{ scope }} {
+      position: relative;
+    }
+
+    {{ scope }} .product-media-gallery,
+    {{ scope }} media-gallery {
+      padding-block-start: 0 !important;
+    }
+
+    .pdp-overlay {
+      position: absolute;
+      top: calc(10px + env(safe-area-inset-top));
+      left: 8px;
+      right: 8px;
+      z-index: 5;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .pdp-overlay__actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pdp-overlay__btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #111111;
+      text-decoration: none;
+      cursor: pointer;
+      pointer-events: auto;
+      filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.85));
+    }
+
+    .pdp-overlay__btn svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .pdp-overlay__back svg {
+      width: 30px;
+      height: 30px;
+    }
+
+    .pdp-overlay__wish.is-saved svg path:first-child {
+      fill: #8c2d2d;
+      stroke: #8c2d2d;
+    }
+
+    .pdp-overlay__count {
+      position: absolute;
+      top: 2px;
+      right: 0;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #e0533a;
+      color: #ffffff;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      line-height: 18px;
+      text-align: center;
+    }
+
+    .pdp-overlay__count[hidden] {
+      display: none;
+    }
+
+    /* Share label stays hidden; shows briefly as "Link copied" */
+    .pdp-overlay__toast {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .pdp-overlay__btn.is-copied .pdp-overlay__toast {
+      width: auto;
+      height: auto;
+      clip: auto;
+      right: calc(100% + 4px);
+      padding: 4px 8px;
+      background: #000000;
+      color: #ffffff;
+      font-size: 0.6875rem;
+    }
+
+    /* Gallery arrows always visible on phones, dark on the light photo */
+    {{ scope }} slideshow-arrows {
+      mix-blend-mode: normal;
+    }
+
+    {{ scope }} slideshow-arrows .slideshow-control {
+      opacity: 1;
+      color: #111111;
+    }
+  }
+</style>

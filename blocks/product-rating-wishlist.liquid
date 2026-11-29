@@ -97,11 +97,11 @@
         const target = document.getElementById('pdp-reviews');
         if (target) {
           event.preventDefault();
-          const header = document.querySelector('#header-group, .header-section, header');
-          const offset = (header ? header.getBoundingClientRect().height : 0) + 16;
-          const top = target.getBoundingClientRect().top + window.scrollY - offset;
-          window.scrollTo({ top, behavior: 'smooth' });
-          history.replaceState(null, '', '#pdp-reviews');
+          const header = document.querySelector('#header-group');
+          const headerVisible = header && getComputedStyle(header).display !== 'none';
+          const offset = (headerVisible ? header.getBoundingClientRect().height : 0) + 16;
+          target.style.scrollMarginTop = `${offset}px`;
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         return;
       }

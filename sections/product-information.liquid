@@ -26,6 +26,8 @@
 
 {%- capture pdp_scope -%}#shopify-section-{{ section.id }}{%- endcapture -%}
 {% render 'pdp-clean-styles', scope: pdp_scope %}
+{% render 'pdp-mobile-overlay', product: product, scope: pdp_scope %}
+{% render 'pdp-cart-stepper', section_id: section.id %}
 {% render 'deferred-media-product-model-styles' %}
 {% render 'deferred-media-video-styles' %}
 

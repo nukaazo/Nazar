@@ -45,6 +45,25 @@
         {%- for item in recommendations.products limit: limit -%}
           {% render 'pdp-rail-card', product: item %}
         {%- endfor -%}
+      {%- elsif source == 'related' and current_id != blank -%}
+        {%- liquid
+          assign fallback_collection = collection | default: product.collections.first | default: collections.all
+          assign shown = 0
+        -%}
+        {%- for item in fallback_collection.products -%}
+          {%- if item.id == product.id -%}{%- continue -%}{%- endif -%}
+          {%- if shown >= limit -%}{%- break -%}{%- endif -%}
+          {% render 'pdp-rail-card', product: item %}
+          {%- assign shown = shown | plus: 1 -%}
+        {%- endfor -%}
+        {%- if shown < 2 and fallback_collection != collections.all -%}
+          {%- for item in collections.all.products -%}
+            {%- if item.id == product.id -%}{%- continue -%}{%- endif -%}
+            {%- if shown >= limit -%}{%- break -%}{%- endif -%}
+            {% render 'pdp-rail-card', product: item %}
+            {%- assign shown = shown | plus: 1 -%}
+          {%- endfor -%}
+        {%- endif -%}
       {%- elsif request.design_mode and current_id == blank -%}
         {%- for i in (1..5) -%}
           <li class="pdp-rail__item">
@@ -143,12 +162,21 @@
       url.searchParams.set('intent', 'related');
       url.searchParams.set('section_id', rail.dataset.sectionId);
 
-      const fetched = await fetchTrack(url);
-      const items = fetched ? Array.from(fetched.querySelectorAll('.pdp-rail__item')) : [];
-      if (!items.length) return false;
+      const track = rail.querySelector('[data-rail-track]');
+      const hasFallback = track.querySelectorAll('.pdp-rail__item').length > 0;
 
-      rail.querySelector('[data-rail-track]').replaceChildren(...items);
-      return true;
+      let items = [];
+      try {
+        const fetched = await fetchTrack(url);
+        items = fetched ? Array.from(fetched.querySelectorAll('.pdp-rail__item')) : [];
+      } catch {}
+
+      // Shopify can return few/no recommendations for new stores: keep the collection fallback then
+      if (items.length >= 2) {
+        track.replaceChildren(...items);
+        return true;
+      }
+      return hasFallback;
     };
 
     const init = () => {
@@ -206,7 +234,7 @@
     display: flex;
     flex-direction: column;
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.25rem);
+    font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);
     font-weight: 300;
     letter-spacing: -0.015em;
     line-height: 1.08;
@@ -390,7 +418,7 @@
     }
 
     .pdp-rail__heading {
-      font-size: 1.75rem;
+      font-size: 1.5rem;
     }
 
     .pdp-rail__arrows,

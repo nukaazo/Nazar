@@ -12,6 +12,7 @@
     <label class="pdp-delivery-check__label" for="PincodeInput-{{ block.id }}">
       {{ block_settings.heading }}
     </label>
+    <p class="pdp-delivery-check__hint">Enter your pincode to see the delivery date and COD availability.</p>
   {%- endif -%}
 
   <div class="pdp-delivery-check__form">
@@ -20,7 +21,7 @@
       type="text"
       inputmode="numeric"
       maxlength="6"
-      placeholder="Enter pincode"
+      placeholder="Enter 6-digit pincode"
       aria-label="Pincode"
       class="pdp-delivery-check__input"
       data-pincode-input
@@ -93,11 +94,17 @@
   }
 
   .pdp-delivery-check__label {
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
-    color: rgb(var(--color-foreground-rgb) / 0.72);
+    color: var(--color-foreground);
+  }
+
+  .pdp-delivery-check__hint {
+    margin: -4px 0 0;
+    font-size: 0.8125rem;
+    color: rgb(var(--color-foreground-rgb) / 0.6);
   }
 
   .pdp-delivery-check__form {

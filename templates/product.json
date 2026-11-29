@@ -438,35 +438,9 @@
                   "block_order": [
                     "product_specs_pdp"
                   ]
-                },
-                "row_delivery": {
-                  "type": "_accordion-row",
-                  "settings": {
-                    "heading": "Delivery",
-                    "open_by_default": false,
-                    "icon": "none",
-                    "width": 18
-                  },
-                  "blocks": {
-                    "delivery_check_pdp": {
-                      "type": "product-delivery-check",
-                      "settings": {
-                        "heading": "",
-                        "padding-block-start": 0,
-                        "padding-block-end": 12,
-                        "padding-inline-start": 0,
-                        "padding-inline-end": 0
-                      },
-                      "blocks": {}
-                    }
-                  },
-                  "block_order": [
-                    "delivery_check_pdp"
-                  ]
                 }
               },
               "block_order": [
-                "row_delivery",
                 "row_description",
                 "row_highlights",
                 "row_fabric_care",
@@ -498,14 +472,15 @@
             "offers_pdp": {
               "type": "product-offers",
               "settings": {
-                "heading": "Offers for you",
-                "coupon_1_code": "NAZAR10",
-                "coupon_1_text": "Flat 10% off on your first order",
-                "coupon_2_code": "",
-                "coupon_2_text": "",
-                "coupon_3_code": "",
-                "coupon_3_text": "",
-                "padding-block-start": 0,
+                "badge_text": "Mega Deal",
+                "coupon_code": "B2G1",
+                "deal_percent": 33,
+                "deal_flat": 0,
+                "coupon_points": "Buy 2 items get 3rd FREE\nExtra ₹50 OFF on Prepaid\nFor 1st Time Buyers only",
+                "free_title": "Claim Free:",
+                "free_subtitle": "order above ₹1499",
+                "free_points": "Free Shipping (Save ₹99)\nFree Gift worth ₹199",
+                "padding-block-start": 4,
                 "padding-block-end": 0,
                 "padding-inline-start": 0,
                 "padding-inline-end": 0
@@ -522,6 +497,17 @@
                 "padding-inline-end": 0
               },
               "blocks": {}
+            },
+            "delivery_check_pdp": {
+              "type": "product-delivery-check",
+              "settings": {
+                "heading": "Delivery",
+                "padding-block-start": 4,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
             }
           },
           "block_order": [
@@ -529,10 +515,11 @@
             "group_icgrde",
             "price_tVjtKg",
             "rating_wishlist_pdp",
+            "offers_pdp",
             "variant_picker_R3rGDr",
             "trust_strip",
             "buy_buttons_eYQEYi",
-            "offers_pdp",
+            "delivery_check_pdp",
             "product_accordion"
           ]
         }
