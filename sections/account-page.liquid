@@ -13,12 +13,6 @@
 
 <section class="nazar-acc section section--page-width" data-nazar-account-page>
   <div class="nazar-acc__inner">
-    <nav class="nazar-acc__breadcrumbs" aria-label="Breadcrumb">
-      <a href="{{ routes.root_url }}">Home</a>
-      <span>/</span>
-      <span aria-current="page">My Account</span>
-    </nav>
-
     <!-- Signed Out: Snitch-Style Split Mobile Number Login View -->
     <div id="AccSignedOutView" class="nazar-acc__auth-shell">
       <div class="nazar-acc__auth-visual">
@@ -124,30 +118,41 @@
       </header>
 
       <div class="nazar-acc__grid">
-        <aside class="nazar-acc__sidebar" aria-label="Account sections">
+        <nav class="nazar-acc__sidebar" aria-label="Account menu">
           <button type="button" class="nazar-acc__tab is-active" data-acc-tab="orders">
-            <span>My Orders</span>
+            <svg class="nazar-acc__tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5h14l-1 12.5H6z"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/></svg>
+            <span class="nazar-acc__tab-label">My Orders<small>Track, cancel or reorder</small></span>
             <span class="nazar-acc__tab-count" id="TabOrdersCount">0</span>
+            <svg class="nazar-acc__tab-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </button>
           <button type="button" class="nazar-acc__tab" data-acc-tab="addresses">
-            <span>Saved Addresses</span>
+            <svg class="nazar-acc__tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            <span class="nazar-acc__tab-label">Saved Addresses<small>Add, edit or set default</small></span>
             <span class="nazar-acc__tab-count" id="TabAddressesCount">0</span>
+            <svg class="nazar-acc__tab-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </button>
           <button type="button" class="nazar-acc__tab" data-acc-tab="profile">
-            <span>Profile Details</span>
-            <span class="nazar-acc__tab-arrow" aria-hidden="true">›</span>
+            <svg class="nazar-acc__tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.4-3.6 4.4-5.5 8-5.5s6.6 1.9 8 5.5"/></svg>
+            <span class="nazar-acc__tab-label">Profile Details<small>Name, mobile &amp; email</small></span>
+            <svg class="nazar-acc__tab-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </button>
           <button type="button" class="nazar-acc__tab" data-acc-tab="wishlist">
-            <span>Saved Wishlist</span>
+            <svg class="nazar-acc__tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-9-9.2C2 7.6 4.1 4.5 7.3 4.5c1.9 0 3.5 1 4.7 2.7 1.2-1.7 2.8-2.7 4.7-2.7 3.2 0 5.3 3.1 4.3 6.3C19.5 15.4 12 20 12 20Z"/></svg>
+            <span class="nazar-acc__tab-label">Saved Wishlist<small>Your saved sarees</small></span>
             <span class="nazar-acc__tab-count" id="TabWishlistCount">0</span>
+            <svg class="nazar-acc__tab-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </button>
           <button type="button" id="AccLogoutBtn" class="nazar-acc__tab nazar-acc__tab--logout">
-            <span>Sign Out</span>
-            <span class="nazar-acc__tab-arrow" aria-hidden="true">→</span>
+            <svg class="nazar-acc__tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg>
+            <span class="nazar-acc__tab-label">Sign Out</span>
           </button>
-        </aside>
+        </nav>
 
         <div class="nazar-acc__content">
+          <button type="button" class="nazar-acc__back" data-acc-back>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            <span>My Account</span>
+          </button>
           <!-- Panel 1: Orders -->
           <div class="nazar-acc__panel" data-acc-panel="orders">
             <div class="nazar-acc__panel-head">
@@ -165,6 +170,7 @@
             </div>
 
             <form id="AccAddressForm" class="nazar-acc__addr-form" hidden novalidate>
+              <p class="nazar-acc__form-title" id="AccAddrFormTitle">New address</p>
               <div class="nazar-acc__fields">
                 <div class="nazar-acc__field nazar-acc__field--half">
                   <label for="AddrLabel">Address Type</label>
@@ -193,7 +199,7 @@
               </div>
               <p id="AccAddrErr" class="nazar-acc__err" hidden></p>
               <div class="nazar-acc__addr-actions">
-                <button type="submit" class="button">Save Address</button>
+                <button type="submit" class="button" id="AccAddrSubmitBtn">Save Address</button>
                 <button type="button" id="AccCancelAddrBtn" class="nazar-acc__btn-outline">Cancel</button>
               </div>
             </form>
@@ -249,6 +255,17 @@
       </div>
     </div>
   </div>
+
+  <dialog id="AccConfirmDialog" class="nazar-acc__confirm" aria-labelledby="AccConfirmTitle" aria-describedby="AccConfirmText">
+    <form method="dialog" class="nazar-acc__confirm-card">
+      <h3 id="AccConfirmTitle">Are you sure?</h3>
+      <p id="AccConfirmText"></p>
+      <div class="nazar-acc__confirm-actions">
+        <button type="submit" value="cancel" class="nazar-acc__btn-outline" id="AccConfirmNo" autofocus>Keep it</button>
+        <button type="submit" value="confirm" class="nazar-acc__btn-danger" id="AccConfirmYes">Yes</button>
+      </div>
+    </form>
+  </dialog>
 </section>
 
 <script>
@@ -259,6 +276,36 @@
     const stepOtp = document.getElementById('AccLoginStepOtp');
     let pendingPhone = '';
     let activeTab = 'orders';
+    const hub = document.getElementById('AccSignedInView');
+    const esc = (v) =>
+      String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const isMobile = () => window.matchMedia('(max-width: 819px)').matches;
+
+    // Generic confirm dialog (cancel order, delete address)
+    const confirmDialog = document.getElementById('AccConfirmDialog');
+    const askConfirm = ({ title, text, yes = 'Yes', no = 'Keep it', danger = true }) =>
+      new Promise((resolve) => {
+        if (!confirmDialog || typeof confirmDialog.showModal !== 'function') {
+          resolve(window.confirm(`${title}\n\n${text}`));
+          return;
+        }
+        document.getElementById('AccConfirmTitle').textContent = title;
+        document.getElementById('AccConfirmText').textContent = text;
+        const yesBtn = document.getElementById('AccConfirmYes');
+        yesBtn.textContent = yes;
+        yesBtn.classList.toggle('nazar-acc__btn-danger', danger);
+        document.getElementById('AccConfirmNo').textContent = no;
+        confirmDialog.returnValue = '';
+        confirmDialog.addEventListener('close', () => resolve(confirmDialog.returnValue === 'confirm'), { once: true });
+        confirmDialog.showModal();
+      });
+    confirmDialog?.addEventListener('click', (e) => {
+      if (e.target === confirmDialog) confirmDialog.close('cancel');
+    });
+
+    const ORDERS_STEP = 5;
+    let ordersShown = ORDERS_STEP;
+    const openOrders = new Set();
 
     const sanitizeReturnPath = (raw) => {
       if (!raw || typeof raw !== 'string') return '';
@@ -326,7 +373,12 @@
     const hashTab = window.location.hash.replace('#', '');
     if (['orders', 'addresses', 'profile', 'wishlist'].includes(hashTab)) {
       activeTab = hashTab;
+      setPanelOpen(true);
     }
+
+    const setPanelOpen = (open) => {
+      hub?.classList.toggle('is-panel-open', open);
+    };
 
     const switchTab = (tabName) => {
       activeTab = tabName;
@@ -346,6 +398,7 @@
       if (list.length === 0) {
         container.innerHTML = `
           <div class="nazar-acc__empty">
+            <span class="nazar-acc__empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5h14l-1 12.5H6z"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/></svg></span>
             <h3>No orders placed yet</h3>
             <p>Once you place a Cash on Delivery order, your tracking &amp; saree details appear here.</p>
             <a href="{{ routes.all_products_collection_url }}" class="button">Explore Sarees</a>
@@ -353,49 +406,77 @@
         return;
       }
 
-      container.innerHTML = list
-        .map((ord) => {
-          const items = Array.isArray(ord.items) ? ord.items : [];
-          const itemsHtml = items
-            .map(
-              (it) => `
-              <div class="nazar-acc__order-item">
-                <img src="${it.image || ''}" alt="${it.title || ''}" width="60" height="75">
-                <div>
-                  <a href="${it.url || '/collections/all'}" class="nazar-acc__order-item-name">${it.title || 'Saree'}</a>
-                  <span>Qty ${it.qty || 1}${it.option ? ' · ' + it.option : ''}</span>
-                </div>
-                <span class="nazar-acc__order-item-price">${store.formatINR((it.price || 0) * (it.qty || 1))}</span>
-              </div>`
-            )
-            .join('');
-          const status = ord.status || 'Confirmed · COD';
-          const isCancelled = status === 'Cancelled';
-          return `
-            <article class="nazar-acc__order-card">
-              <div class="nazar-acc__order-top">
-                <div>
-                  <strong>${ord.id}</strong>
-                  <span>Placed ${ord.date || 'Today'} · ${ord.pay || 'Cash on Delivery (COD)'}</span>
-                </div>
-                <span class="nazar-acc__status ${isCancelled ? 'is-cancelled' : ''}">${status}</span>
+      const CHEV =
+        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+      const cards = list.slice(0, ordersShown).map((ord) => {
+        const items = Array.isArray(ord.items) ? ord.items : [];
+        const count = items.reduce((n, it) => n + Number(it.qty || 1), 0) || ord.itemsCount || 1;
+        const status = ord.status || 'Confirmed · COD';
+        const isCancelled = status === 'Cancelled';
+        const thumbs =
+          items
+            .slice(0, 3)
+            .map((it) => `<img src="${esc(it.image)}" alt="" width="44" height="55" loading="lazy">`)
+            .join('') + (items.length > 3 ? `<span class="nz-order__more">+${items.length - 3}</span>` : '');
+        const itemsHtml = items
+          .map(
+            (it) => `
+            <div class="nz-order__item">
+              <img src="${esc(it.image)}" alt="" width="64" height="80" loading="lazy">
+              <div class="nz-order__item-info">
+                <a href="${esc(it.url || '/collections/all')}">${esc(it.title || 'Saree')}</a>
+                <span>Qty ${esc(it.qty || 1)}${it.option ? ' · ' + esc(it.option) : ''}</span>
               </div>
-              ${itemsHtml ? `<div class="nazar-acc__order-items">${itemsHtml}</div>` : ''}
-              <div class="nazar-acc__order-foot">
-                <div class="nazar-acc__order-ship">
-                  ${ord.address ? `<strong>Deliver to:</strong> ${ord.address.name || ''}, ${ord.address.line || ''}, ${ord.address.city || ''} ${ord.address.pincode || ''}` : `Destination: ${ord.city || ''}`}
-                </div>
-                <div class="nazar-acc__order-right">
-                  <strong>Total: ${store.formatINR(ord.total || 0)}</strong>
-                  <div class="nazar-acc__order-btns">
-                    ${items.length > 0 ? `<button type="button" class="nazar-acc__mini-btn" data-acc-reorder="${ord.id}">Reorder</button>` : ''}
-                    ${!isCancelled ? `<button type="button" class="nazar-acc__mini-btn" data-acc-cancel="${ord.id}">Cancel Order</button>` : ''}
-                  </div>
-                </div>
+              <strong>${store.formatINR((it.price || 0) * (it.qty || 1))}</strong>
+            </div>`
+          )
+          .join('');
+        const addr = ord.address
+          ? `${esc(ord.address.name)}, ${esc(ord.address.line)}, ${esc(ord.address.city)} – ${esc(ord.address.pincode)}`
+          : esc(ord.city || '');
+        return `
+          <details class="nz-order${isCancelled ? ' is-cancelled' : ''}" data-order-id="${esc(ord.id)}" ${openOrders.has(ord.id) ? 'open' : ''}>
+            <summary class="nz-order__summary">
+              <span class="nz-order__thumbs">${thumbs}</span>
+              <span class="nz-order__meta">
+                <span class="nz-order__id">Order ${esc(ord.id)}</span>
+                <span class="nz-order__date">${esc(ord.date || 'Today')} · ${count} item${count === 1 ? '' : 's'}</span>
+              </span>
+              <span class="nz-order__right">
+                <span class="nz-order__status">${esc(status)}</span>
+                <strong class="nz-order__total">${store.formatINR(ord.total || 0)}</strong>
+              </span>
+              <span class="nz-order__chev">${CHEV}</span>
+            </summary>
+            <div class="nz-order__body">
+              ${itemsHtml ? `<div class="nz-order__items">${itemsHtml}</div>` : ''}
+              <dl class="nz-order__info">
+                <div><dt>Deliver to</dt><dd>${addr}</dd></div>
+                <div><dt>Payment</dt><dd>${esc(ord.pay || 'Cash on Delivery (COD)')}</dd></div>
+                <div><dt>Order total</dt><dd>${store.formatINR(ord.total || 0)}</dd></div>
+              </dl>
+              <div class="nz-order__actions">
+                ${items.length > 0 ? `<button type="button" class="nazar-acc__btn-outline" data-acc-reorder="${esc(ord.id)}">Reorder</button>` : ''}
+                ${!isCancelled ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
               </div>
-            </article>`;
-        })
-        .join('');
+            </div>
+          </details>`;
+      });
+
+      const remaining = list.length - ordersShown;
+      container.innerHTML =
+        cards.join('') +
+        (remaining > 0
+          ? `<button type="button" class="nz-orders__more-btn" data-orders-more>Show ${Math.min(ORDERS_STEP, remaining)} more order${Math.min(ORDERS_STEP, remaining) === 1 ? '' : 's'}</button>`
+          : '');
+
+      container.querySelectorAll('details.nz-order').forEach((el) => {
+        el.addEventListener('toggle', () => {
+          if (el.open) openOrders.add(el.dataset.orderId);
+          else openOrders.delete(el.dataset.orderId);
+        });
+      });
     };
 
     const renderAddresses = (store) => {
@@ -404,7 +485,7 @@
       document.getElementById('StatAddressesCount').textContent = String(list.length);
       const container = document.getElementById('AccAddressesList');
       if (list.length === 0) {
-        container.innerHTML = `<div class="nazar-acc__empty"><p>No saved delivery addresses yet. Add one for 1-click COD checkout.</p></div>`;
+        container.innerHTML = `<div class="nazar-acc__empty"><span class="nazar-acc__empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><h3>No saved addresses</h3><p>Add one for faster Cash on Delivery checkout.</p></div>`;
         return;
       }
 
@@ -413,15 +494,17 @@
           (addr) => `
           <div class="nazar-acc__addr-card ${addr.isDefault ? 'is-default' : ''}">
             <div class="nazar-acc__addr-top">
-              <strong>${addr.label || 'Address'} — ${addr.name || ''}</strong>
+              <span class="nazar-acc__addr-label">${esc(addr.label || 'Address')}</span>
               ${addr.isDefault ? '<span class="nazar-acc__default-tag">Default</span>' : ''}
             </div>
-            <p>${addr.address}</p>
-            <p>${addr.city} - ${addr.pincode}</p>
-            <p class="nazar-acc__addr-phone">Mobile: ${addr.phone || ''}</p>
+            <strong class="nazar-acc__addr-name">${esc(addr.name)}</strong>
+            <p>${esc(addr.address)}</p>
+            <p>${esc(addr.city)} – ${esc(addr.pincode)}</p>
+            <p class="nazar-acc__addr-phone">${esc(addr.phone)}</p>
             <div class="nazar-acc__addr-foot">
-              ${!addr.isDefault ? `<button type="button" class="nazar-acc__link-btn" data-addr-default="${addr.id}">Set as Default</button>` : ''}
-              <button type="button" class="nazar-acc__link-btn" data-addr-del="${addr.id}">Delete</button>
+              <button type="button" class="nazar-acc__link-btn" data-addr-edit="${esc(addr.id)}">Edit</button>
+              ${!addr.isDefault ? `<button type="button" class="nazar-acc__link-btn" data-addr-default="${esc(addr.id)}">Set as default</button>` : ''}
+              <button type="button" class="nazar-acc__link-btn nazar-acc__link-btn--danger" data-addr-del="${esc(addr.id)}">Delete</button>
             </div>
           </div>`
         )
@@ -434,17 +517,17 @@
       document.getElementById('StatWishlistCount').textContent = String(list.length);
       const container = document.getElementById('AccWishlistGrid');
       if (list.length === 0) {
-        container.innerHTML = `<div class="nazar-acc__empty"><p>Your wishlist is empty.</p><a href="{{ routes.all_products_collection_url }}" class="button">Browse Sarees</a></div>`;
+        container.innerHTML = `<div class="nazar-acc__empty"><span class="nazar-acc__empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9-9.2C2 7.6 4.1 4.5 7.3 4.5c1.9 0 3.5 1 4.7 2.7 1.2-1.7 2.8-2.7 4.7-2.7 3.2 0 5.3 3.1 4.3 6.3C19.5 15.4 12 20 12 20Z"/></svg></span><h3>Your wishlist is empty</h3><p>Tap the heart on any saree to save it here.</p><a href="{{ routes.all_products_collection_url }}" class="button">Browse Sarees</a></div>`;
         return;
       }
       container.innerHTML = list
         .map(
           (item) => `
           <div class="nazar-acc__wl-card">
-            <a href="${item.url || '/collections/all'}" class="nazar-acc__wl-img">
-              <img src="${item.image || ''}" alt="${item.title || ''}" width="240" height="300">
+            <a href="${esc(item.url || '/collections/all')}" class="nazar-acc__wl-img">
+              <img src="${esc(item.image)}" alt="${esc(item.title)}" width="240" height="300" loading="lazy">
             </a>
-            <a href="${item.url || '/collections/all'}" class="nazar-acc__wl-title">${item.title || ''}</a>
+            <a href="${esc(item.url || '/collections/all')}" class="nazar-acc__wl-title">${esc(item.title)}</a>
             <span class="nazar-acc__wl-price">${store.formatINR(item.price || 0)}</span>
             <button type="button" class="nazar-acc__mini-btn" data-acc-wl-bag="${item.slug}">Move to Bag</button>
           </div>`
@@ -545,6 +628,7 @@
     });
 
     document.getElementById('AccLogoutBtn')?.addEventListener('click', () => {
+      setPanelOpen(false);
       window.NazarStore?.logout();
       stepOtp.hidden = true;
       stepPhone.hidden = false;
@@ -566,8 +650,39 @@
       renderAccount();
     });
 
+    const addrForm = document.getElementById('AccAddressForm');
+    const setAddrMode = (editId) => {
+      if (!addrForm) return;
+      if (editId) addrForm.dataset.editId = editId;
+      else delete addrForm.dataset.editId;
+      document.getElementById('AccAddrFormTitle').textContent = editId ? 'Edit address' : 'New address';
+      document.getElementById('AccAddrSubmitBtn').textContent = editId ? 'Update Address' : 'Save Address';
+    };
+
+    const openEditAddress = (id) => {
+      const addr = window.NazarStore?.getAddresses().find((a) => a.id === id);
+      if (!addr || !addrForm) return;
+      setAddrMode(id);
+      document.getElementById('AddrLabel').value = addr.label || 'Home';
+      document.getElementById('AddrName').value = addr.name || '';
+      document.getElementById('AddrPhone').value = addr.phone || '';
+      document.getElementById('AddrPin').value = addr.pincode || '';
+      document.getElementById('AddrCity').value = addr.city || '';
+      document.getElementById('AddrLine').value = addr.address || '';
+      document.getElementById('AccAddrErr').hidden = true;
+      addrForm.hidden = false;
+      addrForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('AddrName').focus({ preventScroll: true });
+    };
+
     document.getElementById('AccToggleAddAddrBtn')?.addEventListener('click', () => {
       const form = document.getElementById('AccAddressForm');
+      if (form.dataset.editId) {
+        form.reset();
+        setAddrMode(null);
+        form.hidden = false;
+        return;
+      }
       const user = window.NazarStore?.getUser();
       if (user) {
         if (!document.getElementById('AddrName').value) document.getElementById('AddrName').value = user.name || '';
@@ -577,7 +692,9 @@
     });
 
     document.getElementById('AccCancelAddrBtn')?.addEventListener('click', () => {
-      document.getElementById('AccAddressForm').hidden = true;
+      addrForm.reset();
+      setAddrMode(null);
+      addrForm.hidden = true;
     });
 
     document.getElementById('AccAddressForm')?.addEventListener('submit', (e) => {
@@ -596,6 +713,16 @@
         return;
       }
       err.hidden = true;
+      const editId = e.currentTarget.dataset.editId;
+      if (editId) {
+        const existing = window.NazarStore?.getAddresses().find((a) => a.id === editId);
+        window.NazarStore?.saveAddress({ id: editId, label, name, phone, pincode, city, address, isDefault: Boolean(existing?.isDefault) });
+        e.currentTarget.reset();
+        setAddrMode(null);
+        e.currentTarget.hidden = true;
+        renderAddresses(window.NazarStore);
+        return;
+      }
       window.NazarStore?.saveAddress({ label, name, phone, pincode, city, address, isDefault: true });
       if (explicitReturnTo) {
         clearPostLoginReturn();
@@ -614,6 +741,29 @@
       const tabBtn = event.target.closest('[data-acc-tab]');
       if (tabBtn) {
         switchTab(tabBtn.dataset.accTab);
+        setPanelOpen(true);
+        history.replaceState(null, '', `#${tabBtn.dataset.accTab}`);
+        if (isMobile()) window.scrollTo({ top: 0 });
+        return;
+      }
+
+      if (event.target.closest('[data-acc-back]')) {
+        setPanelOpen(false);
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        window.scrollTo({ top: 0 });
+        document.querySelector(`[data-acc-tab="${activeTab}"]`)?.focus({ preventScroll: true });
+        return;
+      }
+
+      if (event.target.closest('[data-orders-more]')) {
+        ordersShown += ORDERS_STEP;
+        renderOrders(store);
+        return;
+      }
+
+      const editBtn = event.target.closest('[data-addr-edit]');
+      if (editBtn) {
+        openEditAddress(editBtn.dataset.addrEdit);
         return;
       }
 
@@ -631,15 +781,34 @@
 
       const delBtn = event.target.closest('[data-addr-del]');
       if (delBtn) {
-        store.removeAddress(delBtn.dataset.addrDel);
-        renderAddresses(store);
+        const id = delBtn.dataset.addrDel;
+        askConfirm({
+          title: 'Delete this address?',
+          text: 'It will be removed from your saved addresses.',
+          yes: 'Delete',
+          no: 'Keep it',
+        }).then((ok) => {
+          if (!ok) return;
+          store.removeAddress(id);
+          renderAddresses(store);
+        });
         return;
       }
 
       const cancelBtn = event.target.closest('[data-acc-cancel]');
       if (cancelBtn) {
-        store.cancelOrder(cancelBtn.dataset.accCancel);
-        renderOrders(store);
+        const id = cancelBtn.dataset.accCancel;
+        askConfirm({
+          title: 'Cancel this order?',
+          text: `Order ${id} will be cancelled. This can’t be undone.`,
+          yes: 'Yes, cancel order',
+          no: 'Keep order',
+        }).then((ok) => {
+          if (!ok) return;
+          openOrders.add(id);
+          store.cancelOrder(id);
+          renderOrders(store);
+        });
         return;
       }
 
@@ -1482,6 +1651,639 @@
   .nazar-acc__wl-price {
     font-size: 0.8125rem;
     color: #444444;
+  }
+
+  /* ================= Redesign (menu, panels, orders, dialog) ================= */
+  .nazar-acc {
+    font-family: var(--nz-font, var(--font-body--family));
+  }
+
+  /* Banner */
+  .nazar-acc .nazar-acc__banner {
+    padding: 24px 28px;
+    border-radius: 4px;
+  }
+
+  .nazar-acc .nazar-acc__avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .nazar-acc .nazar-acc__banner-name {
+    font-size: 20px;
+  }
+
+  .nazar-acc .nazar-acc__banner-stats {
+    grid-template-columns: repeat(3, minmax(84px, 1fr));
+    gap: 10px;
+  }
+
+  .nazar-acc .nazar-acc__stat {
+    padding: 10px 12px;
+    border-radius: 4px;
+  }
+
+  /* Menu */
+  .nazar-acc .nazar-acc__sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 1px solid #e8e8e8;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .nazar-acc .nazar-acc__tab {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 12px 16px;
+    border: 0;
+    border-bottom: 1px solid #f0f0f0;
+    border-left: 2px solid transparent;
+    background: #ffffff;
+    color: #111111;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .nazar-acc .nazar-acc__tab:last-child {
+    border-bottom: 0;
+  }
+
+  .nazar-acc .nazar-acc__tab:hover {
+    background: #fafafa;
+  }
+
+  .nazar-acc .nazar-acc__tab-icon {
+    color: #333333;
+  }
+
+  .nazar-acc .nazar-acc__tab-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .nazar-acc .nazar-acc__tab-label small {
+    font-size: 12px;
+    font-weight: 400;
+    color: #8a8a8a;
+  }
+
+  .nazar-acc .nazar-acc__tab-count {
+    min-width: 26px;
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: #f1f1f1;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .nazar-acc .nazar-acc__tab-chev {
+    color: #9a9a9a;
+  }
+
+  .nazar-acc .nazar-acc__tab--logout {
+    grid-template-columns: 24px minmax(0, 1fr);
+    color: #b3261e;
+  }
+
+  .nazar-acc .nazar-acc__tab--logout .nazar-acc__tab-icon {
+    color: #b3261e;
+  }
+
+  .nazar-acc__back {
+    display: none;
+  }
+
+  /* Desktop: sidebar + panel, active item marked */
+  @media screen and (min-width: 820px) {
+    .nazar-acc .nazar-acc__grid {
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 36px;
+    }
+
+    .nazar-acc .nazar-acc__sidebar {
+      position: sticky;
+      top: calc(var(--header-height, 0px) + 16px);
+    }
+
+    .nazar-acc .nazar-acc__tab.is-active {
+      background: #fafafa;
+      border-left-color: #111111;
+    }
+  }
+
+  /* Phone: menu first, then one panel at a time with a Back button */
+  @media screen and (max-width: 819px) {
+    .nazar-acc {
+      padding-block: 16px 48px;
+    }
+
+    .nazar-acc .nazar-acc__banner {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 18px;
+      padding: 20px;
+    }
+
+    .nazar-acc .nazar-acc__banner-stats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .nazar-acc .nazar-acc__stat strong {
+      font-size: 18px;
+    }
+
+    .nazar-acc .nazar-acc__stat span {
+      font-size: 10px;
+    }
+
+    .nazar-acc .nazar-acc__tab.is-active {
+      background: #ffffff;
+      border-left-color: transparent;
+    }
+
+    .nazar-acc__hub:not(.is-panel-open) .nazar-acc__content {
+      display: none;
+    }
+
+    .nazar-acc__hub.is-panel-open .nazar-acc__sidebar,
+    .nazar-acc__hub.is-panel-open .nazar-acc__banner,
+    .nazar-acc__hub.is-panel-open .nazar-acc__return-banner {
+      display: none;
+    }
+
+    .nazar-acc__back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 16px -4px;
+      padding: 6px 4px;
+      border: 0;
+      background: none;
+      color: #111111;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .nazar-acc .nazar-acc__panel-head {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  }
+
+  /* Panel heading */
+  .nazar-acc .nazar-acc__panel-head h2 {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  /* Empty states */
+  .nazar-acc .nazar-acc__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 40px 20px;
+    border-radius: 4px;
+    text-align: center;
+  }
+
+  .nazar-acc__empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    margin-bottom: 4px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 1px solid #e6e6e6;
+    color: #111111;
+  }
+
+  .nazar-acc .nazar-acc__empty h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .nazar-acc .nazar-acc__empty p {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: #6b6b6b;
+  }
+
+  /* Orders: collapsible cards */
+  .nazar-acc .nazar-acc__orders {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .nz-order {
+    border: 1px solid #e8e8e8;
+    border-radius: 4px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .nz-order[open] {
+    border-color: #cfcfcf;
+  }
+
+  .nz-order__summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto 20px;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .nz-order__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .nz-order__thumbs {
+    display: flex;
+    align-items: center;
+  }
+
+  .nz-order__thumbs img,
+  .nz-order__more {
+    width: 40px;
+    height: 50px;
+    object-fit: cover;
+    border: 2px solid #ffffff;
+    background: #f3f3f3;
+  }
+
+  .nz-order__thumbs > * + * {
+    margin-left: -14px;
+  }
+
+  .nz-order__more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #555555;
+  }
+
+  .nz-order__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .nz-order__id {
+    font-size: 14px;
+    font-weight: 600;
+    color: #111111;
+  }
+
+  .nz-order__date {
+    font-size: 12px;
+    color: #6b6b6b;
+  }
+
+  .nz-order__right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .nz-order__status {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e8f5ec;
+    color: #1d6b3a;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .nz-order.is-cancelled .nz-order__status {
+    background: #fdecea;
+    color: #b3261e;
+  }
+
+  .nz-order__total {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .nz-order__chev {
+    display: inline-flex;
+    color: #8a8a8a;
+    transition: transform 0.2s ease;
+  }
+
+  .nz-order[open] .nz-order__chev {
+    transform: rotate(180deg);
+  }
+
+  .nz-order__body {
+    padding: 4px 16px 16px;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  .nz-order__items {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nz-order__item {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #f3f3f3;
+  }
+
+  .nz-order__item img {
+    width: 56px;
+    height: 70px;
+    object-fit: cover;
+    background: #f3f3f3;
+  }
+
+  .nz-order__item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .nz-order__item-info a {
+    overflow: hidden;
+    color: #111111;
+    font-size: 13px;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nz-order__item-info span {
+    font-size: 12px;
+    color: #6b6b6b;
+  }
+
+  .nz-order__item strong {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .nz-order__info {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0 0;
+  }
+
+  .nz-order__info div {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .nz-order__info dt {
+    font-size: 12px;
+    color: #6b6b6b;
+  }
+
+  .nz-order__info dd {
+    margin: 0;
+    font-size: 13px;
+    color: #111111;
+  }
+
+  .nz-order__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .nz-orders__more-btn {
+    align-self: center;
+    margin-top: 4px;
+    padding: 10px 20px;
+    border: 1px solid #111111;
+    border-radius: 2px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  @media screen and (max-width: 559px) {
+    .nz-order__summary {
+      grid-template-columns: auto minmax(0, 1fr) 18px;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    .nz-order__right {
+      grid-column: 2;
+      grid-row: 2;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nz-order__chev {
+      grid-column: 3;
+      grid-row: 1 / 3;
+    }
+
+    .nz-order__thumbs {
+      grid-row: 1 / 3;
+    }
+
+    .nz-order__body {
+      padding: 4px 12px 14px;
+    }
+
+    .nz-order__info div {
+      grid-template-columns: 90px minmax(0, 1fr);
+    }
+
+    .nz-order__actions {
+      justify-content: stretch;
+    }
+
+    .nz-order__actions > * {
+      flex: 1;
+    }
+  }
+
+  /* Buttons */
+  .nazar-acc .nazar-acc__btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 18px;
+    border: 1px solid #111111;
+    border-radius: 2px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .nazar-acc__btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 18px;
+    border: 1px solid #b3261e;
+    border-radius: 2px;
+    background: #b3261e;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .nazar-acc__btn-text-danger {
+    min-height: 40px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: #b3261e;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .nazar-acc .nazar-acc__link-btn--danger {
+    color: #b3261e;
+  }
+
+  /* Addresses */
+  .nazar-acc__form-title {
+    margin: 0 0 14px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .nazar-acc .nazar-acc__addr-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border: 1px solid #e8e8e8;
+    border-radius: 4px;
+  }
+
+  .nazar-acc .nazar-acc__addr-card.is-default {
+    border-color: #111111;
+  }
+
+  .nazar-acc__addr-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b6b6b;
+  }
+
+  .nazar-acc__addr-name {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .nazar-acc .nazar-acc__addr-card p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #333333;
+  }
+
+  .nazar-acc .nazar-acc__addr-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  /* Confirm dialog */
+  .nazar-acc__confirm {
+    width: min(420px, calc(100vw - 32px));
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: 0 20px 50px rgb(0 0 0 / 0.2);
+  }
+
+  .nazar-acc__confirm::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+
+  .nazar-acc__confirm-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+  }
+
+  .nazar-acc__confirm-card h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .nazar-acc__confirm-card p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #555555;
+  }
+
+  .nazar-acc__confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  @media screen and (max-width: 479px) {
+    .nazar-acc__confirm-actions {
+      flex-direction: column-reverse;
+    }
+
+    .nazar-acc__confirm-actions > * {
+      width: 100%;
+    }
   }
 {% endstylesheet %}
 

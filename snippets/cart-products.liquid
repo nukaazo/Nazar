@@ -58,21 +58,53 @@
   "
 >
   {% if cart.empty? or force_empty %}
-    {%- if shop.customer_accounts_enabled and customer == null -%}
-      {%- assign cart_login_url = routes.account_login_url | append: '?return_to=' | append: routes.cart_url -%}
-      <p>
-        {{ 'actions.log_in_html' | t: link: cart_login_url }}
-      </p>
-    {%- endif -%}
-
-    <a
-      class="button cart-items__empty-button"
-      href="{{ settings.empty_cart_button_link | default: routes.all_products_collection_url }}"
-    >
-      <span class="button-text">
-        {{ 'actions.continue_shopping' | t }}
+    {%- liquid
+      assign nz_shop_url = settings.empty_cart_button_link | default: routes.all_products_collection_url
+      assign nz_login_url = routes.all_products_collection_url | append: '?view=account&return_to=' | append: routes.cart_url
+    -%}
+    <div class="nz-cart-empty" data-nz-cart-empty>
+      <span class="nz-cart-empty__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5h14l-1.1 12.5H6.1z"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/><path d="M9.5 13.5c.7.6 1.5.9 2.5.9s1.8-.3 2.5-.9"/></svg>
       </span>
-    </a>
+      <h2 class="nz-cart-empty__title">Your cart is empty</h2>
+      <p class="nz-cart-empty__text">
+        Looks like you haven’t added anything yet. Explore our latest sarees and find something you love.
+      </p>
+      <a class="button cart-items__empty-button nz-cart-empty__btn" href="{{ nz_shop_url }}">
+        <span class="button-text">{{ 'actions.continue_shopping' | t }}</span>
+      </a>
+
+      {%- if customer -%}
+        <p class="nz-cart-empty__note">
+          Signed in as <strong>{{ customer.first_name | default: customer.email | escape }}</strong> ·
+          <a href="{{ routes.all_products_collection_url }}?view=wishlist">View your wishlist</a>
+        </p>
+      {%- else -%}
+        <p class="nz-cart-empty__note" data-cart-empty-guest>
+          Have an account? <a href="{{ nz_login_url }}">Log in</a> to see your saved items.
+        </p>
+        <p class="nz-cart-empty__note" data-cart-empty-member hidden>
+          Signed in as <strong data-cart-empty-name></strong> ·
+          <a href="{{ routes.all_products_collection_url }}?view=wishlist">View your wishlist</a>
+        </p>
+        <script>
+          (() => {
+            const root = document.currentScript.closest('[data-nz-cart-empty]');
+            const apply = () => {
+              const user = window.NazarStore?.getUser?.();
+              const signedIn = Boolean(user && user.phone);
+              root.querySelector('[data-cart-empty-guest]').hidden = signedIn;
+              root.querySelector('[data-cart-empty-member]').hidden = !signedIn;
+              if (signedIn) root.querySelector('[data-cart-empty-name]').textContent = user.name || `+91 ${user.phone}`;
+            };
+            apply();
+            window.addEventListener('nazar:ready', apply);
+            window.addEventListener('nazar:user-updated', apply);
+            document.addEventListener('DOMContentLoaded', apply);
+          })();
+        </script>
+      {%- endif -%}
+    </div>
   {%- else -%}
     <span
       class="visually-hidden"
@@ -1014,5 +1046,88 @@
       filter: none;
       opacity: 1;
     }
+  }
+
+  /* ===== Empty cart ===== */
+  .cart-page--empty .cart-page__title {
+    display: none;
+  }
+
+  .nz-cart-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 32px 20px 16px;
+    text-align: center;
+    font-family: var(--nz-font, var(--font-body--family));
+  }
+
+  .nz-cart-empty__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 88px;
+    height: 88px;
+    margin-bottom: 8px;
+    border-radius: 50%;
+    background: #f6f6f6;
+    color: #111111;
+  }
+
+  .nz-cart-empty__title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .nz-cart-empty__text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #6b6b6b;
+  }
+
+  .nz-cart-empty .nz-cart-empty__btn {
+    margin-top: 14px;
+    min-height: 50px;
+    padding-inline: 36px;
+    border-radius: 0;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .nz-cart-empty__note {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: #555555;
+  }
+
+  .nz-cart-empty__note[hidden] {
+    display: none;
+  }
+
+  .nz-cart-empty__note a {
+    color: #111111;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* In the cart drawer the drawer heading already says "Your cart is empty" */
+  cart-drawer-component .nz-cart-empty {
+    padding-top: 16px;
+  }
+
+  cart-drawer-component .nz-cart-empty__icon {
+    width: 72px;
+    height: 72px;
+  }
+
+  cart-drawer-component .nz-cart-empty__title {
+    display: none;
   }
 {% endstylesheet %}

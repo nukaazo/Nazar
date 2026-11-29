@@ -5,14 +5,6 @@
 
 <section class="wishlist-page section section--page-width" data-wishlist-page>
   <div class="wishlist-page__inner">
-    <nav class="wishlist-page__breadcrumbs" aria-label="Breadcrumb">
-      <a href="{{ routes.root_url }}">Home</a>
-      <span>/</span>
-      <a href="{{ routes.all_products_collection_url }}">The Saree Edit</a>
-      <span>/</span>
-      <span aria-current="page">Wishlist</span>
-    </nav>
-
     <div class="wishlist-page__header">
       <div>
         <h1 class="wishlist-page__title">Saved Wishlist</h1>
@@ -21,7 +13,7 @@
 
       <div class="wishlist-page__header-actions" id="WishlistBulkActions" hidden>
         <button type="button" class="button wishlist-page__move-all" id="WishlistMoveAllBtn">
-          Move All to Bag
+          Move All to Cart
         </button>
         <a href="{{ routes.cart_url }}?view=checkout" class="button-secondary wishlist-page__checkout-link">
           Checkout →
@@ -32,8 +24,11 @@
     <ul class="wishlist-page__grid" id="WishlistGrid" role="list"></ul>
 
     <div class="wishlist-page__empty" id="WishlistEmpty" hidden>
+      <span class="nz-empty__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9-9.2C2 7.6 4.1 4.5 7.3 4.5c1.9 0 3.5 1 4.7 2.7 1.2-1.7 2.8-2.7 4.7-2.7 3.2 0 5.3 3.1 4.3 6.3C19.5 15.4 12 20 12 20Z"/></svg>
+      </span>
       <h2>Your wishlist is empty</h2>
-      <p>Tap the heart icon on any saree to save it here for quick 1-click checkout later.</p>
+      <p>Tap the <span class="nz-empty__heart" aria-hidden="true">♥</span> on any saree to save it here. Your saved pieces stay ready for a quick checkout.</p>
       <a href="{{ routes.all_products_collection_url }}" class="button wishlist-page__explore-btn">
         Explore The Saree Edit
       </a>
@@ -44,6 +39,9 @@
 
 <script>
   (() => {
+    const esc = (v) =>
+      String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
     const renderWishlist = () => {
       const store = window.NazarStore;
       if (!store) return;
@@ -66,28 +64,31 @@
       grid.hidden = false;
       empty.hidden = true;
       if (bulk) bulk.hidden = false;
-      if (subtitle) subtitle.textContent = `${items.length} saved ${items.length === 1 ? 'drape' : 'drapes'} — move to bag or buy in 1 click.`;
+      if (subtitle) subtitle.textContent = `${items.length} saved ${items.length === 1 ? 'saree' : 'sarees'}`;
 
       grid.innerHTML = items
         .map(
           (item) => `
-          <li class="wishlist-card" data-wishlist-card="${item.slug}">
+          <li class="wishlist-card" data-wishlist-card="${esc(item.slug)}">
             <div class="wishlist-card__media-wrap">
-              <a href="${item.url || '/collections/all'}" class="wishlist-card__media">
-                <img src="${item.image || ''}" alt="${item.title || ''}" loading="lazy" width="768" height="960">
+              <a href="${esc(item.url || '/collections/all')}" class="wishlist-card__media">
+                <img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy" width="768" height="960">
               </a>
-              <button type="button" class="wishlist-card__remove" data-wl-remove="${item.slug}" aria-label="Remove ${item.title}">×</button>
+              <button type="button" class="wishlist-card__remove" data-wl-remove="${esc(item.slug)}" aria-label="Remove ${esc(item.title)} from wishlist">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
             </div>
-            <a href="${item.url || '/collections/all'}" class="wishlist-card__title">${item.title || ''}</a>
-            ${item.color ? `<span class="wishlist-card__meta">${item.color}</span>` : ''}
-            <div class="price-display">
-              <span class="price">${store.formatINR(item.price)}</span>
-              ${item.compare > item.price ? `<span class="compare-at-price">${store.formatINR(item.compare)}</span>` : ''}
-              ${item.off ? `<span class="price-discount-badge">${item.off}</span>` : ''}
+            <div class="wishlist-card__body">
+              <a href="${esc(item.url || '/collections/all')}" class="wishlist-card__title">${esc(item.title)}</a>
+              ${item.color || item.fabric ? `<span class="wishlist-card__meta">${esc([item.color, item.fabric].filter(Boolean).join(' · '))}</span>` : ''}
+              <div class="price-display">
+                <span class="price">${store.formatINR(item.price)}</span>
+                ${item.compare > item.price ? `<span class="compare-at-price">${store.formatINR(item.compare)}</span><span class="price-off">${Math.round(((item.compare - item.price) / item.compare) * 100)}% OFF</span>` : ''}
+              </div>
             </div>
             <div class="wishlist-card__btns">
-              <button type="button" class="button wishlist-card__btn" data-wl-move="${item.slug}">Move to Bag</button>
-              <button type="button" class="button-secondary wishlist-card__buy-btn" data-wl-buy="${item.slug}">Buy Now</button>
+              <button type="button" class="button wishlist-card__btn" data-wl-move="${esc(item.slug)}">Move to Cart</button>
+              <button type="button" class="button-secondary wishlist-card__buy-btn" data-wl-buy="${esc(item.slug)}">Buy Now</button>
             </div>
           </li>`
         )
@@ -355,6 +356,126 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  /* ===== Redesign ===== */
+  .wishlist-page {
+    font-family: var(--nz-font, var(--font-body--family));
+  }
+
+  .wishlist-page .wishlist-page__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    max-width: 440px;
+    margin: 24px auto 0;
+    padding: 48px 24px;
+    text-align: center;
+  }
+
+  .wishlist-page .wishlist-page__empty[hidden] {
+    display: none;
+  }
+
+  .nz-empty__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 84px;
+    height: 84px;
+    margin-bottom: 8px;
+    border-radius: 50%;
+    background: #f6f6f6;
+    color: #111111;
+  }
+
+  .nz-empty__heart {
+    color: var(--nz-heart, #e11d2e);
+  }
+
+  .wishlist-page .wishlist-page__empty h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 500;
+  }
+
+  .wishlist-page .wishlist-page__empty p {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #6b6b6b;
+  }
+
+  .wishlist-page .wishlist-page__explore-btn {
+    min-height: 48px;
+    padding: 0 28px;
+    border-radius: 0;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .wishlist-page .wishlist-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wishlist-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .wishlist-page .wishlist-card__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-height: 2.7em;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #111111;
+    text-decoration: none;
+  }
+
+  .wishlist-page .wishlist-card__meta {
+    font-size: 12px;
+    color: #6b6b6b;
+  }
+
+  .wishlist-page .wishlist-card .price-display {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    font-size: 14px;
+  }
+
+  .wishlist-page .wishlist-card .price {
+    font-weight: 600;
+  }
+
+  .wishlist-page .wishlist-card .compare-at-price {
+    font-size: 12px;
+    color: #8a8a8a;
+    text-decoration: line-through;
+  }
+
+  .wishlist-page .wishlist-card__remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .wishlist-page .wishlist-card__btns {
+    margin-top: auto;
   }
 {% endstylesheet %}
 

@@ -1,0 +1,718 @@
+{%- doc -%}
+  Full-screen product search (Snitch-style).
+  - Opens from any header search button (search-button) or [data-open-nazar-search].
+  - Before typing: recent searches (this browser), trending searches, popular products.
+  - While typing: live product results from Shopify's predictive search, with suggested queries.
+  - Enter / "View all": goes to the full /search results page.
+{%- enddoc -%}
+
+{%- liquid
+  assign trending_raw = 'Banarasi Silk,Organza,Bridal,Party Wear,Georgette,Chiffon,Cotton,Kanjivaram'
+  assign trending = trending_raw | split: ','
+  assign popular_collection = collections['all']
+-%}
+
+<dialog id="NazarSearch" class="nz-search" aria-label="Search products">
+  <div class="nz-search__shell">
+    <form class="nz-search__bar" action="{{ routes.search_url }}" method="get" role="search" data-nz-search-form>
+      <button type="button" class="nz-search__icon-btn" data-nz-search-close aria-label="Close search">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <label for="NazarSearchInput" class="visually-hidden">Search for products</label>
+      <input
+        id="NazarSearchInput"
+        class="nz-search__input"
+        type="search"
+        name="q"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        placeholder="Search sarees, fabrics, colours…"
+        data-nz-search-input
+      >
+      <input type="hidden" name="type" value="product">
+      <button type="button" class="nz-search__icon-btn nz-search__clear" data-nz-search-clear aria-label="Clear search" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <button type="submit" class="nz-search__icon-btn" aria-label="Search">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+    </form>
+
+    <div class="nz-search__body">
+      {%- comment -%} Idle state {%- endcomment -%}
+      <div class="nz-search__idle" data-nz-search-idle>
+        <section class="nz-search__group" data-nz-recent hidden>
+          <div class="nz-search__group-head">
+            <h2 class="nz-search__label">Recent searches</h2>
+            <button type="button" class="nz-search__text-btn" data-nz-recent-clear>Clear all</button>
+          </div>
+          <div class="nz-search__chips" data-nz-recent-list></div>
+        </section>
+
+        <section class="nz-search__group">
+          <h2 class="nz-search__label">Trending searches</h2>
+          <div class="nz-search__chips">
+            {%- for term in trending -%}
+              <button type="button" class="nz-search__chip" data-nz-term="{{ term | strip | escape }}">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+                {{ term | strip | escape }}
+              </button>
+            {%- endfor -%}
+          </div>
+        </section>
+
+        {%- if popular_collection.products.size > 0 -%}
+          <section class="nz-search__group">
+            <h2 class="nz-search__label">Popular right now</h2>
+            <ul class="nz-search__grid" role="list">
+              {%- for item in popular_collection.products limit: 10 -%}
+                {%- liquid
+                  assign img = item.featured_image
+                  assign off = 0
+                  if item.compare_at_price > item.price
+                    assign off = item.compare_at_price | minus: item.price | times: 100 | divided_by: item.compare_at_price
+                  endif
+                -%}
+                <li>
+                  <a href="{{ item.url }}" class="nz-search-card">
+                    <span class="nz-search-card__media">
+                      {%- if img -%}
+                        {{ img | image_url: width: 480 | image_tag: loading: 'lazy', widths: '200, 320, 480', sizes: '(min-width: 990px) 18vw, 45vw', alt: item.title }}
+                      {%- endif -%}
+                    </span>
+                    <span class="nz-search-card__title">{{ item.title | escape }}</span>
+                    <span class="nz-search-card__price">
+                      <span class="nz-search-card__now">{{ item.price | money }}</span>
+                      {%- if off > 0 -%}
+                        <s>{{ item.compare_at_price | money }}</s>
+                        <span class="price-off">{{ off }}% OFF</span>
+                      {%- endif -%}
+                    </span>
+                  </a>
+                </li>
+              {%- endfor -%}
+            </ul>
+          </section>
+        {%- endif -%}
+      </div>
+
+      {%- comment -%} Results state {%- endcomment -%}
+      <div class="nz-search__results" data-nz-search-results hidden aria-live="polite">
+        <div class="nz-search__suggestions" data-nz-suggestions></div>
+        <div class="nz-search__group-head">
+          <h2 class="nz-search__label" data-nz-results-label>Products</h2>
+          <a href="{{ routes.search_url }}" class="nz-search__text-btn" data-nz-view-all hidden>View all</a>
+        </div>
+        <ul class="nz-search__grid" role="list" data-nz-results-grid></ul>
+        <div class="nz-search__empty" data-nz-search-empty hidden>
+          <span class="nz-search__empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8.5 11h5"/></svg>
+          </span>
+          <p class="nz-search__empty-title">No results for “<span data-nz-empty-term></span>”</p>
+          <p class="nz-search__empty-text">Check the spelling or try a broader word like “silk” or “bridal”.</p>
+        </div>
+        <div class="nz-search__loading" data-nz-search-loading hidden>
+          {%- for i in (1..5) -%}<span class="nz-search__skeleton"></span>{%- endfor -%}
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  (() => {
+    const dlg = document.getElementById('NazarSearch');
+    if (!dlg || dlg.__nz) return;
+    dlg.__nz = true;
+
+    const RECENT_KEY = 'nazar-recent-searches';
+    const searchUrl = '{{ routes.search_url }}';
+    const suggestUrl = '{{ routes.predictive_search_url }}';
+    const $ = (sel) => dlg.querySelector(sel);
+    const input = $('[data-nz-search-input]');
+    const form = $('[data-nz-search-form]');
+    const clearBtn = $('[data-nz-search-clear]');
+    const idle = $('[data-nz-search-idle]');
+    const results = $('[data-nz-search-results]');
+    const grid = $('[data-nz-results-grid]');
+    const empty = $('[data-nz-search-empty]');
+    const loading = $('[data-nz-search-loading]');
+    const viewAll = $('[data-nz-view-all]');
+    const suggestionsEl = $('[data-nz-suggestions]');
+    const recentWrap = $('[data-nz-recent]');
+    const recentList = $('[data-nz-recent-list]');
+
+    const esc = (v) =>
+      String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const inr = (value) => {
+      const n = Number(value);
+      if (!Number.isFinite(n)) return '';
+      return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: n % 1 ? 2 : 0 });
+    };
+
+    // ---------- recent searches ----------
+    const getRecent = () => {
+      try {
+        return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    };
+    const saveRecent = (term) => {
+      const t = term.trim();
+      if (!t) return;
+      const list = [t, ...getRecent().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 8);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+      } catch {}
+    };
+    const renderRecent = () => {
+      const list = getRecent();
+      recentWrap.hidden = list.length === 0;
+      recentList.innerHTML = list
+        .map(
+          (t) => `<button type="button" class="nz-search__chip" data-nz-term="${esc(t)}">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+            ${esc(t)}</button>`
+        )
+        .join('');
+    };
+
+    // ---------- open / close ----------
+    let returnFocus = null;
+    const open = (term = '') => {
+      returnFocus = document.activeElement;
+      renderRecent();
+      if (!dlg.open) dlg.showModal();
+      document.documentElement.classList.add('nz-search-open');
+      input.value = term;
+      onInput();
+      requestAnimationFrame(() => input.focus());
+    };
+    const close = () => {
+      if (dlg.open) dlg.close();
+    };
+    dlg.addEventListener('close', () => {
+      document.documentElement.classList.remove('nz-search-open');
+      if (returnFocus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
+    });
+    window.NazarOpenSearch = open;
+
+    // Header search buttons open this instead of the theme modal
+    document.addEventListener(
+      'click',
+      (event) => {
+        const trigger = event.target.closest('search-button button, [data-open-nazar-search]');
+        if (!trigger) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        open();
+      },
+      true
+    );
+
+    // Ctrl/Cmd + K
+    document.addEventListener('keydown', (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        dlg.open ? close() : open();
+      }
+    });
+
+    $('[data-nz-search-close]').addEventListener('click', close);
+
+    // ---------- searching ----------
+    let timer = null;
+    let controller = null;
+
+    const showIdle = () => {
+      idle.hidden = false;
+      results.hidden = true;
+    };
+
+    const card = (p) => {
+      const price = Number(p.price);
+      const compare = Number(p.compare_at_price_max || p.compare_at_price || 0);
+      const off = compare > price ? Math.round(((compare - price) / compare) * 100) : 0;
+      const img = p.featured_image?.url || p.image || '';
+      const sized = img ? img + (img.includes('?') ? '&' : '?') + 'width=480' : '';
+      return `<li>
+        <a href="${esc(p.url)}" class="nz-search-card">
+          <span class="nz-search-card__media">${sized ? `<img src="${esc(sized)}" alt="${esc(p.title)}" loading="lazy" width="480" height="600">` : ''}
+            ${p.available === false ? '<span class="nz-search-card__tag">Sold out</span>' : ''}
+          </span>
+          <span class="nz-search-card__title">${esc(p.title)}</span>
+          <span class="nz-search-card__price">
+            <span class="nz-search-card__now">${inr(price)}</span>
+            ${off > 0 ? `<s>${inr(compare)}</s><span class="price-off">${off}% OFF</span>` : ''}
+          </span>
+        </a>
+      </li>`;
+    };
+
+    const run = async (term) => {
+      controller?.abort();
+      controller = new AbortController();
+      loading.hidden = false;
+      grid.innerHTML = '';
+      empty.hidden = true;
+      suggestionsEl.innerHTML = '';
+
+      const url = new URL(suggestUrl + '.json', location.origin);
+      url.searchParams.set('q', term);
+      url.searchParams.set('resources[type]', 'product,query');
+      url.searchParams.set('resources[limit]', '10');
+      url.searchParams.set('resources[options][unavailable_products]', 'last');
+      url.searchParams.set('resources[options][fields]', 'title,product_type,variants.title,vendor,tag,body');
+
+      try {
+        const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        if (input.value.trim() !== term) return;
+        const products = data?.resources?.results?.products || [];
+        const queries = (data?.resources?.results?.queries || []).slice(0, 5);
+
+        loading.hidden = true;
+        suggestionsEl.innerHTML = queries.length
+          ? queries
+              .map(
+                (q) => `<button type="button" class="nz-search__suggestion" data-nz-term="${esc(q.text)}">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <span>${q.styled_text || esc(q.text)}</span></button>`
+              )
+              .join('')
+          : '';
+
+        grid.innerHTML = products.map(card).join('');
+        empty.hidden = products.length > 0;
+        $('[data-nz-empty-term]').textContent = term;
+        viewAll.hidden = products.length === 0;
+        viewAll.href = `${searchUrl}?q=${encodeURIComponent(term)}&type=product`;
+        viewAll.textContent = 'View all results';
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        loading.hidden = true;
+        empty.hidden = false;
+        $('[data-nz-empty-term]').textContent = term;
+      }
+    };
+
+    const onInput = () => {
+      const term = input.value.trim();
+      clearBtn.hidden = input.value.length === 0;
+      clearTimeout(timer);
+      if (term.length < 2) {
+        controller?.abort();
+        showIdle();
+        return;
+      }
+      idle.hidden = true;
+      results.hidden = false;
+      timer = setTimeout(() => run(term), 220);
+    };
+
+    input.addEventListener('input', onInput);
+
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      onInput();
+      input.focus();
+    });
+
+    form.addEventListener('submit', (event) => {
+      const term = input.value.trim();
+      if (!term) {
+        event.preventDefault();
+        input.focus();
+        return;
+      }
+      saveRecent(term);
+    });
+
+    dlg.addEventListener('click', (event) => {
+      const chip = event.target.closest('[data-nz-term]');
+      if (chip) {
+        input.value = chip.dataset.nzTerm;
+        saveRecent(input.value);
+        onInput();
+        input.focus();
+        return;
+      }
+      if (event.target.closest('[data-nz-recent-clear]')) {
+        try {
+          localStorage.removeItem(RECENT_KEY);
+        } catch {}
+        renderRecent();
+        return;
+      }
+      const productLink = event.target.closest('.nz-search-card');
+      if (productLink && input.value.trim().length >= 2) saveRecent(input.value);
+    });
+  })();
+</script>
+
+<style>
+  .nz-search {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #ffffff;
+    color: #111111;
+    font-family: var(--nz-font, var(--font-body--family));
+  }
+
+  .nz-search::backdrop {
+    background: rgb(0 0 0 / 0.3);
+  }
+
+  html.nz-search-open {
+    overflow: hidden;
+  }
+
+  .nz-search__shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .nz-search__bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: min(100%, 1200px);
+    margin: 0 auto;
+    padding: 14px var(--page-margin, 16px);
+    background: #ffffff;
+    border-bottom: 1px solid #ececec;
+  }
+
+  .nz-search__icon-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #111111;
+    cursor: pointer;
+  }
+
+  .nz-search__icon-btn[hidden] {
+    display: none;
+  }
+
+  .nz-search__input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0 8px;
+    border: 0 !important;
+    background: transparent;
+    color: #111111;
+    font: inherit;
+    font-size: 18px;
+    box-shadow: none !important;
+    outline: none !important;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .nz-search__input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .nz-search__input::placeholder {
+    color: #9a9a9a;
+  }
+
+  .nz-search__body {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .nz-search__idle,
+  .nz-search__results {
+    width: min(100%, 1200px);
+    margin: 0 auto;
+    padding: 20px var(--page-margin, 16px) 48px;
+  }
+
+  .nz-search__idle[hidden],
+  .nz-search__results[hidden],
+  [data-nz-recent][hidden],
+  .nz-search__empty[hidden],
+  .nz-search__loading[hidden],
+  .nz-search__text-btn[hidden] {
+    display: none;
+  }
+
+  .nz-search__group + .nz-search__group {
+    margin-top: 28px;
+  }
+
+  .nz-search__group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .nz-search__label {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .nz-search__text-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #111111;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .nz-search__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .nz-search__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid #e2e2e2;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .nz-search__chip:hover {
+    border-color: #111111;
+  }
+
+  .nz-search__chip svg {
+    color: #8a8a8a;
+  }
+
+  .nz-search__suggestions {
+    display: flex;
+    flex-direction: column;
+    margin: -8px 0 20px;
+  }
+
+  .nz-search__suggestion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid #f2f2f2;
+    background: none;
+    color: #333333;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .nz-search__suggestion svg {
+    flex: 0 0 auto;
+    color: #9a9a9a;
+  }
+
+  .nz-search__suggestion mark {
+    background: none;
+    color: #111111;
+    font-weight: 700;
+  }
+
+  .nz-search__grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 24px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nz-search-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .nz-search-card__media {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    background: #f4f4f4;
+  }
+
+  .nz-search-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+
+  @media (hover: hover) {
+    .nz-search-card:hover .nz-search-card__media img {
+      transform: scale(1.04);
+    }
+  }
+
+  .nz-search-card__tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 3px 8px;
+    background: rgb(255 255 255 / 0.92);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .nz-search-card__title {
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.35;
+    color: #333333;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nz-search-card__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+    font-size: 13px;
+  }
+
+  .nz-search-card__now {
+    font-weight: 600;
+  }
+
+  .nz-search-card__price s {
+    font-size: 12px;
+    color: #8a8a8a;
+  }
+
+  .nz-search__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 48px 16px;
+    text-align: center;
+  }
+
+  .nz-search__empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: 8px;
+    border-radius: 50%;
+    background: #f6f6f6;
+  }
+
+  .nz-search__empty-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .nz-search__empty-text {
+    margin: 0;
+    font-size: 13px;
+    color: #6b6b6b;
+  }
+
+  .nz-search__loading {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .nz-search__skeleton {
+    aspect-ratio: 3 / 4;
+    background: linear-gradient(90deg, #f3f3f3 0%, #fafafa 50%, #f3f3f3 100%);
+    background-size: 200% 100%;
+    animation: nz-shimmer 1.2s linear infinite;
+  }
+
+  @keyframes nz-shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nz-search__skeleton {
+      animation: none;
+    }
+  }
+
+  @media screen and (max-width: 989px) {
+    .nz-search__grid,
+    .nz-search__loading {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    .nz-search__bar {
+      padding: 8px 8px;
+      padding-top: calc(8px + env(safe-area-inset-top));
+    }
+
+    .nz-search__input {
+      font-size: 16px; /* 16px stops iOS zooming into the field */
+    }
+
+    .nz-search__grid,
+    .nz-search__loading {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px 10px;
+    }
+
+    .nz-search__loading .nz-search__skeleton:nth-child(n + 5) {
+      display: none;
+    }
+
+    .nz-search-card__title,
+    .nz-search-card__price {
+      font-size: 12px;
+    }
+  }
+</style>
