@@ -34,7 +34,7 @@
       <button
         type="button"
         class="pdp-icon-action"
-        data-wishlist-toggle="{{ product_key }}"
+        {% render 'pdp-wishlist-attrs', product: current_product %}
         aria-pressed="false"
         aria-label="Save to wishlist"
       >
@@ -68,29 +68,6 @@
   if (!window.__nazarPdpActionsBound) {
     window.__nazarPdpActionsBound = true;
 
-    const getWishlist = () => {
-      try {
-        return JSON.parse(localStorage.getItem('nazar-wishlist') || '[]');
-      } catch {
-        return [];
-      }
-    };
-
-    const syncWishlistButtons = () => {
-      const saved = getWishlist();
-      document.querySelectorAll('[data-wishlist-toggle]').forEach((btn) => {
-        const key = btn.getAttribute('data-wishlist-toggle');
-        const active = saved.includes(key);
-        btn.classList.toggle('is-saved', active);
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-        const label = btn.querySelector('[data-wishlist-label]');
-        if (label) label.textContent = active ? 'Saved' : 'Save';
-      });
-    };
-
-    document.addEventListener('DOMContentLoaded', syncWishlistButtons);
-    if (document.readyState !== 'loading') syncWishlistButtons();
-
     document.addEventListener('click', async (event) => {
       const reviewsLink = event.target.closest('[data-scroll-to-reviews]');
       if (reviewsLink) {
@@ -103,23 +80,6 @@
           target.style.scrollMarginTop = `${offset}px`;
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
-        return;
-      }
-
-      const wishBtn = event.target.closest('[data-wishlist-toggle]');
-      if (wishBtn) {
-        const key = wishBtn.getAttribute('data-wishlist-toggle');
-        const list = getWishlist();
-        const idx = list.indexOf(key);
-        if (idx === -1) {
-          list.push(key);
-        } else {
-          list.splice(idx, 1);
-        }
-        try {
-          localStorage.setItem('nazar-wishlist', JSON.stringify(list));
-        } catch {}
-        syncWishlistButtons();
         return;
       }
 
@@ -255,13 +215,13 @@
   }
 
   .pdp-icon-action.is-saved {
-    border-color: #8c2d2d;
-    color: #8c2d2d;
+    border-color: var(--nz-heart, #e11d2e);
+    color: var(--nz-heart, #e11d2e);
   }
 
   .pdp-icon-action.is-saved svg {
-    fill: #8c2d2d;
-    stroke: #8c2d2d;
+    fill: var(--nz-heart, #e11d2e);
+    stroke: var(--nz-heart, #e11d2e);
   }
 {% endstylesheet %}
 

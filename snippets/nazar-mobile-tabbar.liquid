@@ -24,7 +24,7 @@
     <button
       type="button"
       class="nz-pdp-bar__wish"
-      data-wishlist-toggle="{{ product.id }}"
+      {% render 'pdp-wishlist-attrs', product: product %}
       aria-pressed="false"
       aria-label="Save to wishlist"
     >
@@ -176,6 +176,11 @@
       border: 1px solid #000000;
     }
 
+    .nz-pdp-bar__wish.is-saved {
+      color: var(--nz-heart, #e11d2e);
+      border-color: var(--nz-heart, #e11d2e);
+    }
+
     .nz-pdp-bar__wish svg {
       width: 18px;
       height: 18px;
@@ -183,8 +188,8 @@
     }
 
     .nz-pdp-bar__wish.is-saved svg path {
-      fill: #8c2d2d;
-      stroke: #8c2d2d;
+      fill: var(--nz-heart, #e11d2e);
+      stroke: var(--nz-heart, #e11d2e);
     }
 
     .nz-pdp-bar__add {

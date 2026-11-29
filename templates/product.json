@@ -474,8 +474,8 @@
               "settings": {
                 "badge_text": "Mega Deal",
                 "coupon_code": "B2G1",
-                "deal_percent": 33,
-                "deal_flat": 0,
+                "deal_percent": 10,
+                "deal_flat": 100,
                 "coupon_points": "Buy 2 items get 3rd FREE\nExtra ₹50 OFF on Prepaid\nFor 1st Time Buyers only",
                 "free_title": "Claim Free:",
                 "free_subtitle": "order above ₹1499",
@@ -483,7 +483,10 @@
                 "padding-block-start": 4,
                 "padding-block-end": 0,
                 "padding-inline-start": 0,
-                "padding-inline-end": 0
+                "padding-inline-end": 0,
+                "deal_type": "bxgy",
+                "buy_qty": 2,
+                "get_qty": 1
               },
               "blocks": {}
             },

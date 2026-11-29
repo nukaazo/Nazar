@@ -25,7 +25,7 @@
     <button
       type="button"
       class="pdp-overlay__btn pdp-overlay__wish"
-      data-wishlist-toggle="{{ product.id }}"
+      {% render 'pdp-wishlist-attrs', product: product %}
       aria-pressed="false"
       aria-label="Save to wishlist"
     >
@@ -62,16 +62,105 @@
 </script>
 
 <style>
-  .pdp-overlay {
+  /* No site header on the product page (any screen size) */
+  body:has(.pdp-overlay) #header-group {
     display: none;
   }
 
-  @media screen and (max-width: 749px) {
-    /* Photo runs to the top edge: no site header on the phone product page */
-    body:has(.pdp-overlay) #header-group {
+  /* Desktop: slim action row at the top of the product section */
+  @media screen and (min-width: 750px) {
+    {{ scope }} {
+      position: relative;
+      padding-top: 64px;
+    }
+
+    .pdp-overlay {
+      position: absolute;
+      top: 12px;
+      left: var(--page-margin, 40px);
+      right: var(--page-margin, 40px);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pdp-overlay__actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pdp-overlay__btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #111111;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .pdp-overlay__btn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .pdp-overlay__back {
+      width: auto;
+      gap: 4px;
+    }
+
+    .pdp-overlay__back::after {
+      content: 'Back';
+      font-size: 14px;
+    }
+
+    .pdp-overlay__wish.is-saved svg path:first-child {
+      fill: var(--nz-heart, #e11d2e);
+      stroke: var(--nz-heart, #e11d2e);
+    }
+
+    .pdp-overlay__count {
+      position: absolute;
+      top: 2px;
+      right: 0;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--nz-accent, #e16e50);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 16px;
+      text-align: center;
+    }
+
+    .pdp-overlay__count[hidden],
+    .pdp-overlay__toast {
       display: none;
     }
 
+    .pdp-overlay__btn.is-copied .pdp-overlay__toast {
+      display: block;
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      padding: 4px 8px;
+      background: #000000;
+      color: #ffffff;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+  }
+
+  @media screen and (max-width: 749px) {
     {{ scope }} {
       position: relative;
     }
@@ -113,7 +202,6 @@
       text-decoration: none;
       cursor: pointer;
       pointer-events: auto;
-      filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.85));
     }
 
     .pdp-overlay__btn svg {
@@ -127,8 +215,8 @@
     }
 
     .pdp-overlay__wish.is-saved svg path:first-child {
-      fill: #8c2d2d;
-      stroke: #8c2d2d;
+      fill: var(--nz-heart, #e11d2e);
+      stroke: var(--nz-heart, #e11d2e);
     }
 
     .pdp-overlay__count {

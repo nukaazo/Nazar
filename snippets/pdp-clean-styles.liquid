@@ -2,6 +2,16 @@
   Clean, Snitch-style presentation for the main product section.
   Scoped to the section id so it only affects the product page's main section.
 
+  Type scale (desktop / phone) — every text on the product page uses one of these:
+    title      20 / 18  regular   product name
+    price      24 / 22  bold      selling price (sale colour when discounted)
+    mrp        16 / 14  regular   struck-through MRP
+    off        13 / 12  bold      "40% OFF" in --nz-discount
+    label      14 / 13  bold caps section labels (SIZE, DELIVERY, accordion titles)
+    body       14 / 13  regular   descriptions, lists, delivery copy
+    small      12 / 12  regular   tax note, helper text
+    button     15 / 14  medium    ADD TO CART
+
   @param {string} scope - CSS selector for the section wrapper
 
   @example
@@ -10,23 +20,47 @@
 
 <style>
   {{ scope }} .product-details {
-    --pdp-ink: #000000;
-    --pdp-muted: #6f6f6f;
-    --pdp-line: #d9d9d9;
-    --pdp-soft: #f1eeed;
-    --pdp-accent: #d4512f;
+    --pdp-ink: var(--nz-ink, #000000);
+    --pdp-muted: var(--nz-muted, #6b6b6b);
+    --pdp-line: #dedede;
+    --pdp-soft: var(--nz-chip, #f3f3f3);
+    --pdp-sale: var(--nz-sale, #d33c3a);
+    --pdp-off: var(--nz-discount, #d33c3a);
 
-    font-family: var(--snitch-font, var(--font-body--family));
+    --pdp-fs-title: 20px;
+    --pdp-fs-price: 24px;
+    --pdp-fs-mrp: 16px;
+    --pdp-fs-off: 13px;
+    --pdp-fs-label: 14px;
+    --pdp-fs-body: 14px;
+    --pdp-fs-small: 12px;
+    --pdp-fs-button: 15px;
+
+    font-family: var(--nz-font, var(--font-body--family));
+    font-size: var(--pdp-fs-body);
+    color: var(--pdp-ink);
+  }
+
+  @media screen and (max-width: 749px) {
+    {{ scope }} .product-details {
+      --pdp-fs-title: 18px;
+      --pdp-fs-price: 22px;
+      --pdp-fs-mrp: 14px;
+      --pdp-fs-off: 12px;
+      --pdp-fs-label: 13px;
+      --pdp-fs-body: 13px;
+      --pdp-fs-button: 14px;
+    }
   }
 
   /* ---------- Title ---------- */
   {{ scope }} .product-details h1 {
     margin: 0;
     font-family: inherit;
-    font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.625rem);
+    font-size: var(--pdp-fs-title);
     font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.3;
+    letter-spacing: -0.005em;
+    line-height: 1.35;
     color: var(--pdp-ink);
   }
 
@@ -34,35 +68,38 @@
   {{ scope }} .product-details .price-display {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 12px;
+    align-items: baseline;
+    gap: 4px 10px;
   }
 
   {{ scope }} .product-details .price-display .price {
-    font-size: clamp(1.5rem, 1.35rem + 0.5vw, 1.875rem);
+    font-size: var(--pdp-fs-price);
     font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--pdp-accent);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: var(--pdp-sale);
   }
 
   {{ scope }} .product-details .price-display .compare-at-price {
-    font-size: 1.125rem;
+    font-size: var(--pdp-fs-mrp);
     font-weight: 400;
-    color: var(--pdp-ink);
+    color: var(--pdp-muted);
     text-decoration: line-through;
     text-decoration-thickness: 1px;
   }
 
   {{ scope }} .product-details .price-display .price-discount-badge {
-    padding: 6px 12px;
+    align-self: center;
+    padding: 3px 8px;
     border: 0;
-    border-radius: 0;
-    background: var(--pdp-soft);
-    color: var(--pdp-ink);
-    font-size: 1rem;
-    font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
+    border-radius: 2px;
+    background: rgb(211 60 58 / 0.08);
+    color: var(--pdp-off);
+    font-size: var(--pdp-fs-off);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+    text-transform: uppercase;
   }
 
   /* Only one price: show it in black */
@@ -71,10 +108,19 @@
   }
 
   {{ scope }} .product-details .tax-note.tax-note.tax-note {
-    margin-top: 10px;
-    font-size: 0.875rem;
+    margin-top: 6px;
+    font-size: var(--pdp-fs-small);
     font-weight: 400;
     color: var(--pdp-muted);
+  }
+
+  /* ---------- Rating row ---------- */
+  {{ scope }} .pdp-rating-count {
+    font-size: var(--pdp-fs-body);
+  }
+
+  {{ scope }} .pdp-rating-badge {
+    font-size: var(--pdp-fs-small);
   }
 
   /* ---------- Size picker ---------- */
@@ -83,12 +129,17 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    margin-block-end: 14px;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
+    margin-block-end: 12px;
+    font-size: var(--pdp-fs-label);
+    font-weight: 700;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--pdp-ink);
+  }
+
+  {{ scope }} .variant-option__swatch-value {
+    font-weight: 400;
+    color: var(--pdp-muted);
   }
 
   {{ scope }} .variant-option__size-guide-btn {
@@ -96,9 +147,9 @@
     border: 0;
     background: none;
     color: var(--pdp-ink);
-    font-size: 0.875rem;
+    font-size: var(--pdp-fs-small);
     font-weight: 500;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -112,13 +163,13 @@
   }
 
   {{ scope }} .variant-option--buttons:not(.variant-option--swatches) .variant-option__button-label {
-    min-width: 64px;
-    min-height: 56px;
+    min-width: 60px;
+    min-height: 52px;
     margin-inline-start: -1px;
     margin-block-start: -1px;
     border-radius: 0;
     border-color: var(--pdp-line);
-    font-size: 1rem;
+    font-size: var(--pdp-fs-body);
     font-weight: 400;
     letter-spacing: 0;
   }
@@ -133,6 +184,11 @@
     border-color: var(--pdp-ink);
   }
 
+  /* ---------- Trust band ---------- */
+  {{ scope }} .product-trust-strip__title {
+    font-size: var(--pdp-fs-small);
+  }
+
   /* ---------- Add to cart ---------- */
   {{ scope }} .quantity-selector-wrapper {
     display: none;
@@ -145,14 +201,15 @@
   {{ scope }} .product-form-buttons .add-to-cart-button,
   {{ scope }} .product-form-buttons button[name='add'] {
     width: 100%;
-    min-height: 58px;
+    min-height: 54px;
     border-radius: 0;
     background: var(--pdp-ink);
     color: #ffffff;
     border-color: var(--pdp-ink);
-    font-size: 1.0625rem;
-    font-weight: 400;
-    letter-spacing: 0.02em;
+    box-shadow: none;
+    font-size: var(--pdp-fs-button);
+    font-weight: 500;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
@@ -162,11 +219,32 @@
   }
 
   {{ scope }} .shopify-payment-button__button {
-    min-height: 52px;
+    min-height: 50px;
     border-radius: 0 !important;
   }
 
-  /* ---------- Accordions (Delivery / Description / Returns …) ---------- */
+  {{ scope }} .pdp-stepper__value {
+    font-size: var(--pdp-fs-button);
+  }
+
+  /* ---------- Delivery ---------- */
+  {{ scope }} .pdp-delivery-check__label {
+    font-size: var(--pdp-fs-label);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  {{ scope }} .pdp-delivery-check__hint,
+  {{ scope }} .pdp-delivery-check__result {
+    font-size: var(--pdp-fs-small);
+  }
+
+  {{ scope }} .pdp-delivery-check__input,
+  {{ scope }} .pdp-delivery-check__btn {
+    font-size: var(--pdp-fs-body);
+  }
+
+  /* ---------- Accordions (Description / Highlights / Returns …) ---------- */
   {{ scope }} .product-details .accordion {
     border-top: 1px solid var(--pdp-line);
   }
@@ -176,12 +254,12 @@
   }
 
   {{ scope }} .product-details .details__header {
-    min-height: 68px;
-    padding-block: 18px;
+    min-height: 56px;
+    padding-block: 16px;
     font-family: inherit;
-    font-size: 1rem;
+    font-size: var(--pdp-fs-label);
     font-weight: 400;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--pdp-ink);
   }
@@ -190,31 +268,32 @@
     font-weight: 700;
   }
 
-  {{ scope }} .product-details .details-content {
-    padding-block-end: 20px;
-    font-size: 0.875rem;
-    line-height: 1.65;
-    color: rgb(0 0 0 / 0.78);
+  {{ scope }} .product-details .details-content,
+  {{ scope }} .product-details .details-content .rte,
+  {{ scope }} .product-details .details-content p {
+    font-size: var(--pdp-fs-body);
+    line-height: 1.6;
+    color: #333333;
   }
 
-  /* ---------- Mobile ---------- */
+  {{ scope }} .product-details .details-content {
+    padding-block-end: 18px;
+  }
+
   @media screen and (max-width: 749px) {
     {{ scope }} .variant-option--buttons:not(.variant-option--swatches) .variant-option__button-label {
-      min-width: 56px;
-      min-height: 50px;
-      font-size: 0.9375rem;
+      min-width: 54px;
+      min-height: 48px;
     }
 
     {{ scope }} .product-form-buttons .add-to-cart-button,
     {{ scope }} .product-form-buttons button[name='add'] {
-      min-height: 54px;
-      font-size: 1rem;
+      min-height: 50px;
     }
 
     {{ scope }} .product-details .details__header {
-      min-height: 60px;
-      padding-block: 16px;
-      font-size: 0.9375rem;
+      min-height: 52px;
+      padding-block: 14px;
     }
   }
 </style>

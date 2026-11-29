@@ -1,0 +1,12 @@
+{%- doc -%}
+  Data attributes that let NazarStore save the current product to the wishlist
+  with the same shape as the homepage / collection cards (slug = handle).
+
+  @param {product} product - Product to describe
+{%- enddoc -%}
+{%- liquid
+  assign wl_image = product.featured_image | image_url: width: 720
+  assign wl_price = product.price | divided_by: 100
+  assign wl_compare = product.compare_at_price | divided_by: 100
+-%}
+data-wishlist-toggle="{{ product.handle | escape }}" data-slug="{{ product.handle | escape }}" data-title="{{ product.title | escape }}" data-price-num="{{ wl_price }}" data-compare-num="{{ wl_compare }}" data-image="{{ wl_image }}" data-url="{{ product.url | escape }}"
