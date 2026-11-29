@@ -204,25 +204,29 @@
   {%- comment -%} ───── 3. Sticky tab bar + phone bar ───── {%- endcomment -%}
   <div class="plp__sticky">
     {%- comment -%}
-      Collection chips: "All" first, then grouped shortcuts (Offers · Trending ·
-      Occasion · Weave & fabric). Each chip is a block, see snippets/plp-chip.
+      Collection tabs (Snitch style): ALL first, then the shortcut blocks in order.
+      The tab for the current page is bold with a thick underline.
     {%- endcomment -%}
     {%- if section.blocks.size > 0 -%}
-      {%- assign all_on = false -%}
-      {%- if collection.handle == 'all' and active_chip_id == blank and current_tags == empty and price_max_now == nil -%}{%- assign all_on = true -%}{%- endif -%}
-      <nav class="plp__chiprow" aria-label="Shop by collection">
-        <a href="{{ routes.all_products_collection_url }}" class="plp__chip{% if all_on %} is-active{% endif %}"{% if all_on %} aria-current="page"{% endif %}>All</a>
-        {%- assign last_group = '' -%}
+      {%- liquid
+        assign all_on = false
+        assign own_tab = false
+        if active_chip_id == blank
+          if collection.handle == 'all'
+            assign all_on = true
+          else
+            # e.g. a "Winter Edit" collection with no tab of its own: show it, selected
+            assign own_tab = true
+          endif
+        endif
+      -%}
+      <nav class="plp__tabs" aria-label="Shop by collection">
+        <a href="{{ routes.all_products_collection_url }}" class="plp__tab{% if all_on %} is-active{% endif %}"{% if all_on %} aria-current="page"{% endif %}>All</a>
+        {%- if own_tab -%}
+          <a href="{{ collection.url }}" class="plp__tab is-active" aria-current="page">{{ collection.title | escape }}</a>
+        {%- endif -%}
         {%- for block in section.blocks -%}
-          {%- capture chip -%}{%- render 'plp-chip', block: block, active_chip_id: active_chip_id -%}{%- endcapture -%}
-          {%- if chip != blank -%}
-            {%- assign group = block.settings.group | strip -%}
-            {%- if group != last_group and group != blank -%}
-              <span class="plp__chipgroup" aria-hidden="true">{{ group | escape }}</span>
-            {%- endif -%}
-            {%- assign last_group = group -%}
-            {{ chip }}
-          {%- endif -%}
+          {%- render 'plp-chip', block: block, active_chip_id: active_chip_id -%}
         {%- endfor -%}
       </nav>
     {%- endif -%}
@@ -443,6 +447,18 @@
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
+    // Stick the tab bar flush under the site header, whatever its real height
+    const header = document.querySelector('#header-component, header-component, .header-section');
+    const setStickyTop = () => {
+      if (!header) return;
+      const bottom = Math.max(0, Math.round(header.getBoundingClientRect().bottom));
+      root.style.setProperty('--plp-sticky-top', `${bottom}px`);
+    };
+    setStickyTop();
+    window.addEventListener('scroll', setStickyTop, { passive: true });
+    window.addEventListener('resize', setStickyTop);
+    if (header && 'ResizeObserver' in window) new ResizeObserver(setStickyTop).observe(header);
+
 
     try {
       const saved = sessionStorage.getItem('plp-cols');
@@ -523,15 +539,15 @@
     .plp__titlebar { padding-block: 32px 20px; }
   }
 
-  /* Display serif, as on the homepage hero headlines — lighter than the old bold caps */
+  /* Poppins heading, Snitch-style uppercase title */
   .plp__title {
     margin: 0;
-    font-family: var(--nz-font-display);
+    font-family: var(--nz-font-heading);
     font-size: calc(var(--nz-fs-h2) + 4px);
-    font-weight: 500;
-    font-optical-sizing: auto;
-    line-height: 1.05;
+    font-weight: 600;
+    line-height: 1.1;
     letter-spacing: -0.01em;
+    text-transform: uppercase;
     color: var(--nz-ink, #000);
   }
 
@@ -634,80 +650,71 @@
   /* Sticky controls */
   .plp__sticky {
     position: sticky;
-    top: var(--header-height, 60px);
+    top: var(--plp-sticky-top, var(--header-height, 60px));
     z-index: 5;
     background: #fff;
   }
 
-  /* 3. Collection chips: one scrollable row, small group labels between sets */
-  .plp__chiprow {
+  /* 3. Tabs: thin rule above and below, bold + thick underline on the selected tab */
+  .plp__tabs {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 14px 0 12px;
-    border-bottom: 1px solid var(--nz-line, rgba(0, 0, 0, 0.1));
+    gap: 36px;
+    margin-top: 20px;
+    border-top: 1px solid var(--plp-line);
+    border-bottom: 1px solid var(--plp-line);
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  .plp__chiprow::-webkit-scrollbar { display: none; }
+  .plp__tabs::-webkit-scrollbar { display: none; }
+
+  .plp__tab {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 18px 0 16px;
+    font-family: var(--nz-font);
+    font-size: 15px;
+    font-weight: var(--nz-fw-regular);
+    line-height: 1.2;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    color: var(--nz-ink, #000);
+  }
+
+  @media screen and (min-width: 990px) {
+    .plp__tab { font-size: 18px; }
+  }
+
+  .plp__tab::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 3px;
+    background: var(--nz-ink, #000);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.2s ease;
+  }
+
+  .plp__tab:hover::after { transform: scaleX(1); opacity: 0.25; }
+
+  .plp__tab.is-active { font-weight: var(--nz-fw-bold); }
+  .plp__tab.is-active::after { transform: scaleX(1); opacity: 1; }
+
+  .plp__tab--offer:not(.is-active) { color: var(--nz-ribbon, #7c1515); }
 
   @media screen and (max-width: 749px) {
-    .plp__chiprow {
+    .plp__tabs {
+      gap: 24px;
+      margin-top: 12px;
       margin-inline: calc(var(--nz-gutter) * -1);
       padding-inline: var(--nz-gutter);
     }
-  }
 
-  .plp__chipgroup {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin-left: 10px;
-    padding-left: 18px;
-    border-left: 1px solid var(--nz-line, rgba(0, 0, 0, 0.12));
-    font-family: var(--nz-font);
-    font-size: var(--nz-fs-xs);
-    font-weight: var(--nz-fw-medium);
-    letter-spacing: var(--nz-ls-caps);
-    text-transform: uppercase;
-    color: var(--nz-muted, rgba(0, 0, 0, 0.5));
-    white-space: nowrap;
-  }
-
-  .plp__chip--offer:not(.is-active) {
-    border-color: var(--nz-ribbon, #7c1515);
-    color: var(--nz-ribbon, #7c1515);
-  }
-
-  .plp__chip {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 34px;
-    padding: 0 16px;
-    border-radius: 999px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    background: #fff;
-    font: inherit;
-    font-family: var(--nz-font);
-    font-size: var(--nz-fs-small);
-    letter-spacing: 0.02em;
-    color: #000;
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
-  }
-
-  .plp__chip:hover { border-color: #000; }
-
-  .plp__chip.is-active {
-    background: #000;
-    border-color: #000;
-    color: #fff;
+    .plp__tab { padding: 14px 0 12px; font-size: 14px; }
   }
 
   .plp__mobilebar {
@@ -748,7 +755,7 @@
   /* 4. Grid: the shared .nz-product-grid card + grid, packed tighter like Snitch
      (5 columns on wide screens, narrow column gap). */
   .plp .plp__grid.nz-product-grid {
-    margin-top: 4px;
+    margin-top: 12px;
     column-gap: 6px;
   }
 
@@ -1241,7 +1248,7 @@
         {
           "type": "checkbox",
           "id": "highlight",
-          "label": "Offer style (red outline)",
+          "label": "Offer colour (red text)",
           "default": false
         }
       ]
@@ -1276,7 +1283,7 @@
         {
           "type": "checkbox",
           "id": "highlight",
-          "label": "Offer style (red outline)",
+          "label": "Offer colour (red text)",
           "default": false
         }
       ]
@@ -1305,7 +1312,7 @@
         {
           "type": "checkbox",
           "id": "highlight",
-          "label": "Offer style (red outline)",
+          "label": "Offer colour (red text)",
           "default": true
         }
       ]
@@ -1348,7 +1355,7 @@
         {
           "type": "checkbox",
           "id": "highlight",
-          "label": "Offer style (red outline)",
+          "label": "Offer colour (red text)",
           "default": false
         }
       ]

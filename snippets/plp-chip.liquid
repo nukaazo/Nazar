@@ -1,5 +1,5 @@
 {%- doc -%}
-  One chip in the collection page chip row. Outputs nothing when the chip has
+  One tab in the collection page tab row. Outputs nothing when the chip has
   nowhere useful to go (empty collection, unused tag), so the row never links
   to an empty page.
 
@@ -61,7 +61,7 @@
   {%- if active_chip_id != blank and block.id == active_chip_id -%}{%- assign is_on = true -%}{%- endif -%}
   <a
     href="{{ href }}"
-    class="plp__chip{% if block.settings.highlight %} plp__chip--offer{% endif %}{% if is_on %} is-active{% endif %}"
+    class="plp__tab{% if block.settings.highlight %} plp__tab--offer{% endif %}{% if is_on %} is-active{% endif %}"
     {% if is_on %}aria-current="page"{% endif %}
     {{ block.shopify_attributes }}
   >

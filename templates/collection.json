@@ -25,7 +25,7 @@
             "tag": "buy-2-get-1",
             "hide_empty": false,
             "group": "Offers",
-            "highlight": true
+            "highlight": false
           }
         },
         "offer_under": {
@@ -34,7 +34,7 @@
             "label": "Under ₹2,999",
             "max_price": 2999,
             "group": "Offers",
-            "highlight": true
+            "highlight": false
           }
         },
         "trending": {

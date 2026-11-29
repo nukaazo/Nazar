@@ -49,6 +49,23 @@
         font-display: swap;
       }
 
+      /* Poppins (SIL Open Font License), self-hosted: page headings such as collection titles */
+      @font-face {
+        font-family: 'Poppins';
+        src: url('{{ 'poppins-500.woff2' | asset_url }}') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+      }
+
+      @font-face {
+        font-family: 'Poppins';
+        src: url('{{ 'poppins-600.woff2' | asset_url }}') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
+
       /*
         Snitch-matched type & colour tokens.
         Snitch ships Helvetica (Light 300 / Regular 400 / Medium 500 / Bold 700 / Black 900)
@@ -100,6 +117,7 @@
         */
         --nz-font: var(--snitch-font);
         --nz-font-display: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif;
+        --nz-font-heading: 'Poppins', 'Helvetica Neue', Helvetica, Arial, sans-serif;
         --nz-fw-light: 300;
         --nz-fw-regular: 400;
         --nz-fw-medium: 500;
