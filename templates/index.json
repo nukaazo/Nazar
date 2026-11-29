@@ -156,7 +156,7 @@
         "look_party": {
           "type": "look",
           "settings": {
-            "fallback_image": "preview-saree-4.jpg",
+            "fallback_image": "look-party-wear.jpg",
             "label": "Party Wear",
             "link": "shopify://collections/all"
           }
