@@ -86,8 +86,8 @@ class CartIcon extends Component {
    * @param {boolean} [animate=true] - Whether to animate the bubble.
    */
   renderCartBubble = async (itemCount, animate = true) => {
-    const previewCount = window.NazarStore ? window.NazarStore.getBagCount() : 0;
-    const totalCount = itemCount + previewCount;
+    // The bag is Shopify's cart: show its count as is.
+    const totalCount = itemCount;
     this.dataset.realCartCount = String(itemCount);
 
     this.refs.cartBubbleCount.classList.toggle('hidden', totalCount === 0);
@@ -123,12 +123,6 @@ class CartIcon extends Component {
   ensureCartBubbleIsCorrect = () => {
     // Ensure refs are available
     if (!this.refs.cartBubbleCount) return;
-
-    const previewCount = window.NazarStore ? window.NazarStore.getBagCount() : 0;
-    if (previewCount > 0) {
-      window.NazarStore.syncUI();
-      return;
-    }
 
     const sessionStorageCount = sessionStorage.getItem('cart-count');
 

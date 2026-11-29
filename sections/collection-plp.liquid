@@ -14,7 +14,7 @@
 {%- liquid
   assign display_title = collection.title
   if collection.handle == 'all'
-    assign display_title = section.settings.all_collection_title | default: 'All Sarees'
+    assign display_title = section.settings.all_collection_title | default: 'Discover All Sarees'
   endif
 
   assign total_count = collection.products_count
@@ -190,7 +190,7 @@
       <a href="{{ routes.all_products_collection_url }}?view=wishlist" class="plp__m-icon" aria-label="Wishlist">{%- render 'plp-icon', name: 'heart' -%}</a>
       <a href="{{ routes.cart_url }}" class="plp__m-icon" aria-label="Bag" data-plp-bag>
         {%- render 'plp-icon', name: 'bag-outline' -%}
-        <span class="plp__m-badge" data-plp-bag-count data-real="{{ cart.item_count }}"{% if cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span>
+        <span class="plp__m-badge" data-cart-count{% if cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span>
       </a>
     </div>
     <div class="plp__actions plp__actions--desktop">
@@ -259,7 +259,7 @@
         endif
       -%}
       <nav class="plp__tabs" aria-label="Shop by collection">
-        <a href="{{ routes.all_products_collection_url }}" class="plp__tab{% if all_on %} is-active{% endif %}"{% if all_on %} aria-current="page"{% endif %}>All</a>
+        <a href="{{ routes.all_products_collection_url }}" class="plp__tab{% if all_on %} is-active{% endif %}"{% if all_on %} aria-current="page"{% endif %}>{{ section.settings.all_tab_label | default: 'Discover All' | escape }}</a>
         {%- if own_tab -%}
           <a href="{{ collection.url }}" class="plp__tab is-active" aria-current="page">{{ collection.title | escape }}</a>
         {%- endif -%}
@@ -581,17 +581,6 @@
         else window.location.href = '{{ routes.root_url }}';
       });
     }
-    const bagCount = root.querySelector('[data-plp-bag-count]');
-    const syncBag = () => {
-      if (!bagCount) return;
-      const preview = window.NazarStore && window.NazarStore.getBagCount ? window.NazarStore.getBagCount() : 0;
-      const total = Number(bagCount.dataset.real || 0) + preview;
-      bagCount.textContent = total > 99 ? '99+' : String(total);
-      bagCount.hidden = total === 0;
-    };
-    syncBag();
-    window.addEventListener('nazar:bag-updated', syncBag);
-    window.addEventListener('nazar:ready', syncBag);
 
     // Stick the tab bar flush under the site header, whatever its real height
     const header = document.querySelector('#header-component, header-component, .header-section');
@@ -1431,7 +1420,13 @@
       "type": "text",
       "id": "all_collection_title",
       "label": "Heading on /collections/all",
-      "default": "All Sarees"
+      "default": "Discover All Sarees"
+    },
+    {
+      "type": "text",
+      "id": "all_tab_label",
+      "label": "First tab (shows every saree)",
+      "default": "Discover All"
     },
     {
       "type": "header",

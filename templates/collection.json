@@ -15,7 +15,8 @@
         "banner_ratio": "25 / 4",
         "columns_desktop": "5",
         "products_per_page": 25,
-        "all_collection_title": "All Sarees"
+        "all_collection_title": "Discover All Sarees",
+        "all_tab_label": "Discover All"
       },
       "blocks": {
         "offer_b2g1": {

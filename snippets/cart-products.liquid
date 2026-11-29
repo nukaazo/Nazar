@@ -334,8 +334,18 @@
                     {%- endif -%}
                   </div>
 
+                  {%- liquid
+                    assign nz_compare = item.variant.compare_at_price | default: 0
+                    if item.original_price > nz_compare
+                      assign nz_compare = item.original_price
+                    endif
+                    assign nz_off = 0
+                    if nz_compare > item.final_price
+                      assign nz_off = nz_compare | minus: item.final_price | times: 100 | divided_by: nz_compare
+                    endif
+                  -%}
                   <div class="cart-items__unit-price-wrapper">
-                    <div>
+                    <div class="nz-cart-line-price">
                       {% if item.original_price != item.final_price %}
                         <span class="visually-hidden">{{ 'content.price_sale' | t }}</span>
                         <span
@@ -367,6 +377,9 @@
                           >
                         {% endif %}
                       {% endif %}
+                      {%- if nz_off > 0 -%}
+                        <span class="nz-cart-line-price__off">{{ nz_off }}% OFF</span>
+                      {%- endif -%}
                     </div>
                   </div>
                 </td>

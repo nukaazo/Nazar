@@ -15,7 +15,7 @@
         <button type="button" class="button wishlist-page__move-all" id="WishlistMoveAllBtn">
           Move All to Cart
         </button>
-        <a href="{{ routes.cart_url }}?view=checkout" class="button-secondary wishlist-page__checkout-link">
+        <a href="{{ routes.cart_url }}" class="button-secondary wishlist-page__checkout-link">
           Checkout →
         </a>
       </div>
@@ -111,9 +111,11 @@
         const slug = moveBtn.dataset.wlMove;
         const item = store.getWishlist().find((x) => x.slug === slug);
         if (item) {
-          store.addToBag(item, { openToast: true });
-          store.removeFromWishlist(slug);
-          renderWishlist();
+          store.addToBag(item, { openToast: true }).then((ok) => {
+            if (!ok) return;
+            store.removeFromWishlist(slug);
+            renderWishlist();
+          });
         }
         return;
       }
@@ -122,19 +124,18 @@
       if (buyBtn) {
         const slug = buyBtn.dataset.wlBuy;
         const item = store.getWishlist().find((x) => x.slug === slug);
-        if (item) {
-          store.addToBag(item, { openToast: false });
-          window.location.href = '/cart?view=checkout';
-        }
+        if (item) store.buyNow(item);
         return;
       }
 
       if (event.target.closest('#WishlistMoveAllBtn')) {
         const items = store.getWishlist();
-        items.forEach((item) => store.addToBag(item, { openToast: false }));
-        items.forEach((item) => store.removeFromWishlist(item.slug));
-        renderWishlist();
-        window.location.href = '/cart';
+        (async () => {
+          for (const item of items) {
+            if (await store.addToBag(item, { openToast: false })) store.removeFromWishlist(item.slug);
+          }
+          window.location.href = '{{ routes.cart_url }}';
+        })();
       }
     });
 

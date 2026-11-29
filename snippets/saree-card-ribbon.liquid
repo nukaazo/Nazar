@@ -14,43 +14,63 @@
 {%- liquid
   assign product_offer = product.metafields.custom.offer_chip.value | strip
   assign ribbon_bg = product.metafields.custom.offer_chip_color.value | default: settings.card_ribbon_bg | default: '#7C1515'
-  assign ribbon_fold = settings.card_ribbon_fold | default: '#EFD4CE'
 -%}
 
 {%- if product_offer != blank -%}
-  <div class="card-offer-ribbon" style="--ribbon-bg: {{ ribbon_bg }}; --ribbon-fold: {{ ribbon_fold }};">
-    <span class="card-offer-ribbon__label card-offer-ribbon__label--offer">{{ product_offer | escape }}</span>
+  <div class="card-offer-ribbon" style="--ribbon-bg: {{ ribbon_bg }};">
+    <svg class="card-offer-ribbon__spark" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 0c.4 3.1 2.9 5.6 6 6-3.1.4-5.6 2.9-6 6-.4-3.1-2.9-5.6-6-6 3.1-.4 5.6-2.9 6-6Z"/></svg><span class="card-offer-ribbon__label card-offer-ribbon__label--offer">{{ product_offer | escape }}</span>
   </div>
 {%- elsif settings.card_ribbon_enabled -%}
-  <div class="card-offer-ribbon" style="--ribbon-bg: {{ ribbon_bg }}; --ribbon-fold: {{ ribbon_fold }};">
+  <div class="card-offer-ribbon" style="--ribbon-bg: {{ ribbon_bg }};">
     {%- if settings.card_ribbon_show_timer -%}
       <span class="card-offer-ribbon__label">Ends In</span>
       <span class="card-offer-ribbon__clock" data-ribbon-clock>30&nbsp;:&nbsp;00</span>
     {%- else -%}
-      <span class="card-offer-ribbon__label card-offer-ribbon__label--offer">{{ settings.card_ribbon_offer_1 }}</span>
+      <svg class="card-offer-ribbon__spark" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 0c.4 3.1 2.9 5.6 6 6-3.1.4-5.6 2.9-6 6-.4-3.1-2.9-5.6-6-6 3.1-.4 5.6-2.9 6-6Z"/></svg><span class="card-offer-ribbon__label card-offer-ribbon__label--offer">{{ settings.card_ribbon_offer_1 }}</span>
     {%- endif -%}
   </div>
 {%- endif -%}
 
 {% stylesheet %}
+  /* Offer "ticket": inset from the corner, deep jewel tone, fine gold inner line,
+     gold sparkle, spaced capitals, and half-circle notches cut into both ends. */
   .card-offer-ribbon {
+    --ribbon-gold: #d9b871;
+    --ribbon-notch: 4px;
     position: absolute;
-    top: 0;
-    left: 0;
+    top: 10px;
+    left: 10px;
     z-index: 4;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
     gap: 6px;
-    min-width: 140px;
-    max-width: calc(100% - 44px);
-    height: 22px;
-    padding: 1px 16px 0 10px;
+    max-width: calc(100% - 52px);
+    height: 26px;
+    padding: 0 12px 0 11px;
     background: var(--ribbon-bg, #7c1515);
-    color: #ffffff;
+    color: #fbf4e6;
     font-family: var(--nz-font, var(--font-body--family));
     line-height: 1;
     white-space: nowrap;
+    pointer-events: none;
+    border-radius: 2px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+    /* Ticket notches, left and right, centred vertically */
+    -webkit-mask:
+      radial-gradient(circle var(--ribbon-notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--ribbon-notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--ribbon-notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--ribbon-notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+
+  /* Fine gold hairline just inside the edge */
+  .card-offer-ribbon::after {
+    content: '';
+    position: absolute;
+    inset: 3px 7px;
+    border-top: 1px solid rgb(217 184 113 / 0.55);
+    border-bottom: 1px solid rgb(217 184 113 / 0.55);
     pointer-events: none;
   }
 
@@ -58,42 +78,60 @@
     display: none;
   }
 
-  /* Pale folded corner, bottom-right */
-  .card-offer-ribbon::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    bottom: 0;
+  .card-offer-ribbon__spark {
+    flex: none;
     width: 9px;
     height: 9px;
-    background: var(--ribbon-fold, #efd4ce);
-    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    fill: var(--ribbon-gold);
   }
 
   .card-offer-ribbon__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: var(--nz-fs-xs, 10px);
-    font-weight: 400;
+    font-weight: 500;
+    letter-spacing: 0.08em;
   }
 
   .card-offer-ribbon__label--offer {
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-weight: 600;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
+    /* optical centring for caps */
+    padding-top: 1px;
   }
 
   .card-offer-ribbon__clock {
     font-size: calc(var(--nz-fs-xs, 10px) + 1px);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.04em;
+    color: var(--ribbon-gold);
   }
 
   @media screen and (max-width: 749px) {
     .card-offer-ribbon {
-      min-width: 0;
-      height: 20px;
-      gap: 4px;
-      padding: 1px 14px 0 8px;
+      --ribbon-notch: 3px;
+      top: 8px;
+      left: 8px;
+      max-width: calc(100% - 44px);
+      gap: 5px;
+      height: 22px;
+      padding: 0 9px 0 8px;
+    }
+
+    .card-offer-ribbon::after {
+      inset: 3px 6px;
+    }
+
+    .card-offer-ribbon__spark {
+      width: 8px;
+      height: 8px;
+    }
+
+    .card-offer-ribbon__label--offer {
+      letter-spacing: 0.12em;
+      font-size: 9px;
     }
   }
 {% endstylesheet %}

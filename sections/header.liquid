@@ -956,13 +956,13 @@
     }
   }
 
-  /* Snitch mobile header: menu left, logo truly centred, search + account right.
-     Bag and wishlist live in the bottom tab bar on phones. */
+  /* Phone header: menu + search left, logo truly centred, bag (with count) + account right.
+     Wishlist lives in the bottom tab bar on phones. */
   @media screen and (max-width: 749px) {
     #header-component[data-menu-style='drawer'] .header__columns {
-      --header-template-columns: 40px 40px minmax(0, 1fr) 40px 40px;
+      --header-template-columns: 40px 40px minmax(0, 1fr) 80px;
 
-      grid-template-areas: 'leftA spacer center leftB right';
+      grid-template-areas: 'leftA leftB center right';
       grid-column: span 3;
       column-gap: 2px;
       align-items: center;
@@ -997,13 +997,16 @@
         justify-content: flex-end;
       }
 
-      .header-actions__action:has(cart-icon),
       .header-actions__wishlist-link {
         display: none;
       }
 
       .search-action--mobile-left {
-        justify-content: flex-end;
+        justify-content: flex-start;
+      }
+
+      header-actions {
+        gap: 0;
       }
     }
   }

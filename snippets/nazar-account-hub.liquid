@@ -99,7 +99,7 @@
     <div id="AccSignedInView" class="nazar-acc__hub" hidden>
       <div id="AccReturnBanner" class="nazar-acc__return-banner" hidden>
         <span>Signed in for your order delivery details.</span>
-        <a href="{{ routes.cart_url }}?view=checkout" id="AccReturnCheckoutLink" class="nazar-acc__return-btn">← Return to Order Checkout</a>
+        <a href="{{ routes.cart_url }}" id="AccReturnCheckoutLink" class="nazar-acc__return-btn">← Return to Order Checkout</a>
       </div>
       <header class="nazar-acc__banner">
         <div class="nazar-acc__banner-left">
@@ -879,8 +879,11 @@
       if (reorderBtn) {
         const ord = store.getOrders().find((o) => o.id === reorderBtn.dataset.accReorder);
         if (ord && Array.isArray(ord.items)) {
-          ord.items.forEach((it) => store.addToBag(it, { openToast: false }));
-          window.location.href = '{{ routes.cart_url }}';
+          // Add one by one (each is a real cart request), then open the bag
+          (async () => {
+            for (const it of ord.items) await store.addToBag(it, { openToast: false });
+            window.location.href = '{{ routes.cart_url }}';
+          })();
         }
         return;
       }
@@ -889,9 +892,12 @@
       if (wlBtn) {
         const item = store.getWishlist().find((w) => w.slug === wlBtn.dataset.accWlBag);
         if (item) {
-          store.addToBag(item, { openToast: true });
-          store.removeFromWishlist(item.slug);
-          renderWishlist(store);
+          // Only take it off the wishlist once it is really in the bag
+          store.addToBag(item, { openToast: true }).then((ok) => {
+            if (!ok) return;
+            store.removeFromWishlist(item.slug);
+            renderWishlist(store);
+          });
         }
       }
     });

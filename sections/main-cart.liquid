@@ -62,20 +62,9 @@
   </div>
 {% endcapture %}
 {% render 'cart-items-component', children: cart_items_children, section_id: section.id %}
-{% render 'preview-cart-bag' %}
+{% render 'nazar-cart-page-styles' %}
 
 {% stylesheet %}
-  #MainContent:has(#NazarPreviewCartMount:not([hidden])),
-  .shopify-section:has(#NazarPreviewCartMount:not([hidden])) {
-    flex: 1 0 auto !important;
-    height: auto !important;
-    min-height: 0 !important;
-  }
-
-  .shopify-section:has(#NazarPreviewCartMount:not([hidden])) .cart-items-component {
-    height: auto;
-  }
-
   .cart-page {
     display: grid;
     grid-template-columns: 1fr;

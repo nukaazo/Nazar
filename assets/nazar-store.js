@@ -1,6 +1,11 @@
 /**
- * NAZAR Storefront State: Minimum-Click Wishlist, Preview Bag, and Express Checkout helpers.
- * Persists across Catalogue, Saree Detail, Wishlist, Cart, and Express Checkout pages.
+ * NAZAR Storefront State: wishlist, account helpers, and the one shopping bag.
+ *
+ * The bag IS Shopify's cart. "+ Bag" / "Buy Now" buttons add through /cart/add.js, and every
+ * bag counter on the page (header icon, phone tab bar, collection title bar) shows the real
+ * cart count. Counters opt in with the attribute [data-cart-count].
+ * BAG_KEY is the old browser-only "preview bag": any items left there are moved into the
+ * real cart once, then it is cleared.
  */
 const WISHLIST_KEY = 'nazar-wishlist-v1';
 const BAG_KEY = 'nazar-preview-bag-v1';
@@ -137,59 +142,136 @@ const NazarStore = {
     window.dispatchEvent(new CustomEvent('nazar:wishlist-updated', { detail: list }));
   },
 
+  /* ---------- Bag = Shopify cart ---------- */
+
+  /** Legacy browser-only bag; empty once migrated. Kept so older callers don't break. */
   getBag() {
     return readStore(BAG_KEY, []);
   },
 
-  addToBag(item, { openToast = true } = {}) {
-    if (!item || !item.slug) return;
-    const bag = this.getBag();
-    const option = item.option || 'Unstitched Blouse Piece';
-    const qty = Math.max(1, Number(item.qty || 1));
-    const idx = bag.findIndex((x) => x.slug === item.slug && (x.option || '') === option);
-    if (idx !== -1) {
-      bag[idx].qty = Number(bag[idx].qty || 1) + qty;
-    } else {
-      bag.push({ ...item, option, qty });
+  /** Variant id for an item: from the card, else the product's first available variant. */
+  async resolveVariantId(item) {
+    if (item.variantId) return Number(item.variantId);
+    if (!item.slug) return null;
+    try {
+      const res = await fetch(`/products/${encodeURIComponent(item.slug)}.js`, { headers: { Accept: 'application/json' } });
+      if (!res.ok) return null;
+      const product = await res.json();
+      const variant = product.variants.find((v) => v.available) || product.variants[0];
+      return variant ? variant.id : null;
+    } catch {
+      return null;
     }
-    writeStore(BAG_KEY, bag);
-    this.syncUI();
-    window.dispatchEvent(new CustomEvent('nazar:bag-updated', { detail: bag }));
+  },
+
+  /** Update every bag counter on the page to the real cart count. */
+  setCartCount(count) {
+    const n = Math.max(0, Number(count) || 0);
+    this.cartCount = n;
+    document.querySelectorAll('[data-cart-count]').forEach((el) => {
+      el.textContent = n > 99 ? '99+' : String(n);
+      el.hidden = n === 0;
+    });
+    document.querySelectorAll('cart-icon').forEach((icon) => {
+      if (typeof icon.renderCartBubble === 'function') icon.renderCartBubble(n, false);
+    });
+    window.dispatchEvent(new CustomEvent('nazar:cart-count', { detail: n }));
+  },
+
+  async refreshCart() {
+    try {
+      const res = await fetch('/cart.js', { headers: { Accept: 'application/json' } });
+      const cart = await res.json();
+      this.setCartCount(cart.item_count);
+      return cart;
+    } catch {
+      return null;
+    }
+  },
+
+  /** Tell the theme's cart icon, cart drawer and cart page that lines changed. */
+  announceCartChange(variantId, quantity, cart) {
+    import('@shopify/events')
+      .then(({ CartLinesUpdateEvent }) => {
+        document.dispatchEvent(
+          new CartLinesUpdateEvent({
+            action: 'add',
+            context: 'product',
+            lines: [{ merchandiseId: String(variantId), quantity }],
+            promise: Promise.resolve({
+              cart: CartLinesUpdateEvent.createCartFromAjaxResponse(cart),
+              detail: { source: 'nazar-quick-add', itemCount: cart.item_count, items: cart.items },
+            }),
+          })
+        );
+      })
+      .catch(() => {});
+  },
+
+  /**
+   * Add an item to the Shopify cart. Resolves true on success.
+   * @param {object} item - { variantId?, slug, title, image, qty? }
+   */
+  async addToBag(item, { openToast = true, silent = false } = {}) {
+    if (!item || (!item.slug && !item.variantId)) return false;
+    const variantId = await this.resolveVariantId(item);
+    if (!variantId) {
+      if (!silent) showToast('Sorry, this saree could not be added. Please open it and try again.');
+      return false;
+    }
+    const quantity = Math.max(1, Number(item.qty || 1));
+    try {
+      const res = await fetch('/cart/add.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ items: [{ id: variantId, quantity }] }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.status) {
+        if (!silent) showToast(escapeHtml(data.description || data.message || 'Could not add to bag.'));
+        return false;
+      }
+    } catch {
+      if (!silent) showToast('Network problem. Please try again.');
+      return false;
+    }
+    const cart = await this.refreshCart();
+    if (cart) this.announceCartChange(variantId, quantity, cart);
+    window.dispatchEvent(new CustomEvent('nazar:bag-updated', { detail: cart }));
     if (openToast) {
       showToast(
-        'Added to Cart',
-        '<a href="/cart" class="nazar-toast__link">View Cart</a><a href="/cart?view=checkout" class="nazar-toast__btn">Checkout</a>',
-        { title: item.title, image: item.image, eyebrow: 'Added to Cart' }
+        'Added to Bag',
+        '<a href="/cart" class="nazar-toast__link">View Bag</a><a href="/checkout" class="nazar-toast__btn">Checkout</a>',
+        { title: item.title, image: item.image, eyebrow: 'Added to Bag' }
       );
     }
+    return true;
   },
 
-  updateBagQty(slug, option, delta) {
-    const bag = this.getBag();
-    const idx = bag.findIndex((x) => x.slug === slug && (x.option || '') === (option || ''));
-    if (idx === -1) return;
-    const next = Number(bag[idx].qty || 1) + delta;
-    if (next <= 0) {
-      bag.splice(idx, 1);
-    } else {
-      bag[idx].qty = next;
+  /** Add, then go straight to Shopify checkout. */
+  async buyNow(item) {
+    const ok = await this.addToBag(item, { openToast: false });
+    if (ok) window.location.href = '/checkout';
+  },
+
+  /** One-time move of the old browser-only bag into the real cart. */
+  async migrateLegacyBag() {
+    if (this.migrating || !this.getBag().length) return;
+    this.migrating = true;
+    try {
+      for (const item of this.getBag()) {
+        // Sold out or deleted products can't move: drop them either way, so this never loops.
+        await this.addToBag({ ...item, qty: item.qty || 1 }, { openToast: false, silent: true });
+        writeStore(BAG_KEY, this.getBag().filter((x) => x !== item && !(x.slug === item.slug && (x.option || '') === (item.option || ''))));
+      }
+    } finally {
+      this.migrating = false;
     }
-    writeStore(BAG_KEY, bag);
-    this.syncUI();
-    window.dispatchEvent(new CustomEvent('nazar:bag-updated', { detail: bag }));
-  },
-
-  removeFromBag(slug, option) {
-    const bag = this.getBag().filter((x) => !(x.slug === slug && (x.option || '') === (option || '')));
-    writeStore(BAG_KEY, bag);
-    this.syncUI();
-    window.dispatchEvent(new CustomEvent('nazar:bag-updated', { detail: bag }));
   },
 
   clearBag() {
     writeStore(BAG_KEY, []);
     writeStore(COUPON_KEY, '');
-    this.syncUI();
     window.dispatchEvent(new CustomEvent('nazar:bag-updated', { detail: [] }));
   },
 
@@ -202,8 +284,9 @@ const NazarStore = {
     window.dispatchEvent(new CustomEvent('nazar:bag-updated', { detail: this.getBag() }));
   },
 
+  /** Items in the bag (the Shopify cart), as last read. */
   getBagCount() {
-    return this.getBag().reduce((sum, item) => sum + Number(item.qty || 1), 0);
+    return Number(this.cartCount || 0);
   },
 
   getUser() {
@@ -397,26 +480,6 @@ const NazarStore = {
       if (lbl) lbl.textContent = active ? 'Saved' : 'Save';
     });
 
-    const previewCount = this.getBagCount();
-    document.querySelectorAll('cart-icon[data-testid="cart-icon"], cart-icon').forEach((headerCart) => {
-      const realCount = Number(headerCart.dataset.realCartCount || 0);
-      const total = realCount + previewCount;
-      headerCart.classList.toggle('header-actions__cart-icon--has-cart', total > 0);
-      const bubble = headerCart.querySelector('.cart-bubble');
-      const countSpan = headerCart.querySelector('.cart-bubble__text-count');
-      if (bubble && countSpan) {
-        if (total > 0) {
-          bubble.classList.remove('visually-hidden');
-          countSpan.classList.remove('hidden');
-          countSpan.textContent = total > 99 ? '99+' : String(total);
-        } else {
-          bubble.classList.add('visually-hidden');
-          countSpan.classList.add('hidden');
-          countSpan.textContent = '';
-        }
-      }
-    });
-
     const user = this.getUser();
     const signedIn = Boolean(user && (user.phone || user.source === 'shopify' || user.source === 'kwikpass'));
     document.querySelectorAll('[data-open-account-modal], .header-actions__account-trigger, .nazar-drawer-account-btn').forEach((btn) => {
@@ -448,6 +511,7 @@ const itemFromDataset = (el) => ({
   compare: Number(el.dataset.compareNum || 0),
   off: el.dataset.off || '',
   image: el.dataset.image || '',
+  variantId: el.dataset.variantId || '',
   url: el.dataset.url || (el.dataset.slug ? `/products/${el.dataset.slug}` : window.location.pathname),
   color: el.dataset.color || '',
   fabric: el.dataset.fabric || '',
@@ -466,18 +530,38 @@ if (!window.__nazarGlobalStoreEvents) {
     NazarStore.syncShopifySession();
     NazarStore.syncUI();
   }
-  window.addEventListener('pageshow', () => {
+  const syncAll = () => {
     NazarStore.syncShopifySession();
     NazarStore.syncUI();
+  };
+  window.addEventListener('pageshow', syncAll);
+  window.addEventListener('update-dom', syncAll);
+  window.addEventListener('storage', syncAll);
+
+  // Bag = Shopify cart: move any old browser-only items in, then show the real count.
+  const bootCart = () => NazarStore.migrateLegacyBag().finally(() => NazarStore.refreshCart());
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootCart);
+  else bootCart();
+  // Back/forward cache restores an old page: re-read the cart.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) NazarStore.refreshCart();
   });
-  window.addEventListener('update-dom', () => {
-    NazarStore.syncShopifySession();
-    NazarStore.syncUI();
-  });
-  window.addEventListener('storage', () => {
-    NazarStore.syncShopifySession();
-    NazarStore.syncUI();
-  });
+
+  // Product page "Add to Cart", cart page qty changes, drawer edits: follow the theme's cart events.
+  import('@shopify/events')
+    .then(({ StandardEvents }) => {
+      document.addEventListener(StandardEvents.cartLinesUpdate, (event) => {
+        event.promise
+          ?.then(({ cart, detail }) => {
+            if (detail?.source === 'nazar-quick-add') return; // already counted by addToBag
+            const n = cart?.totalQuantity ?? detail?.itemCount;
+            if (typeof n === 'number') NazarStore.setCartCount(n);
+            else NazarStore.refreshCart();
+          })
+          .catch(() => NazarStore.refreshCart());
+      });
+    })
+    .catch(() => {});
 
   document.addEventListener('click', (event) => {
     const wishBtn = event.target.closest('[data-wishlist-toggle]');
@@ -498,16 +582,21 @@ if (!window.__nazarGlobalStoreEvents) {
       const source = bagBtn.closest('[data-saree-item]') || bagBtn;
       const item = itemFromDataset(source);
       if (!item.slug) return;
-      NazarStore.addToBag(item);
-      const labelEl = bagBtn.querySelector('span') || bagBtn;
-      if (labelEl && labelEl.textContent.trim().length > 0 && labelEl.textContent.trim().length <= 16) {
-        const origText = labelEl.dataset.origLabel || labelEl.textContent;
-        labelEl.dataset.origLabel = origText;
-        labelEl.textContent = 'Added ✓';
-        setTimeout(() => {
-          labelEl.textContent = origText;
-        }, 1500);
-      }
+      if (bagBtn.getAttribute('aria-busy') === 'true') return;
+      bagBtn.setAttribute('aria-busy', 'true');
+      NazarStore.addToBag(item).then((ok) => {
+        bagBtn.removeAttribute('aria-busy');
+        if (!ok) return;
+        const labelEl = bagBtn.querySelector('span') || bagBtn;
+        if (labelEl && labelEl.textContent.trim().length > 0 && labelEl.textContent.trim().length <= 16) {
+          const origText = labelEl.dataset.origLabel || labelEl.textContent;
+          labelEl.dataset.origLabel = origText;
+          labelEl.textContent = 'Added ✓';
+          setTimeout(() => {
+            labelEl.textContent = origText;
+          }, 1500);
+        }
+      });
       return;
     }
 
@@ -517,10 +606,7 @@ if (!window.__nazarGlobalStoreEvents) {
       event.stopPropagation();
       const source = buyBtn.closest('[data-saree-item]') || buyBtn;
       const item = itemFromDataset(source);
-      if (item.slug) {
-        NazarStore.addToBag(item, { openToast: false });
-      }
-      window.location.href = '/cart?view=checkout';
+      if (item.slug) NazarStore.buyNow(item);
     }
   });
 }
