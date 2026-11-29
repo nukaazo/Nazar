@@ -1,6 +1,12 @@
 {%- comment -%}
-  Collection Header: clean, uncluttered luxury header with minimal breadcrumb,
-  title + style count, concise 1-line subtitle, and scrollable category pills.
+  Collection Header: full-width campaign banner (per-collection artwork, shown with its
+  baked-in headline), followed by a slim title row (breadcrumb, title, style count) and
+  scrollable pills that link to sibling collections only — never the main navigation.
+
+  Banner resolution order:
+    1. A "Collection banner" block whose collection (or handle) matches this page
+    2. The section's default banner image
+    3. A theme asset matched to the collection's handle/title (bridal, party, organza…)
 {%- endcomment -%}
 
 {%- liquid
@@ -10,7 +16,6 @@
   assign show_description = section.settings.show_description
   assign show_pills = section.settings.show_category_pills
   assign curated_collections = section.settings.collection_list
-  assign fallback_menu = linklists[section.settings.menu]
 
   assign display_title = collection.title
   if collection.handle == 'all' and collection.title == 'Products' and section.settings.all_collection_title != blank
@@ -24,17 +29,71 @@
 
   assign display_count = collection.all_products_count | default: collection.products_count
 
+  comment
+    1. Matching per-collection banner block
+  endcomment
+  assign banner_block = nil
+  for block in section.blocks
+    if block.type == 'collection_banner'
+      assign block_handle = block.settings.handle | strip | downcase
+      if block.settings.collection != blank and block.settings.collection.id == collection.id
+        assign banner_block = block
+        break
+      elsif block_handle != blank and block_handle == collection.handle
+        assign banner_block = block
+        break
+      endif
+    endif
+  endfor
+
+  assign banner_image = nil
+  assign banner_image_mobile = nil
+  assign banner_link = nil
+  assign banner_alt = display_title
+  if banner_block != nil and banner_block.settings.image != blank
+    assign banner_image = banner_block.settings.image
+    assign banner_image_mobile = banner_block.settings.image_mobile
+    assign banner_link = banner_block.settings.link
+    if banner_block.settings.alt != blank
+      assign banner_alt = banner_block.settings.alt
+    endif
+  elsif section.settings.banner_image != blank
+    assign banner_image = section.settings.banner_image
+    assign banner_image_mobile = section.settings.banner_image_mobile
+    if section.settings.banner_alt != blank
+      assign banner_alt = section.settings.banner_alt
+    endif
+  endif
+
+  comment
+    3. Theme-asset fallback matched to the type of collection
+  endcomment
+  assign fallback_asset = blank
+  if banner_image == nil and section.settings.use_asset_fallback
+    assign match_key = collection.handle | append: ' ' | append: collection.title | downcase
+    if match_key contains 'bridal' or match_key contains 'wedding'
+      assign fallback_asset = 'hero-bridal-saree.jpg'
+    elsif match_key contains 'party' or match_key contains 'cocktail'
+      assign fallback_asset = 'hero-party-saree.jpg'
+    elsif match_key contains 'organza' or match_key contains 'festive'
+      assign fallback_asset = 'hero-festive-organza.jpg'
+    elsif match_key contains 'banarasi' or match_key contains 'heritage' or match_key contains 'handloom'
+      assign fallback_asset = 'hero-royal-heritage.jpg'
+    else
+      assign fallback_asset = 'hero-royal-silk.jpg'
+    endif
+  endif
+
+  assign has_banner = false
+  if banner_image != nil or fallback_asset != blank
+    assign has_banner = true
+  endif
+
   assign real_collection_pills_count = 0
   if curated_collections != blank
     assign real_collection_pills_count = curated_collections.size
-  elsif fallback_menu != blank and fallback_menu.links.size > 0
-    for link in fallback_menu.links
-      if link.url != routes.root_url and link.url != routes.all_products_collection_url
-        assign real_collection_pills_count = real_collection_pills_count | plus: 1
-      endif
-    endfor
   else
-    for col in collections limit: 10
+    for col in collections limit: 12
       if col.handle != 'all' and col.products_count > 0
         assign real_collection_pills_count = real_collection_pills_count | plus: 1
       endif
@@ -44,51 +103,91 @@
 
 <div class="section-background" style="background-color: {{ section.settings.background_color | default: 'var(--color-background)' }};"></div>
 <section
-  class="collection-editorial-header section section--{{ section_width }} spacing-style"
+  class="collection-banner-header section section--{{ section_width }} spacing-style"
   style="
     --padding-block-start: {{ section.settings.padding-block-start }}px;
     --padding-block-end: {{ section.settings.padding-block-end }}px;
+    --cbh-ratio-desktop: {{ section.settings.banner_ratio | default: '5 / 2' }};
   "
   aria-label="{{ display_title | escape }}"
 >
-  <div class="collection-editorial-header__inner">
+  {%- if has_banner -%}
+    <div class="collection-banner-header__banner" {% if banner_block != nil %}{{ banner_block.shopify_attributes }}{% endif %}>
+      {%- if banner_link != blank -%}<a href="{{ banner_link }}" class="collection-banner-header__banner-link">{%- endif -%}
+      {%- if banner_image != nil -%}
+        <picture>
+          {%- if banner_image_mobile != blank -%}
+            <source
+              media="(max-width: 749px)"
+              srcset="
+                {{ banner_image_mobile | image_url: width: 750 }} 750w,
+                {{ banner_image_mobile | image_url: width: 1100 }} 1100w
+              "
+              sizes="100vw"
+            >
+          {%- endif -%}
+          {{
+            banner_image
+            | image_url: width: 2880
+            | image_tag:
+              widths: '750, 1100, 1440, 1920, 2880',
+              sizes: '100vw',
+              fetchpriority: 'high',
+              class: 'collection-banner-header__img',
+              alt: banner_alt
+          }}
+        </picture>
+      {%- else -%}
+        <img
+          src="{{ fallback_asset | asset_url }}"
+          alt="{{ banner_alt | escape }}"
+          width="2400"
+          height="1200"
+          fetchpriority="high"
+          class="collection-banner-header__img"
+        >
+      {%- endif -%}
+      {%- if banner_link != blank -%}</a>{%- endif -%}
+    </div>
+  {%- endif -%}
+
+  <div class="collection-banner-header__inner">
     {%- if show_breadcrumbs -%}
-      <nav class="collection-editorial-header__breadcrumbs" aria-label="Breadcrumb">
+      <nav class="collection-banner-header__breadcrumbs" aria-label="Breadcrumb">
         <a href="{{ routes.root_url }}">Home</a>
-        <span class="collection-editorial-header__crumb-sep" aria-hidden="true">/</span>
+        <span class="collection-banner-header__crumb-sep" aria-hidden="true">/</span>
         {%- if collection.handle != 'all' -%}
           <a href="{{ routes.all_products_collection_url }}">Sarees</a>
-          <span class="collection-editorial-header__crumb-sep" aria-hidden="true">/</span>
+          <span class="collection-banner-header__crumb-sep" aria-hidden="true">/</span>
         {%- endif -%}
         <span aria-current="page">{{ display_title | escape }}</span>
       </nav>
     {%- endif -%}
 
-    <div class="collection-editorial-header__top">
-      <div class="collection-editorial-header__copy">
-        <h1 class="collection-editorial-header__title">{{ display_title | escape }}</h1>
-        {%- if show_description and display_description != blank -%}
-          <div class="collection-editorial-header__description rte">
-            {{ display_description }}
-          </div>
-        {%- endif -%}
-      </div>
-
+    <div class="collection-banner-header__top">
+      <h1 class="collection-banner-header__title">{{ display_title | escape }}</h1>
       {%- if show_count -%}
-        <span class="collection-editorial-header__count">
+        <span class="collection-banner-header__count">
           {{ display_count }} {% if display_count == 1 %}Style{% else %}Styles{% endif %}
         </span>
       {%- endif -%}
     </div>
 
-    {%- if show_pills -%}
-      {%- capture pills_markup -%}
+    {%- if show_description and display_description != blank -%}
+      <div class="collection-banner-header__description rte">
+        {{ display_description }}
+      </div>
+    {%- endif -%}
+
+    {%- if show_pills and real_collection_pills_count > 0 -%}
+      <nav class="collection-banner-header__pills-nav" aria-label="Shop by collection">
+        <div class="collection-banner-header__pills">
           <a
             href="{{ routes.all_products_collection_url }}"
             class="collection-pill{% if collection.handle == 'all' %} is-active{% endif %}"
             {% if collection.handle == 'all' %}aria-current="page"{% endif %}
           >
-            All Styles
+            {{ section.settings.all_pill_label | default: 'All Sarees' | escape }}
           </a>
 
           {%- if curated_collections != blank -%}
@@ -103,20 +202,8 @@
                 </a>
               {%- endunless -%}
             {%- endfor -%}
-          {%- elsif fallback_menu != blank and fallback_menu.links.size > 0 -%}
-            {%- for link in fallback_menu.links -%}
-              {%- if link.url != routes.root_url and link.url != routes.all_products_collection_url -%}
-                <a
-                  href="{{ link.url }}"
-                  class="collection-pill{% if link.active or link.current %} is-active{% endif %}"
-                  {% if link.active or link.current %}aria-current="page"{% endif %}
-                >
-                  {{ link.title | escape }}
-                </a>
-              {%- endif -%}
-            {%- endfor -%}
           {%- else -%}
-            {%- for col in collections limit: 10 -%}
+            {%- for col in collections limit: 12 -%}
               {%- if col.handle != 'all' and col.products_count > 0 -%}
                 <a
                   href="{{ col.url }}"
@@ -128,11 +215,6 @@
               {%- endif -%}
             {%- endfor -%}
           {%- endif -%}
-      {%- endcapture -%}
-
-      <nav class="collection-editorial-header__pills-nav" aria-label="Collection categories">
-        <div class="collection-editorial-header__pills">
-          {{ pills_markup }}
         </div>
       </nav>
     {%- endif -%}
@@ -140,99 +222,133 @@
 </section>
 
 {% stylesheet %}
-  .collection-editorial-header {
-    padding-block: var(--padding-block-start, 28px) var(--padding-block-end, 16px);
+  .collection-banner-header {
+    padding-block: var(--padding-block-start, 0px) var(--padding-block-end, 12px);
   }
 
-  .collection-editorial-header__inner {
+  /* Banner: edge to edge, like a campaign strip */
+  .collection-banner-header__banner {
+    grid-column: 1 / -1;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    overflow: hidden;
+    background: #111111;
+  }
+
+  @media screen and (min-width: 750px) {
+    .collection-banner-header__banner {
+      aspect-ratio: var(--cbh-ratio-desktop, 5 / 2);
+    }
+  }
+
+  .collection-banner-header__banner-link,
+  .collection-banner-header__banner picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .collection-banner-header__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  /* Title row */
+  .collection-banner-header__inner {
     grid-column: 2;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 10px;
+    padding-top: 20px;
   }
 
-  .section--full-width .collection-editorial-header__inner {
+  .section--full-width .collection-banner-header__inner {
     grid-column: 1 / -1;
     padding-inline: var(--page-margin, 24px);
   }
 
-  .collection-editorial-header__breadcrumbs {
+  @media screen and (min-width: 750px) {
+    .collection-banner-header__inner {
+      gap: 12px;
+      padding-top: 28px;
+    }
+  }
+
+  .collection-banner-header__breadcrumbs {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
+    gap: 6px;
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: rgb(var(--color-foreground-rgb) / 0.5);
   }
 
-  .collection-editorial-header__breadcrumbs a {
+  .collection-banner-header__breadcrumbs a {
     color: inherit;
     text-decoration: none;
     transition: color 0.2s ease;
   }
 
-  .collection-editorial-header__breadcrumbs a:hover {
+  .collection-banner-header__breadcrumbs a:hover {
     color: var(--color-foreground);
   }
 
-  .collection-editorial-header__breadcrumbs [aria-current='page'] {
+  .collection-banner-header__breadcrumbs [aria-current='page'] {
     color: var(--color-foreground);
     font-weight: 500;
   }
 
-  .collection-editorial-header__crumb-sep {
+  .collection-banner-header__crumb-sep {
     opacity: 0.45;
   }
 
-  .collection-editorial-header__top {
+  .collection-banner-header__top {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px 24px;
+    align-items: baseline;
+    gap: 4px 12px;
   }
 
-  .collection-editorial-header__copy {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .collection-editorial-header__title {
+  .collection-banner-header__title {
     margin: 0;
     font-family: var(--font-heading--family);
-    font-size: clamp(1.75rem, 3vw, 2.375rem);
-    font-weight: 600;
-    line-height: 1.12;
-    letter-spacing: -0.025em;
+    font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     color: var(--color-foreground);
   }
 
-  .collection-editorial-header__count {
+  .collection-banner-header__count {
     font-size: 0.75rem;
     font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: rgb(var(--color-foreground-rgb) / 0.62);
+    letter-spacing: 0.04em;
+    color: rgb(var(--color-foreground-rgb) / 0.55);
     white-space: nowrap;
   }
 
-  .collection-editorial-header__description {
+  .collection-banner-header__description {
     margin: 0;
-    max-width: 60ch;
-    font-size: 0.9375rem;
+    max-width: 70ch;
+    font-size: 0.875rem;
     line-height: 1.5;
-    color: rgb(var(--color-foreground-rgb) / 0.64);
+    color: rgb(var(--color-foreground-rgb) / 0.62);
   }
 
-  .collection-editorial-header__description p {
+  .collection-banner-header__description p {
     margin: 0;
   }
 
-  .collection-editorial-header__pills-nav {
-    margin-top: 2px;
+  /* Collection pills */
+  .collection-banner-header__pills-nav {
+    margin-top: 4px;
     margin-inline: calc(var(--page-margin, 16px) * -1);
     padding-inline: var(--page-margin, 16px);
     overflow-x: auto;
@@ -240,18 +356,11 @@
     -ms-overflow-style: none;
   }
 
-  .collection-editorial-header__pills-nav::-webkit-scrollbar {
+  .collection-banner-header__pills-nav::-webkit-scrollbar {
     display: none;
   }
 
-  @media screen and (min-width: 750px) {
-    .collection-editorial-header__pills-nav {
-      margin-inline: 0;
-      padding-inline: 0;
-    }
-  }
-
-  .collection-editorial-header__pills {
+  .collection-banner-header__pills {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -260,7 +369,12 @@
   }
 
   @media screen and (min-width: 750px) {
-    .collection-editorial-header__pills {
+    .collection-banner-header__pills-nav {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+
+    .collection-banner-header__pills {
       display: flex;
       flex-wrap: wrap;
       min-width: 0;
@@ -271,25 +385,25 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 36px;
+    height: 34px;
     padding-inline: 16px;
     font-family: var(--font-body--family);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     font-weight: 500;
-    letter-spacing: 0.015em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
     color: var(--color-foreground);
     background-color: var(--color-background);
-    border: 1px solid rgb(var(--color-foreground-rgb) / 0.16);
+    border: 1px solid rgb(var(--color-foreground-rgb) / 0.18);
     border-radius: 999px;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   }
 
   .collection-pill:hover {
     border-color: var(--color-foreground);
-    transform: translateY(-1px);
   }
 
   .collection-pill.is-active {
@@ -306,6 +420,53 @@
     "templates": ["collection"]
   },
   "settings": [
+    {
+      "type": "header",
+      "content": "Banner"
+    },
+    {
+      "type": "paragraph",
+      "content": "Add a 'Collection banner' block for each collection (Saree Edit, Bridal, Party wear…). Collections without one use the default banner below."
+    },
+    {
+      "type": "image_picker",
+      "id": "banner_image",
+      "label": "Default banner image",
+      "info": "2400 × 1200 px (2 : 1). Keep text in the vertical middle so it survives the desktop crop."
+    },
+    {
+      "type": "image_picker",
+      "id": "banner_image_mobile",
+      "label": "Default phone banner image"
+    },
+    {
+      "type": "text",
+      "id": "banner_alt",
+      "label": "Default banner description",
+      "info": "Describe any text baked into the image."
+    },
+    {
+      "type": "checkbox",
+      "id": "use_asset_fallback",
+      "label": "Use matching theme artwork when no banner is set",
+      "info": "Picks bridal / party / organza / heritage artwork from the collection name.",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "banner_ratio",
+      "label": "Desktop banner shape",
+      "options": [
+        { "value": "2 / 1", "label": "2 : 1 (full artwork)" },
+        { "value": "5 / 2", "label": "5 : 2" },
+        { "value": "3 / 1", "label": "3 : 1 (slim)" }
+      ],
+      "default": "5 / 2"
+    },
+    {
+      "type": "header",
+      "content": "Title & pills"
+    },
     {
       "type": "text",
       "id": "all_collection_title",
@@ -336,25 +497,29 @@
       "type": "checkbox",
       "id": "show_description",
       "label": "Show collection description",
-      "default": true
+      "default": false
     },
     {
       "type": "checkbox",
       "id": "show_category_pills",
-      "label": "Show quick category pills",
+      "label": "Show collection pills",
       "default": true
+    },
+    {
+      "type": "text",
+      "id": "all_pill_label",
+      "label": "'All' pill label",
+      "default": "All Sarees"
     },
     {
       "type": "collection_list",
       "id": "collection_list",
-      "label": "Curated category pills",
-      "info": "Leave empty to pull categories from the selected menu or store collections."
+      "label": "Collection pills",
+      "info": "Leave empty to show the store's collections."
     },
     {
-      "type": "link_list",
-      "id": "menu",
-      "label": "Fallback navigation menu",
-      "default": "main-menu"
+      "type": "header",
+      "content": "t:content.section_layout"
     },
     {
       "type": "select",
@@ -385,7 +550,7 @@
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 28
+      "default": 0
     },
     {
       "type": "range",
@@ -395,7 +560,48 @@
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 16
+      "default": 12
+    }
+  ],
+  "blocks": [
+    {
+      "type": "collection_banner",
+      "name": "Collection banner",
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection"
+        },
+        {
+          "type": "text",
+          "id": "handle",
+          "label": "…or collection handle",
+          "info": "Use 'all' for The Saree Edit (/collections/all)."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Banner image",
+          "info": "2400 × 1200 px (2 : 1)."
+        },
+        {
+          "type": "image_picker",
+          "id": "image_mobile",
+          "label": "Phone banner image"
+        },
+        {
+          "type": "text",
+          "id": "alt",
+          "label": "Banner description",
+          "info": "Describe any text baked into the image."
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link (optional)"
+        }
+      ]
     }
   ],
   "presets": [

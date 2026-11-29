@@ -15,14 +15,18 @@
         "default_subtitle": "Handpicked Banarasi, Kanjeevaram, Organza & handloom sarees.",
         "show_breadcrumbs": true,
         "show_product_count": true,
-        "show_description": true,
+        "use_asset_fallback": true,
+        "banner_ratio": "5 / 2",
+        "show_description": false,
         "show_category_pills": true,
-        "menu": "main-menu",
+        "all_pill_label": "All Sarees",
         "section_width": "page-width",
         "background_color": "{{ settings.color_palette.background }}",
-        "padding-block-start": 28,
-        "padding-block-end": 20
-      }
+        "padding-block-start": 0,
+        "padding-block-end": 12
+      },
+      "blocks": {},
+      "block_order": []
     },
     "main": {
       "type": "main-collection",
