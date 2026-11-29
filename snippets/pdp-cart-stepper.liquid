@@ -93,8 +93,13 @@
       mountHosts();
       const inCart = Boolean(line && line.quantity > 0);
       hosts.forEach(({ hide, stepper }) => {
+        const hadFocus = stepper.contains(document.activeElement);
         hide?.classList.toggle('pdp-stepper-hidden', inCart);
         stepper.hidden = !inCart;
+        if (hadFocus && !inCart) {
+          const fallback = stepper.parentElement?.querySelector('button[name="add"], [data-pdp-bar-add]');
+          fallback?.focus({ preventScroll: true });
+        }
         stepper.classList.toggle('is-busy', busy);
         const qty = stepper.querySelector('[data-stepper-qty]');
         if (qty && inCart) qty.textContent = String(line.quantity);

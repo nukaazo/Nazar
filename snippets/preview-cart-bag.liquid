@@ -7,14 +7,6 @@
 
 <div id="NazarPreviewCartMount" class="preview-cart section section--page-width" data-shopify-cart-empty="{% if cart.empty? %}true{% else %}false{% endif %}" hidden>
   <div class="preview-cart__inner">
-    <nav class="preview-cart__breadcrumbs" aria-label="Breadcrumb">
-      <a href="{{ routes.root_url }}">Home</a>
-      <span>/</span>
-      <a href="{{ routes.all_products_collection_url }}">The Saree Edit</a>
-      <span>/</span>
-      <span aria-current="page">Your Bag</span>
-    </nav>
-
     <div class="preview-cart__header">
       <div>
         <h1 class="preview-cart__title">Shopping Bag <span id="PreviewBagCountLabel"></span></h1>

@@ -1,0 +1,50 @@
+{%- doc -%}
+  One focus behaviour for the whole store:
+  - Mouse clicks and taps never leave a ring or a grey/blue tap flash.
+  - Keyboard users (Tab) get one clear ring: 2px black, 2px gap, white halo so it shows on dark buttons too.
+  - Text fields keep their own border-based focus (they always show focus while typing).
+{%- enddoc -%}
+<style>
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* No ring after a mouse click or tap */
+  :where(a, button, summary, label, [role='button'], [tabindex], img, slideshow-slide):focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* One keyboard ring everywhere */
+  :where(a, button, summary, [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 2px solid var(--nz-ink, #000000);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #ffffff;
+    border-radius: 2px;
+  }
+
+  /* Focus moved by script (e.g. "go to reviews") should not draw a ring */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+
+  /* Rings on dark surfaces */
+  :where(.nazar-toast, .footer, footer) :where(a, button):focus-visible {
+    outline-color: #ffffff;
+    box-shadow: none;
+  }
+
+  /* Radio / checkbox / swatch inputs hidden behind labels: show the ring on the label */
+  :where(label):has(> input:focus-visible) {
+    outline: 2px solid var(--nz-ink, #000000);
+    outline-offset: 2px;
+  }
+
+  /* Inputs: border-based focus, no double outline */
+  :where(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus {
+    outline: none;
+  }
+
+  :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden']), textarea, select):focus-visible {
+    border-color: var(--nz-ink, #000000);
+  }
+</style>

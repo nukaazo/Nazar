@@ -286,15 +286,88 @@
       }
     });
 
-    document.getElementById('CheckoutCloseModalBtn')?.addEventListener('click', () => {
-      const modal = document.getElementById('CheckoutLoginModal');
-      if (modal) modal.hidden = true;
+    // Login modal has two modes: "saved addresses" (from the link) and "place order" (from the button)
+    let pendingPlaceOrder = false;
+    const loginModal = document.getElementById('CheckoutLoginModal');
+    const modalTitle = document.getElementById('ChkModalTitle');
+    const modalSub = loginModal?.querySelector('.express-checkout__modal-sub');
+    const modalSubmit = loginModal?.querySelector('.express-checkout__modal-submit');
+    const modalDefaults = {
+      title: modalTitle?.textContent || '',
+      sub: modalSub?.textContent || '',
+      submit: modalSubmit?.textContent || '',
+    };
+
+    const setModalMode = (mode) => {
+      const forOrder = mode === 'order';
+      if (modalTitle) modalTitle.textContent = forOrder ? 'Sign in to place your order' : modalDefaults.title;
+      if (modalSub)
+        modalSub.textContent = forOrder
+          ? 'Verify your 10-digit mobile number once. Your COD order is placed right after.'
+          : modalDefaults.sub;
+      if (modalSubmit) modalSubmit.textContent = forOrder ? 'Verify & Place Order' : modalDefaults.submit;
+    };
+
+    let modalReturnFocus = null;
+
+    // Keep Tab / Shift+Tab inside the open login modal
+    loginModal?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const focusables = Array.from(
+        loginModal.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled])')
+      ).filter((el) => el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     });
 
-    document.getElementById('CheckoutLoginModal')?.addEventListener('click', (e) => {
-      if (e.target.id === 'CheckoutLoginModal') {
-        e.target.hidden = true;
-      }
+    // Remember what opened the modal whenever it becomes visible
+    if (loginModal) {
+      new MutationObserver(() => {
+        if (!loginModal.hidden && !modalReturnFocus) {
+          modalReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        }
+      }).observe(loginModal, { attributes: true, attributeFilter: ['hidden'] });
+    }
+
+    const openLoginForOrder = (phone, name) => {
+      if (!loginModal) return;
+      pendingPlaceOrder = true;
+      setModalMode('order');
+      document.getElementById('ModalChkErr').hidden = true;
+      const phoneInput = document.getElementById('ModalChkPhone');
+      const nameInput = document.getElementById('ModalChkName');
+      if (phoneInput && phone && !phoneInput.value) phoneInput.value = phone;
+      if (nameInput && name && !nameInput.value) nameInput.value = name;
+      loginModal.hidden = false;
+      (phoneInput?.value ? document.getElementById('ModalChkOtp') : phoneInput)?.focus();
+    };
+
+    const closeLoginModal = () => {
+      if (!loginModal) return;
+      loginModal.hidden = true;
+      pendingPlaceOrder = false;
+      setModalMode('addresses');
+      const back = modalReturnFocus;
+      modalReturnFocus = null;
+      if (back && document.contains(back)) back.focus({ preventScroll: true });
+    };
+
+    document.getElementById('CheckoutCloseModalBtn')?.addEventListener('click', closeLoginModal);
+
+    loginModal?.addEventListener('click', (e) => {
+      if (e.target === loginModal) closeLoginModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && loginModal && !loginModal.hidden) closeLoginModal();
     });
 
     document.getElementById('CheckoutQuickLoginForm')?.addEventListener('submit', (e) => {
@@ -326,8 +399,14 @@
         loggedInAt: new Date().toISOString(),
       });
 
-      document.getElementById('CheckoutLoginModal').hidden = true;
+      const placeAfterLogin = pendingPlaceOrder;
+      closeLoginModal();
       renderCheckout();
+
+      if (placeAfterLogin) {
+        const form = document.getElementById('ExpressCheckoutForm');
+        form?.requestSubmit ? form.requestSubmit() : form?.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
     });
 
     document.addEventListener('click', (event) => {
@@ -408,15 +487,19 @@
 
       errEl.hidden = true;
 
+      // Not signed in → ask for login once, then place the order automatically
+      const signedIn = store.getUser()?.phone;
+      if (!signedIn) {
+        openLoginForOrder(isPhone ? phoneDigits : '', name);
+        return;
+      }
+
       const pay = document.getElementById('ChkPayMethod')?.value || 'Cash on Delivery (COD)';
       const orderNum = `#NZR-${Math.floor(10000 + Math.random() * 89999)}`;
       const rawSub = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
       const total = Math.max(0, rawSub);
       const dateStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
-      if (isPhone && !store.getUser()) {
-        store.setUser({ phone: phoneDigits, fullPhone: `+91 ${phoneDigits}`, name, email: '', loggedInAt: new Date().toISOString() });
-      }
       if (store.getAddresses().length === 0) {
         store.saveAddress({ label: 'Home', name, phone: contact, pincode, city, address, isDefault: true });
       }
@@ -583,14 +666,20 @@
   .express-checkout__fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    gap: 18px 16px;
+  }
+
+  @media screen and (max-width: 749px) {
+    .express-checkout__field--half {
+      grid-column: 1 / -1;
+    }
   }
 
   .express-checkout__field {
     grid-column: 1 / -1;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 7px;
   }
 
   .express-checkout__field--half {
@@ -605,11 +694,57 @@
     color: rgb(var(--color-foreground-rgb) / 0.72);
   }
 
-  .express-checkout__field input {
-    height: 42px;
-    padding: 0 12px;
-    border: 1px solid rgb(var(--color-foreground-rgb) / 0.2);
-    font-size: 0.875rem;
+  .express-checkout .express-checkout__field input:not([type='hidden']) {
+    box-sizing: border-box;
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid #cfcfcf !important;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #111111;
+    font: inherit;
+    font-size: 0.9375rem;
+    box-shadow: none;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .express-checkout .express-checkout__field input:not([type='hidden'])::placeholder {
+    color: #9a9a9a;
+  }
+
+  .express-checkout .express-checkout__field input:not([type='hidden']):hover {
+    border-color: #a8a8a8 !important;
+  }
+
+  .express-checkout .express-checkout__field input:not([type='hidden']):focus {
+    border-color: #111111 !important;
+    box-shadow: 0 0 0 1px #111111;
+  }
+
+  .express-checkout .express-checkout__field input.is-invalid {
+    border-color: #c0392b !important;
+    box-shadow: 0 0 0 1px #c0392b;
+  }
+
+  /* The +91 phone box keeps its own single border */
+  .express-checkout .express-checkout__phone-wrap {
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .express-checkout .express-checkout__phone-wrap input:not([type='hidden']) {
+    border: 0 !important;
+    border-radius: 0;
+    box-shadow: none !important;
+  }
+
+  .express-checkout .express-checkout__phone-wrap:focus-within {
+    border-color: #111111;
+    box-shadow: 0 0 0 1px #111111;
   }
 
   .express-checkout__error {
@@ -954,7 +1089,7 @@
     color: #555555;
     background: #f7f7f7;
     border-right: 1px solid #e0e0e0;
-    height: 42px;
+    height: 48px;
     display: flex;
     align-items: center;
   }

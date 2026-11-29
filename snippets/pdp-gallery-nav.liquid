@@ -135,6 +135,12 @@
       display: none;
     }
 
+    /* Selected thumbnail: a thin 1px frame (the theme's thick ring looked like a focus ring) */
+    {{ scope }} slideshow-controls[thumbnails] {
+      --focus-outline-width: 1px;
+      --focus-outline-offset: 3px;
+    }
+
     {{ scope }} .slideshow-controls__thumbnail {
       opacity: 0.7;
       transition: opacity 0.2s ease;

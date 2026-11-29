@@ -79,6 +79,8 @@
           const offset = (headerVisible ? header.getBoundingClientRect().height : 0) + 16;
           target.style.scrollMarginTop = `${offset}px`;
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+          target.focus({ preventScroll: true });
         }
         return;
       }
