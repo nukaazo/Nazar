@@ -60,21 +60,6 @@
       {% endif %}
 
       {% paginate collection.products by products_per_page %}
-        {%- liquid
-          assign has_active_filters = false
-          for f in collection.filters
-            if f.active_values.size > 0 or f.min_value.value != null or f.max_value.value != null
-              assign has_active_filters = true
-              break
-            endif
-          endfor
-
-          assign show_saree_preview = false
-          if section.settings.show_preview_sarees and collection.products_count < 8 and has_active_filters == false
-            assign show_saree_preview = true
-          endif
-        -%}
-
         {% capture children %}
           {% for product in collection.products %}
             <li
@@ -93,9 +78,6 @@
             </li>
           {% endfor %}
 
-          {%- if show_saree_preview -%}
-            {% render 'saree-preview-cards', first_real_product: collection.products.first %}
-          {%- endif -%}
         {% endcapture %}
 
         {% render 'product-grid',
@@ -103,8 +85,7 @@
           children: children,
           products: collection.products,
           paginate: paginate,
-          enable_infinite_scroll: section.settings.enable_infinite_scroll,
-          has_preview_cards: show_saree_preview
+          enable_infinite_scroll: section.settings.enable_infinite_scroll
         %}
       {% endpaginate %}
     </div>
@@ -179,13 +160,6 @@
       "type": "checkbox",
       "id": "enable_infinite_scroll",
       "label": "t:settings.auto_load_products",
-      "default": true
-    },
-    {
-      "type": "checkbox",
-      "id": "show_preview_sarees",
-      "label": "Show saree preview catalog",
-      "info": "Displays curated saree preview cards when the collection has fewer than 8 products.",
       "default": true
     },
     {

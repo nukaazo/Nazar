@@ -1,0 +1,151 @@
+{%- doc -%}
+  Styles for the saree product card used by the homepage Trending grid
+  (photo with hover swap, + Bag pill, title and price row).
+  Wishlist heart styles live in product-badges-styles; the price-drop pill in price-styles.
+
+  @example
+  {% render 'saree-card-styles' %}
+{%- enddoc -%}
+
+{% stylesheet %}
+  .saree-preview-card .product-grid__card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 0 0 4px 0;
+    width: 100%;
+  }
+
+  .saree-preview-card__gallery {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    background-color: #f5f5f5;
+    border: 1px solid #ebebeb;
+    overflow: visible;
+    width: 100%;
+  }
+
+  .saree-preview-card__link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
+    overflow: hidden;
+  }
+
+  .saree-preview-card__media {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .saree-preview-card__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.45s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .saree-preview-card__img--secondary {
+    opacity: 0;
+  }
+
+  @media (hover: hover) {
+    .saree-preview-card:hover .saree-preview-card__img--primary {
+      transform: scale(1.035);
+    }
+
+    .saree-preview-card:hover .saree-preview-card__img--secondary {
+      opacity: 1;
+      transform: scale(1.035);
+    }
+  }
+
+  .saree-preview-card__quick-btn {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(17, 17, 17, 0.14);
+    background: rgba(255, 255, 255, 0.95);
+    color: #111111;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  }
+
+  .saree-preview-card__quick-btn:hover {
+    background: #111111;
+    color: #ffffff;
+    border-color: #111111;
+  }
+
+  @media (hover: hover) and (min-width: 750px) {
+    .saree-preview-card__quick-btn {
+      opacity: 0.94;
+      transform: translateY(0);
+    }
+
+    .saree-preview-card:hover .saree-preview-card__quick-btn {
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+  }
+
+  .saree-preview-card__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+
+  .saree-preview-card__title-link {
+    display: block;
+    width: 100%;
+    text-decoration: none;
+    color: #111111;
+  }
+
+  .saree-preview-card__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-family: var(--font-body--family);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: #111111;
+  }
+
+  .saree-preview-card__price-row {
+    font-family: var(--font-body--family);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #111111;
+  }
+
+  .saree-preview-card__price-row .compare-at-price {
+    color: #737373;
+    font-weight: 400;
+    text-decoration-color: rgba(17, 17, 17, 0.42);
+  }
+{% endstylesheet %}

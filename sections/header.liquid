@@ -1029,6 +1029,11 @@
       grid-template-areas: 'left center right';
       align-items: center;
       padding-inline: var(--nz-gutter, 40px);
+      /* Same max width as the page sections, so the logo and icons line up with content edges */
+      box-sizing: border-box;
+      width: 100%;
+      max-width: calc(var(--nz-page-max, 1440px) + (2 * var(--nz-gutter, 40px)));
+      margin-inline: auto;
     }
 
     /* Snitch header height: 86px desktop, 58px phones */

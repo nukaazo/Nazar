@@ -299,7 +299,7 @@ const itemFromDataset = (el) => ({
   compare: Number(el.dataset.compareNum || 0),
   off: el.dataset.off || '',
   image: el.dataset.image || '',
-  url: el.dataset.url || (el.dataset.slug ? `/collections/all?view=saree-detail&saree=${el.dataset.slug}` : window.location.pathname),
+  url: el.dataset.url || (el.dataset.slug ? `/products/${el.dataset.slug}` : window.location.pathname),
   color: el.dataset.color || '',
   fabric: el.dataset.fabric || '',
   option: el.dataset.option || 'Unstitched Blouse Piece',

@@ -180,7 +180,7 @@
       "type": "saree-promo-banner",
       "settings": {
         "fallback_image": "bw-promo-1.jpg",
-        "alt": "Treat yourself — Buy 2 Get 1 Free on all sarees",
+        "alt": "",
         "link": "shopify://collections/all",
         "padding_top": 0,
         "padding_bottom": 48
@@ -315,7 +315,6 @@
         "heading": "TRENDING",
         "all_label": "All",
         "collection": "all",
-        "show_previews": true,
         "padding_top": 0,
         "padding_bottom": 64,
         "products_per_page": 20
@@ -340,7 +339,7 @@
           "settings": {
             "fallback_image": "preview-saree-6.jpg",
             "title": "Linen sarees",
-            "price": "₹5,499",
+            "price": "",
             "text_side": "left",
             "background": "#E1D3BD",
             "link": "shopify://collections/all"

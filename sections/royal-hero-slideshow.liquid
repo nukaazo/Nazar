@@ -211,10 +211,11 @@
     display: block;
   }
 
-  /* Snitch: banner runs edge to edge up to 1500px wide, then stays centred */
+  /* Banner runs edge to edge up to the shared page max width, then stays centred
+     so its edges line up with every other section on wide screens */
   .hero-slider-shell {
     width: 100%;
-    max-width: 1500px;
+    max-width: var(--nz-page-max, 1440px);
     margin: 0 auto;
     padding: 0;
     background: #ffffff;

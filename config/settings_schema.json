@@ -2125,25 +2125,24 @@
         "type": "checkbox",
         "id": "card_ribbon_enabled",
         "label": "Show top offer ribbon on product cards",
-        "default": true
+        "info": "Only switch on while a real offer is running.",
+        "default": false
       },
       {
         "type": "text",
         "id": "card_ribbon_offer_1",
-        "label": "Primary offer text",
-        "default": "BUY 2 GET 1 FREE"
+        "label": "Primary offer text"
       },
       {
         "type": "text",
         "id": "card_ribbon_offer_2",
-        "label": "Secondary rotating offer text",
-        "default": "Festive Sale"
+        "label": "Secondary rotating offer text"
       },
       {
         "type": "checkbox",
         "id": "card_ribbon_show_timer",
         "label": "Rotate live countdown in ribbon",
-        "default": true
+        "default": false
       },
       {
         "type": "color",

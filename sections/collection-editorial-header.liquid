@@ -9,7 +9,6 @@
   assign show_count = section.settings.show_product_count
   assign show_description = section.settings.show_description
   assign show_pills = section.settings.show_category_pills
-  assign show_preview_categories = section.settings.show_preview_categories
   assign curated_collections = section.settings.collection_list
   assign fallback_menu = linklists[section.settings.menu]
 
@@ -23,12 +22,7 @@
     assign display_description = '<p>' | append: section.settings.default_subtitle | append: '</p>'
   endif
 
-  assign base_count = collection.all_products_count | default: collection.products_count
-  if show_preview_categories and base_count < 8
-    assign display_count = base_count | plus: 8
-  else
-    assign display_count = base_count
-  endif
+  assign display_count = collection.all_products_count | default: collection.products_count
 
   assign real_collection_pills_count = 0
   if curated_collections != blank
@@ -89,16 +83,6 @@
 
     {%- if show_pills -%}
       {%- capture pills_markup -%}
-        {%- if show_preview_categories and real_collection_pills_count < 2 -%}
-          <button type="button" class="collection-pill is-active" data-preview-cat="all" aria-current="page">All Sarees</button>
-          <button type="button" class="collection-pill" data-preview-cat="silk">Silk Sarees</button>
-          <button type="button" class="collection-pill" data-preview-cat="bridal">Bridal Edit</button>
-          <button type="button" class="collection-pill" data-preview-cat="organza">Organza &amp; Tissue</button>
-          <button type="button" class="collection-pill" data-preview-cat="banarasi">Banarasi Weaves</button>
-          <button type="button" class="collection-pill" data-preview-cat="festive">Festive Drapes</button>
-          <button type="button" class="collection-pill" data-preview-cat="handloom">Handloom Linen</button>
-          <button type="button" class="collection-pill" data-preview-cat="ready-to-wear">Ready-to-Wear</button>
-        {%- else -%}
           <a
             href="{{ routes.all_products_collection_url }}"
             class="collection-pill{% if collection.handle == 'all' %} is-active{% endif %}"
@@ -144,7 +128,6 @@
               {%- endif -%}
             {%- endfor -%}
           {%- endif -%}
-        {%- endif -%}
       {%- endcapture -%}
 
       <nav class="collection-editorial-header__pills-nav" aria-label="Collection categories">
@@ -360,14 +343,6 @@
       "id": "show_category_pills",
       "label": "Show quick category pills",
       "default": true
-    },
-    {
-      "type": "checkbox",
-      "id": "show_preview_categories",
-      "label": "Show saree preview categories",
-      "info": "Shows curated saree categories for preview when fewer than 2 store collections exist.",
-      "default": true,
-      "visible_if": "{{ section.settings.show_category_pills }}"
     },
     {
       "type": "collection_list",

@@ -1,16 +1,7 @@
 {%- doc -%}
-  Renders the NAZAR Shopping Bag experience inside /cart whenever preview sarees
-  have been added via NazarStore, with a sticky Order Summary sidebar, 1-click coupons,
-  inline quantity controls, and real saree recommendations.
+  Renders the NAZAR Shopping Bag inside /cart whenever sarees have been added
+  via NazarStore, with a sticky Order Summary sidebar and inline quantity controls.
 {%- enddoc -%}
-
-{%- liquid
-  assign saree_1_img = 'preview-saree-1.jpg' | asset_url
-  assign saree_2_img = 'preview-saree-2.jpg' | asset_url
-  assign saree_3_img = 'preview-saree-3.jpg' | asset_url
-  assign saree_4_img = 'preview-saree-4.jpg' | asset_url
-  assign detail_base_url = routes.all_products_collection_url | append: '?view=saree-detail&saree='
--%}
 
 {% render 'price-styles' %}
 
@@ -31,16 +22,6 @@
       <a href="{{ routes.all_products_collection_url }}" class="preview-cart__continue">← Continue Shopping</a>
     </div>
 
-    <div class="preview-cart__notice" role="note">
-      <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M1.5 4h11v9.5h-11z"/>
-        <path d="M12.5 7.5h3.5l2.5 2.5v3.5h-6v-6z"/>
-        <circle cx="5" cy="15" r="1.5"/>
-        <circle cx="15" cy="15" r="1.5"/>
-      </svg>
-      <span>Free Express Delivery &amp; 7-Day Easy Returns are included with your order.</span>
-    </div>
-
     <div class="preview-cart__layout">
       <div class="preview-cart__main">
         <div class="preview-cart__items" id="PreviewBagItems"></div>
@@ -49,36 +30,9 @@
       <aside class="preview-cart__summary">
         <h2 class="preview-cart__summary-title">Order Summary</h2>
 
-        <div class="preview-cart__coupons">
-          <span class="preview-cart__coupon-label">Promo Code</span>
-
-          <div id="PreviewBagCouponActive" class="preview-cart__applied" hidden>
-            <div>
-              <strong id="PreviewBagAppliedCode">NAZAR10</strong>
-              <span id="PreviewBagAppliedSavings">You save ₹0</span>
-            </div>
-            <button type="button" id="PreviewBagCouponRemove" class="preview-cart__remove-coupon">Remove</button>
-          </div>
-
-          <div id="PreviewBagCouponEntry">
-            <div class="preview-cart__coupon-form">
-              <input type="text" id="PreviewBagCouponInput" placeholder="Enter code (e.g. NAZAR10)">
-              <button type="button" id="PreviewBagCouponBtn">Apply</button>
-            </div>
-            <p id="PreviewBagCouponErr" class="preview-cart__coupon-err" hidden></p>
-            <div class="preview-cart__coupon-hints">
-              <span>Available:</span>
-              <button type="button" class="preview-cart__hint-link" data-apply-coupon="NAZAR10">NAZAR10 (10% off)</button>
-              <span>·</span>
-              <button type="button" class="preview-cart__hint-link" data-apply-coupon="FESTIVE500">FESTIVE500 (₹500 off)</button>
-            </div>
-          </div>
-        </div>
-
         <div class="preview-cart__totals">
           <div><span>MRP Total</span><span id="BagMrpTotal">₹0</span></div>
           <div class="is-savings"><span>Saree Discount</span><span id="BagProductSavings">-₹0</span></div>
-          <div id="BagCouponRow" class="is-savings" hidden><span id="BagCouponLabel">Coupon</span><span id="BagCouponAmount">-₹0</span></div>
           <div><span>Express Shipping</span><span class="is-free">FREE</span></div>
           <div class="preview-cart__grand-total"><span>Total Payable</span><span id="BagGrandTotal">₹0</span></div>
         </div>
@@ -89,58 +43,6 @@
 
         <p class="preview-cart__trust">Cash on Delivery (COD) only · Pay via cash when your saree arrives.</p>
       </aside>
-    </div>
-
-    <div class="preview-cart__upsell">
-      <div class="preview-cart__upsell-head">
-        <h2>Complete Your Edit</h2>
-        <a href="{{ routes.all_products_collection_url }}">View All →</a>
-      </div>
-      <div class="preview-cart__upsell-grid">
-        <div class="preview-cart__upsell-card" data-saree-item data-slug="crimson-banarasi-katan-silk-saree" data-title="Crimson Banarasi Katan Silk Saree" data-price-num="14999" data-compare-num="19999" data-off="25% OFF" data-image="{{ saree_1_img }}" data-url="{{ detail_base_url }}crimson-banarasi-katan-silk-saree" data-color="Crimson Red" data-fabric="100% Pure Katan Silk">
-          <a href="{{ detail_base_url }}crimson-banarasi-katan-silk-saree" class="preview-cart__upsell-media">
-            <img src="{{ saree_1_img }}" alt="Crimson Banarasi Katan Silk Saree" loading="lazy" width="384" height="480">
-          </a>
-          <div class="preview-cart__upsell-info">
-            <a href="{{ detail_base_url }}crimson-banarasi-katan-silk-saree" class="preview-cart__upsell-title">Crimson Banarasi Katan Silk Saree</a>
-            <span class="preview-cart__upsell-price">₹14,999 <small>₹19,999</small></span>
-            <button type="button" class="preview-cart__upsell-btn" data-quick-bag-add="crimson-banarasi-katan-silk-saree">+ Add to Bag</button>
-          </div>
-        </div>
-
-        <div class="preview-cart__upsell-card" data-saree-item data-slug="ivory-champagne-tissue-organza-saree" data-title="Ivory Champagne Tissue Organza Saree" data-price-num="8999" data-compare-num="11999" data-off="25% OFF" data-image="{{ saree_2_img }}" data-url="{{ detail_base_url }}ivory-champagne-tissue-organza-saree" data-color="Champagne Ivory" data-fabric="Pure Silk Tissue Organza">
-          <a href="{{ detail_base_url }}ivory-champagne-tissue-organza-saree" class="preview-cart__upsell-media">
-            <img src="{{ saree_2_img }}" alt="Ivory Champagne Tissue Organza Saree" loading="lazy" width="384" height="480">
-          </a>
-          <div class="preview-cart__upsell-info">
-            <a href="{{ detail_base_url }}ivory-champagne-tissue-organza-saree" class="preview-cart__upsell-title">Ivory Champagne Tissue Organza Saree</a>
-            <span class="preview-cart__upsell-price">₹8,999 <small>₹11,999</small></span>
-            <button type="button" class="preview-cart__upsell-btn" data-quick-bag-add="ivory-champagne-tissue-organza-saree">+ Add to Bag</button>
-          </div>
-        </div>
-
-        <div class="preview-cart__upsell-card" data-saree-item data-slug="emerald-kanjeevaram-temple-silk-saree" data-title="Emerald Kanjeevaram Temple Silk Saree" data-price-num="18999" data-compare-num="24999" data-off="24% OFF" data-image="{{ saree_3_img }}" data-url="{{ detail_base_url }}emerald-kanjeevaram-temple-silk-saree" data-color="Emerald Green" data-fabric="Pure Mulberry Kanjeevaram Silk">
-          <a href="{{ detail_base_url }}emerald-kanjeevaram-temple-silk-saree" class="preview-cart__upsell-media">
-            <img src="{{ saree_3_img }}" alt="Emerald Kanjeevaram Temple Silk Saree" loading="lazy" width="384" height="480">
-          </a>
-          <div class="preview-cart__upsell-info">
-            <a href="{{ detail_base_url }}emerald-kanjeevaram-temple-silk-saree" class="preview-cart__upsell-title">Emerald Kanjeevaram Temple Silk Saree</a>
-            <span class="preview-cart__upsell-price">₹18,999 <small>₹24,999</small></span>
-            <button type="button" class="preview-cart__upsell-btn" data-quick-bag-add="emerald-kanjeevaram-temple-silk-saree">+ Add to Bag</button>
-          </div>
-        </div>
-
-        <div class="preview-cart__upsell-card" data-saree-item data-slug="midnight-noir-sequin-georgette-saree" data-title="Midnight Noir Sequin Georgette Saree" data-price-num="7499" data-compare-num="9999" data-off="25% OFF" data-image="{{ saree_4_img }}" data-url="{{ detail_base_url }}midnight-noir-sequin-georgette-saree" data-color="Midnight Black" data-fabric="Pure Viscose Georgette">
-          <a href="{{ detail_base_url }}midnight-noir-sequin-georgette-saree" class="preview-cart__upsell-media">
-            <img src="{{ saree_4_img }}" alt="Midnight Noir Sequin Georgette Saree" loading="lazy" width="384" height="480">
-          </a>
-          <div class="preview-cart__upsell-info">
-            <a href="{{ detail_base_url }}midnight-noir-sequin-georgette-saree" class="preview-cart__upsell-title">Midnight Noir Sequin Georgette Saree</a>
-            <span class="preview-cart__upsell-price">₹7,499 <small>₹9,999</small></span>
-            <button type="button" class="preview-cart__upsell-btn" data-quick-bag-add="midnight-noir-sequin-georgette-saree">+ Add to Bag</button>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 </div>
@@ -245,38 +147,9 @@
       });
       const savings = mrp - sub;
 
-      const coupon = store.getCoupon();
-      let couponDisc = 0;
-      if (coupon === 'NAZAR10') couponDisc = Math.round(sub * 0.1);
-      else if (coupon === 'FESTIVE500') couponDisc = Math.min(500, sub);
-
-      const activeBox = document.getElementById('PreviewBagCouponActive');
-      const entryBox = document.getElementById('PreviewBagCouponEntry');
-      const errEl = document.getElementById('PreviewBagCouponErr');
-      if (activeBox && entryBox) {
-        if (couponDisc > 0) {
-          activeBox.hidden = false;
-          entryBox.hidden = true;
-          document.getElementById('PreviewBagAppliedCode').textContent = `${coupon} applied`;
-          document.getElementById('PreviewBagAppliedSavings').textContent = `You save ${store.formatINR(couponDisc)}`;
-          if (errEl) errEl.hidden = true;
-        } else {
-          activeBox.hidden = true;
-          entryBox.hidden = false;
-        }
-      }
-
       document.getElementById('BagMrpTotal').textContent = store.formatINR(mrp);
       document.getElementById('BagProductSavings').textContent = `-${store.formatINR(savings)}`;
-      const cRow = document.getElementById('BagCouponRow');
-      if (couponDisc > 0) {
-        cRow.hidden = false;
-        document.getElementById('BagCouponLabel').textContent = `Coupon (${coupon})`;
-        document.getElementById('BagCouponAmount').textContent = `-${store.formatINR(couponDisc)}`;
-      } else {
-        cRow.hidden = true;
-      }
-      document.getElementById('BagGrandTotal').textContent = store.formatINR(Math.max(0, sub - couponDisc));
+      document.getElementById('BagGrandTotal').textContent = store.formatINR(Math.max(0, sub));
     };
 
     document.addEventListener('click', (event) => {
@@ -302,35 +175,6 @@
         return;
       }
 
-      const chip = event.target.closest('[data-apply-coupon]');
-      if (chip) {
-        const errEl = document.getElementById('PreviewBagCouponErr');
-        if (errEl) errEl.hidden = true;
-        store.setCoupon(chip.dataset.applyCoupon);
-        return;
-      }
-
-      if (event.target.closest('#PreviewBagCouponRemove')) {
-        const inp = document.getElementById('PreviewBagCouponInput');
-        if (inp) inp.value = '';
-        store.setCoupon('');
-        return;
-      }
-
-      if (event.target.closest('#PreviewBagCouponBtn')) {
-        const inp = document.getElementById('PreviewBagCouponInput');
-        const errEl = document.getElementById('PreviewBagCouponErr');
-        const val = (inp?.value || '').trim().toUpperCase();
-        if (val !== 'NAZAR10' && val !== 'FESTIVE500') {
-          if (errEl) {
-            errEl.textContent = 'Invalid promo code. Try NAZAR10 or FESTIVE500.';
-            errEl.hidden = false;
-          }
-          return;
-        }
-        if (errEl) errEl.hidden = true;
-        store.setCoupon(val);
-      }
     });
 
     window.addEventListener('nazar:bag-updated', syncPreviewCart);
@@ -401,23 +245,6 @@
     font-weight: 400;
     color: #666666;
     margin-left: 6px;
-  }
-
-  .preview-cart__notice {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 16px;
-    background: #f8f8f7;
-    border: 1px solid #e6e6e4;
-    font-size: 0.8125rem;
-    line-height: 1.45;
-    color: #333333;
-  }
-
-  .preview-cart__notice svg {
-    flex-shrink: 0;
-    color: #111111;
   }
 
   .preview-cart__continue {
@@ -644,108 +471,6 @@
     letter-spacing: 0.06em;
   }
 
-  .preview-cart__coupons [hidden] {
-    display: none;
-  }
-
-  .preview-cart__coupon-label {
-    display: block;
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    margin-bottom: 8px;
-    color: #555555;
-  }
-
-  .preview-cart__applied {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 12px;
-    background: #f3f7f4;
-    border: 1px solid #d4e3d7;
-  }
-
-  .preview-cart__applied strong {
-    display: block;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: #1c4e2a;
-  }
-
-  .preview-cart__applied span {
-    display: block;
-    font-size: 0.75rem;
-    color: #2f5e3e;
-  }
-
-  .preview-cart__remove-coupon {
-    border: 0;
-    background: transparent;
-    padding: 0;
-    font-size: 0.75rem;
-    color: #111111;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .preview-cart__coupon-err {
-    margin: 6px 0 0;
-    font-size: 0.75rem;
-    color: #8c2d2d;
-  }
-
-  .preview-cart__coupon-hints {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-    font-size: 0.75rem;
-    color: #666666;
-  }
-
-  .preview-cart__hint-link {
-    border: 0;
-    background: transparent;
-    padding: 0;
-    color: #111111;
-    font-size: 0.75rem;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .preview-cart__coupon-form {
-    display: flex;
-    gap: 8px;
-  }
-
-  .preview-cart__coupon-form input {
-    flex: 1;
-    min-width: 0;
-    height: 38px;
-    padding: 0 10px;
-    border: 1px solid #d4d4d4;
-    background: #ffffff;
-    font-size: 0.8125rem;
-  }
-
-  .preview-cart__coupon-form button {
-    height: 38px;
-    padding: 0 14px;
-    border: 1px solid #111111;
-    background: transparent;
-    color: #111111;
-    font-size: 0.72rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-
   .preview-cart__totals {
     display: flex;
     flex-direction: column;
@@ -796,120 +521,5 @@
     text-align: center;
     font-size: 0.75rem;
     color: #555555;
-  }
-
-  .preview-cart__upsell {
-    margin-top: 16px;
-    padding-top: 28px;
-    border-top: 1px solid #ececec;
-  }
-
-  .preview-cart__upsell-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 16px;
-  }
-
-  .preview-cart__upsell-head h2 {
-    margin: 0;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-
-  .preview-cart__upsell-head a {
-    font-size: 0.78rem;
-    color: #111111;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-
-  .preview-cart__upsell-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-
-  @media screen and (min-width: 750px) {
-    .preview-cart__upsell-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 18px;
-    }
-  }
-
-  .preview-cart__upsell-card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .preview-cart__upsell-media {
-    display: block;
-    aspect-ratio: 4 / 5;
-    background: #f7f6f4;
-    overflow: hidden;
-  }
-
-  .preview-cart__upsell-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform 0.5s ease;
-  }
-
-  .preview-cart__upsell-card:hover .preview-cart__upsell-media img {
-    transform: scale(1.03);
-  }
-
-  .preview-cart__upsell-info {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .preview-cart__upsell-title {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: #111111;
-    text-decoration: none;
-    line-height: 1.35;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-  }
-
-  .preview-cart__upsell-price {
-    font-size: 0.8125rem;
-    font-weight: 600;
-  }
-
-  .preview-cart__upsell-price small {
-    color: #888888;
-    text-decoration: line-through;
-    font-weight: 400;
-    margin-left: 4px;
-  }
-
-  .preview-cart__upsell-btn {
-    margin-top: 2px;
-    height: 34px;
-    border: 1px solid #111111;
-    background: #ffffff;
-    color: #111111;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: background-color 0.16s ease, color 0.16s ease;
-  }
-
-  .preview-cart__upsell-btn:hover {
-    background: #111111;
-    color: #ffffff;
   }
 {% endstylesheet %}

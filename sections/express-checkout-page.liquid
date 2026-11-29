@@ -76,24 +76,8 @@
         <h2>Order Summary</h2>
         <div id="CheckoutSummaryItems" class="express-checkout__items"></div>
 
-        <div class="express-checkout__coupon">
-          <div id="CheckoutCouponApplied" class="express-checkout__applied" hidden>
-            <div>
-              <strong id="CheckoutCouponCodeText">NAZAR10 applied</strong>
-              <span id="CheckoutCouponSavingsText">You save ₹0</span>
-            </div>
-            <button type="button" id="CheckoutRemoveCouponBtn" class="express-checkout__remove-coupon">Remove</button>
-          </div>
-          <div id="CheckoutCouponPrompt">
-            <button type="button" class="express-checkout__coupon-chip" id="CheckoutQuickCoupon">
-              Apply NAZAR10 (Extra 10% OFF)
-            </button>
-          </div>
-        </div>
-
         <div class="express-checkout__totals">
           <div><span>Items Subtotal</span><span id="ChkSubtotal">₹0</span></div>
-          <div id="ChkCouponRow" class="is-savings" hidden><span>Coupon Discount</span><span id="ChkDiscount">-₹0</span></div>
           <div><span>Express Shipping</span><span class="is-free">FREE</span></div>
           <div class="express-checkout__total-row"><span>Total Payable (COD)</span><span id="ChkGrandTotal">₹0</span></div>
         </div>
@@ -233,36 +217,11 @@
       }
 
       const sub = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
-      const coupon = store.getCoupon();
-      let disc = 0;
-      if (coupon === 'NAZAR10') disc = Math.round(sub * 0.1);
-      else if (coupon === 'FESTIVE500') disc = Math.min(500, sub);
-      const total = Math.max(0, sub - disc);
+      const total = Math.max(0, sub);
 
       document.getElementById('ChkSubtotal').textContent = store.formatINR(sub);
-      const cRow = document.getElementById('ChkCouponRow');
-      if (disc > 0) {
-        cRow.hidden = false;
-        document.getElementById('ChkDiscount').textContent = `-${store.formatINR(disc)}`;
-      } else {
-        cRow.hidden = true;
-      }
       document.getElementById('ChkGrandTotal').textContent = store.formatINR(total);
       placeBtn.textContent = total > 0 ? `Place COD Order · ${store.formatINR(total)}` : 'Place COD Order';
-
-      const chkApplied = document.getElementById('CheckoutCouponApplied');
-      const chkPrompt = document.getElementById('CheckoutCouponPrompt');
-      if (chkApplied && chkPrompt) {
-        if (disc > 0) {
-          chkApplied.hidden = false;
-          chkPrompt.hidden = true;
-          document.getElementById('CheckoutCouponCodeText').textContent = `${coupon} applied`;
-          document.getElementById('CheckoutCouponSavingsText').textContent = `You save ${store.formatINR(disc)}`;
-        } else {
-          chkApplied.hidden = true;
-          chkPrompt.hidden = false;
-        }
-      }
 
       const user = store.getUser();
       const authLink = document.getElementById('CheckoutAuthHintLink');
@@ -398,20 +357,6 @@
       }
     });
 
-    document.getElementById('CheckoutQuickCoupon')?.addEventListener('click', () => {
-      const store = window.NazarStore;
-      if (!store) return;
-      store.setCoupon('NAZAR10');
-      renderCheckout();
-    });
-
-    document.getElementById('CheckoutRemoveCouponBtn')?.addEventListener('click', () => {
-      const store = window.NazarStore;
-      if (!store) return;
-      store.setCoupon('');
-      renderCheckout();
-    });
-
     document.getElementById('ExpressCheckoutForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const store = window.NazarStore;
@@ -465,10 +410,8 @@
 
       const pay = document.getElementById('ChkPayMethod')?.value || 'Cash on Delivery (COD)';
       const orderNum = `#NZR-${Math.floor(10000 + Math.random() * 89999)}`;
-      const coupon = store.getCoupon() || '';
       const rawSub = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
-      const disc = coupon === 'NAZAR10' ? Math.round(rawSub * 0.1) : (coupon === 'FESTIVE500' ? Math.min(500, rawSub) : 0);
-      const total = Math.max(0, rawSub - disc);
+      const total = Math.max(0, rawSub);
       const dateStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
       if (isPhone && !store.getUser()) {
@@ -482,8 +425,6 @@
         id: orderNum,
         items,
         subtotal: rawSub,
-        discount: disc,
-        coupon,
         total,
         itemsCount: items.reduce((s, it) => s + Number(it.qty || 1), 0),
         address: { name, phone: contact, line: address, city, pincode },
@@ -827,61 +768,6 @@
     font-size: 0.78rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-  }
-
-  .express-checkout__coupon [hidden] {
-    display: none;
-  }
-
-  .express-checkout__applied {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 9px 12px;
-    background: #f3f7f4;
-    border: 1px solid #d4e3d7;
-  }
-
-  .express-checkout__applied strong {
-    display: block;
-    font-size: 0.78rem;
-    font-weight: 500;
-    color: #1c4e2a;
-  }
-
-  .express-checkout__applied span {
-    display: block;
-    font-size: 0.72rem;
-    color: #2f5e3e;
-  }
-
-  .express-checkout__remove-coupon {
-    border: 0;
-    background: transparent;
-    padding: 0;
-    font-size: 0.72rem;
-    color: #111111;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .express-checkout__coupon-chip {
-    width: 100%;
-    padding: 9px 12px;
-    border: 1px dashed rgb(var(--color-foreground-rgb) / 0.35);
-    background: #ffffff;
-    font-size: 0.75rem;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .express-checkout__coupon-chip.is-active {
-    background: #111111;
-    color: #ffffff;
-    border-style: solid;
-    border-color: #111111;
   }
 
   .express-checkout__totals {

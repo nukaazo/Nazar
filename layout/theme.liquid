@@ -167,6 +167,17 @@
         margin-inline: auto;
       }
 
+      /*
+        One width for the whole store: the base theme's page-width sections
+        (collection, wishlist, bag, checkout, account) use the same max width
+        and gutters as the homepage .nz-container sections, so every edge lines up.
+      */
+      body[class*='page-width-'] {
+        --page-margin: max(var(--nz-gutter), var(--safe-area-inset-left, 0px), var(--safe-area-inset-right, 0px));
+        --page-content-width: var(--nz-page-max);
+        --page-width: calc(var(--page-content-width) + (var(--page-margin) * 2));
+      }
+
       :root,
       body {
         --font-body--family: var(--snitch-font);

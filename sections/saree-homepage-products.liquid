@@ -18,6 +18,8 @@
 -%}
 
 {% render 'price-styles' %}
+{% render 'saree-card-styles' %}
+{% render 'product-badges-styles' %}
 
 <section
   class="snitch-trending"
@@ -47,12 +49,6 @@
         {%- endfor -%}
       </div>
     {%- endif -%}
-
-    {%- capture preview_cards -%}
-      {%- if section.settings.show_previews and real_count < 8 -%}
-        {% render 'saree-preview-cards', first_real_product: featured_collection.products.first %}
-      {%- endif -%}
-    {%- endcapture -%}
 
     {%- if real_count > 0 -%}
       {%- paginate featured_collection.products by section.settings.products_per_page -%}
@@ -146,16 +142,13 @@
                     <a href="{{ product.url }}" class="saree-preview-card__title-link">
                       <span class="saree-preview-card__title">{{ product.title }}</span>
                     </a>
-                    {%- comment -%} The price snippet already shows the "% Price Drop" tag {%- endcomment -%}
+                    {%- comment -%} Single discount display: the price snippet's "% Price Drop" pill {%- endcomment -%}
                     {% render 'price', product_resource: product, show_sale_price_first: true %}
                   </div>
                 </div>
               </div>
             </li>
           {%- endfor -%}
-          {%- if paginate.current_page == 1 -%}
-            {{ preview_cards }}
-          {%- endif -%}
         </ul>
 
         {%- if paginate.next -%}
@@ -166,12 +159,10 @@
         {%- endif -%}
       {%- endpaginate -%}
     {%- else -%}
-      <ul class="snitch-trending__grid" role="list" data-trending-grid>
-        {{ preview_cards }}
-      </ul>
+      <ul class="snitch-trending__grid" role="list" data-trending-grid></ul>
     {%- endif -%}
 
-    <p class="snitch-trending__empty" hidden>Nothing here yet — check back soon.</p>
+    <p class="snitch-trending__empty"{% if real_count > 0 %} hidden{% endif %}>Nothing here yet — check back soon.</p>
   </div>
 </section>
 
@@ -190,7 +181,7 @@
       const items = [...grid.querySelectorAll(':scope > li')];
       let shown = 0;
       items.forEach((item) => {
-        const keys = (item.dataset.filterKeys || item.dataset.previewCategories || '').split(/[,|]/).map(norm);
+        const keys = (item.dataset.filterKeys || '').split(/[,|]/).map(norm);
         const show = activeFilter === 'all' || keys.includes(activeFilter);
         item.hidden = !show;
         if (show) shown += 1;
@@ -491,13 +482,6 @@
       "max": 50,
       "step": 5,
       "default": 20
-    },
-    {
-      "type": "checkbox",
-      "id": "show_previews",
-      "label": "Fill with preview sarees",
-      "info": "Shows the sample saree cards while the catalogue has fewer than 8 products.",
-      "default": true
     },
     {
       "type": "range",

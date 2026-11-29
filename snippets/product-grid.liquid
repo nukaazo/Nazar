@@ -7,7 +7,6 @@
   @param {string} [title] - Header of the collection or search results
   @param {string} children - List or grid of product cards
   @param {boolean} [enable_infinite_scroll] - Whether to enable infinite scroll (default: true)
-  @param {boolean} [has_preview_cards] - Whether preview cards are appended when products are empty
 {%- enddoc -%}
 
 {%- liquid
@@ -103,7 +102,7 @@
       container-name: product-grid;
     "
   >
-    {% if products.size == 0 and has_preview_cards != true %}
+    {% if products.size == 0 %}
       {% render 'product-card-styles' %}
       {% render 'text-block-styles' %}
       {% render 'price-styles' %}

@@ -1,10 +1,3 @@
-{%- liquid
-  assign saree_1_img = 'preview-saree-1.jpg' | asset_url
-  assign saree_2_img = 'preview-saree-2.jpg' | asset_url
-  assign saree_3_img = 'preview-saree-3.jpg' | asset_url
-  assign saree_4_img = 'preview-saree-4.jpg' | asset_url
-  assign detail_base_url = routes.all_products_collection_url | append: '?view=saree-detail&saree='
--%}
 
 {% render 'price-styles' %}
 
@@ -45,55 +38,6 @@
         Explore The Saree Edit
       </a>
 
-      <div class="wishlist-page__picks">
-        <h3>Popular Sarees to Save</h3>
-        <ul class="wishlist-page__grid" role="list">
-          <li class="wishlist-card" data-saree-item data-slug="crimson-banarasi-katan-silk-saree" data-title="Crimson Banarasi Katan Silk Saree" data-price-num="14999" data-compare-num="19999" data-off="25% OFF" data-image="{{ saree_1_img }}" data-url="{{ detail_base_url }}crimson-banarasi-katan-silk-saree" data-color="Crimson Red" data-fabric="100% Pure Katan Silk">
-            <a href="{{ detail_base_url }}crimson-banarasi-katan-silk-saree" class="wishlist-card__media">
-              <img src="{{ saree_1_img }}" alt="Crimson Banarasi Katan Silk Saree" loading="lazy" width="768" height="960">
-            </a>
-            <span class="wishlist-card__title">Crimson Banarasi Katan Silk Saree</span>
-            <div class="price-display"><span class="price">₹14,999</span><span class="compare-at-price">₹19,999</span><span class="price-discount-badge">25% OFF</span></div>
-            <div class="wishlist-card__btns">
-              <button type="button" class="button wishlist-card__btn" data-quick-bag-add="crimson-banarasi-katan-silk-saree">Add to Bag</button>
-              <button type="button" class="button-secondary wishlist-card__icon-btn" data-wishlist-toggle="crimson-banarasi-katan-silk-saree" aria-label="Save">♥</button>
-            </div>
-          </li>
-          <li class="wishlist-card" data-saree-item data-slug="ivory-champagne-tissue-organza-saree" data-title="Ivory Champagne Tissue Organza Saree" data-price-num="8999" data-compare-num="11999" data-off="25% OFF" data-image="{{ saree_2_img }}" data-url="{{ detail_base_url }}ivory-champagne-tissue-organza-saree" data-color="Champagne Ivory" data-fabric="Pure Silk Tissue Organza">
-            <a href="{{ detail_base_url }}ivory-champagne-tissue-organza-saree" class="wishlist-card__media">
-              <img src="{{ saree_2_img }}" alt="Ivory Champagne Tissue Organza Saree" loading="lazy" width="768" height="960">
-            </a>
-            <span class="wishlist-card__title">Ivory Champagne Tissue Organza Saree</span>
-            <div class="price-display"><span class="price">₹8,999</span><span class="compare-at-price">₹11,999</span><span class="price-discount-badge">25% OFF</span></div>
-            <div class="wishlist-card__btns">
-              <button type="button" class="button wishlist-card__btn" data-quick-bag-add="ivory-champagne-tissue-organza-saree">Add to Bag</button>
-              <button type="button" class="button-secondary wishlist-card__icon-btn" data-wishlist-toggle="ivory-champagne-tissue-organza-saree" aria-label="Save">♥</button>
-            </div>
-          </li>
-          <li class="wishlist-card" data-saree-item data-slug="emerald-kanjeevaram-temple-silk-saree" data-title="Emerald Kanjeevaram Temple Silk Saree" data-price-num="18999" data-compare-num="24999" data-off="24% OFF" data-image="{{ saree_3_img }}" data-url="{{ detail_base_url }}emerald-kanjeevaram-temple-silk-saree" data-color="Emerald Green" data-fabric="Pure Mulberry Kanjeevaram Silk">
-            <a href="{{ detail_base_url }}emerald-kanjeevaram-temple-silk-saree" class="wishlist-card__media">
-              <img src="{{ saree_3_img }}" alt="Emerald Kanjeevaram Temple Silk Saree" loading="lazy" width="768" height="960">
-            </a>
-            <span class="wishlist-card__title">Emerald Kanjeevaram Temple Silk Saree</span>
-            <div class="price-display"><span class="price">₹18,999</span><span class="compare-at-price">₹24,999</span><span class="price-discount-badge">24% OFF</span></div>
-            <div class="wishlist-card__btns">
-              <button type="button" class="button wishlist-card__btn" data-quick-bag-add="emerald-kanjeevaram-temple-silk-saree">Add to Bag</button>
-              <button type="button" class="button-secondary wishlist-card__icon-btn" data-wishlist-toggle="emerald-kanjeevaram-temple-silk-saree" aria-label="Save">♥</button>
-            </div>
-          </li>
-          <li class="wishlist-card" data-saree-item data-slug="midnight-noir-sequin-georgette-saree" data-title="Midnight Noir Sequin Georgette Saree" data-price-num="7499" data-compare-num="9999" data-off="25% OFF" data-image="{{ saree_4_img }}" data-url="{{ detail_base_url }}midnight-noir-sequin-georgette-saree" data-color="Midnight Black" data-fabric="Pure Viscose Georgette">
-            <a href="{{ detail_base_url }}midnight-noir-sequin-georgette-saree" class="wishlist-card__media">
-              <img src="{{ saree_4_img }}" alt="Midnight Noir Sequin Georgette Saree" loading="lazy" width="768" height="960">
-            </a>
-            <span class="wishlist-card__title">Midnight Noir Sequin Georgette Saree</span>
-            <div class="price-display"><span class="price">₹7,499</span><span class="compare-at-price">₹9,999</span><span class="price-discount-badge">25% OFF</span></div>
-            <div class="wishlist-card__btns">
-              <button type="button" class="button wishlist-card__btn" data-quick-bag-add="midnight-noir-sequin-georgette-saree">Add to Bag</button>
-              <button type="button" class="button-secondary wishlist-card__icon-btn" data-wishlist-toggle="midnight-noir-sequin-georgette-saree" aria-label="Save">♥</button>
-            </div>
-          </li>
-        </ul>
-      </div>
     </div>
   </div>
 </section>
@@ -411,19 +355,6 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-  }
-
-  .wishlist-page__picks {
-    margin-top: 48px;
-    padding-top: 32px;
-    border-top: 1px solid rgb(var(--color-foreground-rgb) / 0.1);
-    text-align: left;
-  }
-
-  .wishlist-page__picks h3 {
-    margin: 0 0 18px;
-    font-size: 1.125rem;
-    font-weight: 600;
   }
 {% endstylesheet %}
 
