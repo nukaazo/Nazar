@@ -18,6 +18,7 @@
 {%- if slide_count > 0 -%}
   <script src="{{ 'royal-slideshow.js' | asset_url }}" type="module" fetchpriority="low"></script>
 
+  <div class="hero-slider-shell">
   <royal-slideshow
     class="hero-slider hero-slider--{{ section.settings.height }}"
     data-autoplay="{{ autoplay }}"
@@ -112,8 +113,8 @@
               <img
                 src="{{ s.fallback_image | asset_url }}"
                 alt="{{ image_alt | escape }}"
-                width="1920"
-                height="1080"
+                width="2400"
+                height="1200"
                 loading="{{ loading }}"
                 fetchpriority="{{ priority }}"
                 class="hero-slider__image"
@@ -185,11 +186,20 @@
       </div>
     {%- endif -%}
   </royal-slideshow>
+  </div>
 {%- endif -%}
 
 {% stylesheet %}
   royal-slideshow {
     display: block;
+  }
+
+  .hero-slider-shell {
+    width: 100%;
+    max-width: calc(var(--page-content-width, 1440px) + (var(--page-margin, 40px) * 2));
+    margin-inline: auto;
+    padding-inline: var(--page-margin, 40px);
+    padding-top: 16px;
   }
 
   .hero-slider {
@@ -198,34 +208,36 @@
     overflow: hidden;
     background: #111111;
     width: 100%;
-    height: var(--hs-height, auto);
+    aspect-ratio: 2 / 1;
+    height: auto;
     touch-action: pan-y;
   }
 
   .hero-slider--medium {
-    aspect-ratio: 16 / 7.5;
-    max-height: 68svh;
+    aspect-ratio: 2.2 / 1;
   }
 
   .hero-slider--large {
-    aspect-ratio: 16 / 9;
-    max-height: calc(100svh - var(--header-group-height, 96px));
-    min-height: 440px;
+    aspect-ratio: 2 / 1;
   }
 
   .hero-slider--full {
-    --hs-height: calc(100svh - var(--header-group-height, 0px));
+    height: calc(100svh - var(--header-group-height, 0px));
+    aspect-ratio: auto;
   }
 
   @media screen and (max-width: 749px) {
-    /* Maintain widescreen 16:9 banner proportion on phones so baked-in text and subjects are never cropped */
+    .hero-slider-shell {
+      padding-inline: 0;
+      padding-top: 0;
+    }
+
     .hero-slider--medium,
     .hero-slider--large,
     .hero-slider--full {
-      aspect-ratio: 16 / 9;
+      aspect-ratio: 2 / 1;
       height: auto;
-      min-height: 215px;
-      max-height: none;
+      min-height: 0;
     }
   }
 
@@ -261,12 +273,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transform: scale(1.04);
-    transition: transform 6s var(--hs-ease);
-  }
-
-  .hero-slider__slide.is-active .hero-slider__image {
-    transform: scale(1);
   }
 
   .hero-slider__placeholder {
@@ -382,13 +388,14 @@
     z-index: 5;
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
     padding: 0;
     translate: 0 -50%;
-    color: #111;
-    background: rgb(255 255 255 / 0.85);
-    border: 0;
+    color: #ffffff;
+    background: rgb(0 0 0 / 0.32);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgb(255 255 255 / 0.22);
     border-radius: 50%;
     cursor: pointer;
     opacity: 0;
@@ -401,11 +408,11 @@
   }
 
   .hero-slider__arrow:hover {
-    background: #fff;
+    background: rgb(0 0 0 / 0.65);
   }
 
-  .hero-slider__arrow--prev { left: clamp(16px, 2vw, 28px); }
-  .hero-slider__arrow--next { right: clamp(16px, 2vw, 28px); }
+  .hero-slider__arrow--prev { left: 16px; }
+  .hero-slider__arrow--next { right: 16px; }
 
   @media (hover: none) {
     .hero-slider__arrow {
@@ -416,7 +423,7 @@
   .hero-slider__dots {
     position: absolute;
     left: 50%;
-    bottom: clamp(20px, 3vw, 32px);
+    bottom: 16px;
     z-index: 5;
     translate: -50% 0;
     display: flex;

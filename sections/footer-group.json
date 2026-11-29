@@ -110,8 +110,12 @@
             "vertical_on_mobile": true,
             "horizontal_alignment": "flex-start",
             "vertical_alignment": "flex-start",
-            "gap": 8,
-            "width": "fill"
+            "gap": 10,
+            "width": "fill",
+            "padding-block-start": 0,
+            "padding-block-end": 0,
+            "padding-inline-start": 0,
+            "padding-inline-end": 0
           },
           "blocks": {
             "shop_heading": {
@@ -119,6 +123,9 @@
               "settings": {
                 "text": "<p><strong>CATEGORIES</strong></p>",
                 "type_preset": "paragraph",
+                "font": "var(--font-body--family)",
+                "font_size": "0.75rem",
+                "letter_spacing": "0.1em",
                 "case": "uppercase"
               }
             },
@@ -126,7 +133,10 @@
               "type": "text",
               "settings": {
                 "text": "<p><a href=\"/collections/all\">All Sarees</a><br><a href=\"/collections/all\">Royal Banarasi Silk</a><br><a href=\"/collections/all\">Bridal Kanjeevaram</a><br><a href=\"/collections/all\">Party Wear</a><br><a href=\"/collections/all\">Daily Handloom</a><br><a href=\"/collections/all\">Tissue &amp; Organza</a></p>",
-                "type_preset": "paragraph"
+                "type_preset": "paragraph",
+                "font": "var(--font-body--family)",
+                "font_size": "0.875rem",
+                "line_height": "loose"
               }
             }
           },
@@ -142,8 +152,12 @@
             "vertical_on_mobile": true,
             "horizontal_alignment": "flex-start",
             "vertical_alignment": "flex-start",
-            "gap": 8,
-            "width": "fill"
+            "gap": 10,
+            "width": "fill",
+            "padding-block-start": 0,
+            "padding-block-end": 0,
+            "padding-inline-start": 0,
+            "padding-inline-end": 0
           },
           "blocks": {
             "care_heading": {
@@ -151,6 +165,9 @@
               "settings": {
                 "text": "<p><strong>CUSTOMER CARE</strong></p>",
                 "type_preset": "paragraph",
+                "font": "var(--font-body--family)",
+                "font_size": "0.75rem",
+                "letter_spacing": "0.1em",
                 "case": "uppercase"
               }
             },
@@ -158,7 +175,10 @@
               "type": "text",
               "settings": {
                 "text": "<p><a href=\"/collections/all?view=wishlist\">Saved Wishlist</a><br><a href=\"/cart\">Shopping Bag</a><br><a href=\"/cart?view=checkout\">Express COD Checkout</a><br><a href=\"/policies/shipping-policy\">Shipping &amp; Delivery</a><br><a href=\"/policies/refund-policy\">Returns &amp; Exchange</a></p>",
-                "type_preset": "paragraph"
+                "type_preset": "paragraph",
+                "font": "var(--font-body--family)",
+                "font_size": "0.875rem",
+                "line_height": "loose"
               }
             }
           },
@@ -176,10 +196,10 @@
             "border_style": "all",
             "input_style": "custom",
             "border_width": 1,
-            "border_radius": 100,
+            "border_radius": 0,
             "input_background_color": "{{ settings.color_palette.background }}",
-            "input_text_color": "{{ settings.color_palette.color1 }}",
-            "input_border_color": "{{ settings.color_palette.color2 }}",
+            "input_text_color": "{{ settings.color_palette.foreground }}",
+            "input_border_color": "#d4d4d4",
             "input_type_preset": "paragraph",
             "style_class": "button-unstyled",
             "display_type": "arrow",
@@ -203,10 +223,10 @@
       "name": "t:names.footer",
       "settings": {
         "section_width": "page-width",
-        "gap": 20,
+        "gap": 32,
         "background_color": "{{ settings.color_palette.background }}",
-        "padding-block-start": 30,
-        "padding-block-end": 30
+        "padding-block-start": 48,
+        "padding-block-end": 40
       }
     },
     "footer_utilities_jLGE8U": {

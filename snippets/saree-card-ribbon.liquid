@@ -29,8 +29,9 @@
       {%- endif -%}
     </div>
   </div>
+{%- endif -%}
 
-  {% stylesheet %}
+{% stylesheet %}
     .product-grid__card:has(.card-offer-ribbon),
     .card-gallery:has(.card-offer-ribbon) {
       overflow: visible;
@@ -174,4 +175,3 @@
       window.setInterval(rotateRibbons, 3500);
     }
   </script>
-{%- endif -%}

@@ -66,16 +66,16 @@
   }
 
   .featured-looks__container {
-    max-width: 1440px;
+    max-width: calc(var(--page-content-width, 1440px) + (var(--page-margin, 40px) * 2));
     margin: 0 auto;
-    padding-inline: clamp(16px, 4vw, 48px);
+    padding-inline: var(--page-margin, 40px);
   }
 
   .featured-looks__heading {
-    margin: 0 0 clamp(20px, 3vw, 32px);
+    margin: 0 0 clamp(20px, 2.5vw, 30px);
     text-align: center;
-    font-family: var(--font-heading--family);
-    font-size: clamp(0.875rem, 1.2vw, 1.0625rem);
+    font-family: var(--font-body--family);
+    font-size: 0.9375rem;
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -85,7 +85,7 @@
   .featured-looks__grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(10px, 1.4vw, 18px);
+    gap: 16px;
   }
 
   .featured-looks__card {

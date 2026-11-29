@@ -16,7 +16,7 @@
           "settings": {
             "fallback_image": "hero-royal-silk.jpg",
             "heading": "",
-            "button_label": "Shop now",
+            "button_label": "",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
             "content_position": "bottom-left",
@@ -29,7 +29,7 @@
           "settings": {
             "fallback_image": "hero-party-saree.jpg",
             "heading": "",
-            "button_label": "Shop now",
+            "button_label": "",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
             "content_position": "bottom-left",
@@ -42,7 +42,7 @@
           "settings": {
             "fallback_image": "hero-bridal-saree.jpg",
             "heading": "",
-            "button_label": "Shop now",
+            "button_label": "",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
             "content_position": "bottom-left",
@@ -55,7 +55,7 @@
           "settings": {
             "fallback_image": "hero-festive-organza.jpg",
             "heading": "",
-            "button_label": "Shop now",
+            "button_label": "",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
             "content_position": "bottom-left",
@@ -68,7 +68,7 @@
           "settings": {
             "fallback_image": "hero-royal-heritage.jpg",
             "heading": "",
-            "button_label": "Shop now",
+            "button_label": "",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
             "content_position": "bottom-left",
@@ -89,7 +89,7 @@
         "autoplay": true,
         "speed": 5,
         "show_arrows": true,
-        "overlay": true,
+        "overlay": false,
         "aria_label": "Featured collections"
       }
     },
