@@ -43,7 +43,7 @@
         <button type="button" class="pdp-stepper__btn" data-step="-1" aria-label="Decrease quantity">${MINUS}</button>
         <span class="pdp-stepper__value" aria-live="polite">
           <span class="pdp-stepper__qty" data-stepper-qty>1</span>
-          <span class="pdp-stepper__label">in cart</span>
+          <span class="visually-hidden">in cart</span>
         </span>
         <button type="button" class="pdp-stepper__btn" data-step="1" aria-label="Increase quantity">${PLUS}</button>`;
       el.addEventListener('click', (event) => {
@@ -53,24 +53,39 @@
       return el;
     };
 
-    /** Each host: the element to hide + the stepper shown in its place */
-    const hosts = [];
+    /**
+     * Hosts: where a stepper lives.
+     * - main: a 30 / 70 row → [ − qty + ] [ ADD TO CART ]; the button stays, the stepper only shows when in cart
+     * - bar (mobile): the stepper takes the wishlist button's place while the item is in the cart
+     */
+    let hosts = [];
 
     const mountHosts = () => {
-      if (hosts.length) return;
+      // The theme can re-render the buy buttons (variant change): remount if our nodes were dropped
+      if (hosts.length && hosts.every((h) => document.contains(h.stepper))) return;
+      hosts.forEach((h) => h.stepper.remove());
+      hosts = [];
+
       const btn = mainButton();
       const container = btn?.closest('[ref="addToCartButtonContainer"]') || btn;
       if (container) {
+        let row = container.parentElement?.classList.contains('pdp-cart-row') ? container.parentElement : null;
+        if (!row) {
+          row = document.createElement('div');
+          row.className = 'pdp-cart-row';
+          container.insertAdjacentElement('beforebegin', row);
+          row.appendChild(container);
+        }
         const stepper = buildStepper('main');
-        container.insertAdjacentElement('afterend', stepper);
-        hosts.push({ hide: container, stepper });
+        row.insertBefore(stepper, container);
+        hosts.push({ hide: null, stepper });
       }
 
       const barAdd = document.querySelector('[data-pdp-bar-add]');
       if (barAdd) {
         const stepper = buildStepper('bar');
-        barAdd.insertAdjacentElement('afterend', stepper);
-        hosts.push({ hide: barAdd, stepper });
+        barAdd.insertAdjacentElement('beforebegin', stepper);
+        hosts.push({ hide: document.querySelector('[data-pdp-bar] .nz-pdp-bar__wish'), stepper });
       }
     };
 
@@ -78,7 +93,7 @@
       mountHosts();
       const inCart = Boolean(line && line.quantity > 0);
       hosts.forEach(({ hide, stepper }) => {
-        hide.classList.toggle('pdp-stepper-hidden', inCart);
+        hide?.classList.toggle('pdp-stepper-hidden', inCart);
         stepper.hidden = !inCart;
         stepper.classList.toggle('is-busy', busy);
         const qty = stepper.querySelector('[data-stepper-qty]');
@@ -193,11 +208,26 @@
     display: none !important;
   }
 
+  /* 30 / 70 row: stepper + add to cart. Without the stepper the button is full width. */
+  .pdp-cart-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .pdp-cart-row > [ref='addToCartButtonContainer'],
+  .pdp-cart-row > button {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .pdp-stepper {
     display: flex;
     align-items: stretch;
     justify-content: space-between;
-    width: 100%;
+    flex: 0 0 30%;
+    min-width: 112px;
     min-height: 54px;
     border: 1px solid #000000;
     background: #ffffff;
@@ -209,7 +239,7 @@
   }
 
   .pdp-stepper.is-busy {
-    opacity: 0.6;
+    opacity: 0.55;
     pointer-events: none;
   }
 
@@ -217,48 +247,37 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex: 0 0 64px;
+    flex: 0 0 38%;
+    max-width: 52px;
     padding: 0;
     border: 0;
-    background: #000000;
-    color: #ffffff;
+    background: transparent;
+    color: #000000;
     cursor: pointer;
     transition: background-color 0.2s ease;
   }
 
   .pdp-stepper__btn:hover {
-    background: #2a2a2a;
+    background: #f3f3f3;
   }
 
   .pdp-stepper__value {
     flex: 1;
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: center;
-    align-self: center;
-    gap: 6px;
-    font-size: 1rem;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
   }
 
   .pdp-stepper__qty {
-    font-size: 1.125rem;
+    font-size: 16px;
     font-weight: 700;
   }
 
-  .pdp-stepper__label {
-    font-size: 0.8125rem;
-    color: rgb(0 0 0 / 0.6);
-  }
-
-  /* Mobile bottom bar: same height as its buttons */
+  /* Mobile bottom bar: stepper in the wishlist slot */
   .pdp-stepper--bar {
+    flex: none;
+    min-width: 0;
     min-height: 48px;
-  }
-
-  .pdp-stepper--bar .pdp-stepper__btn {
-    flex-basis: 52px;
   }
 
   @media screen and (max-width: 749px) {

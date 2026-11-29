@@ -552,8 +552,8 @@
         "source": "recent",
         "heading": "Recently Viewed",
         "max_products": 10,
-        "padding-block-start": 56,
-        "padding-block-end": 32
+        "padding-block-start": 64,
+        "padding-block-end": 40
       }
     },
     "pdp_you_may_also_like": {
@@ -562,8 +562,8 @@
         "source": "related",
         "heading": "You May",
         "max_products": 10,
-        "padding-block-start": 40,
-        "padding-block-end": 64,
+        "padding-block-start": 56,
+        "padding-block-end": 72,
         "heading_bold": "Also Like"
       }
     }

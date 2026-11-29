@@ -18,7 +18,7 @@
 >
   <div class="pdp-rail__inner">
     <div class="pdp-rail__head">
-      <h2 class="pdp-rail__heading">
+      <h2 class="pdp-rail__heading{% if section.settings.heading_bold != blank %} pdp-rail__heading--split{% endif %}">
         <span class="pdp-rail__heading-light">{{ section.settings.heading | escape }}</span>
         {%- if section.settings.heading_bold != blank -%}
           <span class="pdp-rail__heading-bold">{{ section.settings.heading_bold | escape }}</span>
@@ -194,6 +194,8 @@
         }
         rail.hidden = false;
         bindArrows(rail);
+        // Cards arrive after page load: paint saved hearts red
+        window.NazarStore?.syncUI?.();
       });
     };
 
@@ -226,7 +228,7 @@
     align-items: flex-end;
     justify-content: space-between;
     gap: 16px;
-    margin-block-end: 28px;
+    margin-block-end: 24px;
   }
 
   .pdp-rail__heading {
@@ -234,12 +236,19 @@
     display: flex;
     flex-direction: column;
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-    font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+    font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.25rem);
     font-weight: 300;
     letter-spacing: -0.015em;
     line-height: 1.08;
     text-transform: uppercase;
     color: #000000;
+  }
+
+  /* Two-line "YOU MAY / ALSO LIKE": smaller, tighter, like Snitch */
+  .pdp-rail__heading--split {
+    font-size: clamp(1.25rem, 1rem + 0.8vw, 1.75rem);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
   }
 
   .pdp-rail__heading-light {
@@ -348,6 +357,45 @@
     }
   }
 
+  .pdp-rail__item {
+    position: relative;
+  }
+
+  .pdp-rail-card__wish.product-card__wishlist-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #111111;
+    cursor: pointer;
+  }
+
+  .pdp-rail-card__ribbon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 1px 18px 0 12px;
+    background: var(--nz-ribbon, #7c1515);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  }
+
   .pdp-rail-card__tag {
     position: absolute;
     top: 8px;
@@ -419,7 +467,11 @@
     }
 
     .pdp-rail__heading {
-      font-size: 1.5rem;
+      font-size: 1.375rem;
+    }
+
+    .pdp-rail__heading--split {
+      font-size: 1.125rem;
     }
 
     .pdp-rail__arrows,
