@@ -20,7 +20,7 @@
         <div class="express-checkout__card">
           <div class="express-checkout__card-head">
             <h2>1. Contact &amp; Delivery Address</h2>
-            <a href="{{ routes.account_url }}" data-nazar-login-link data-nazar-login-target="{{ routes.cart_url }}?view=checkout" id="CheckoutAuthHintLink" class="express-checkout__account-link">
+            <a href="{{ pages['account'].url | default: '/pages/account' }}" data-nazar-login-link data-nazar-login-target="{{ routes.cart_url }}?view=checkout" id="CheckoutAuthHintLink" class="express-checkout__account-link">
               Sign in for Saved Addresses →
             </a>
           </div>
@@ -131,7 +131,7 @@
         </form>
 
         <div class="express-checkout__modal-foot">
-          <a href="{{ routes.account_url }}" data-nazar-login-link data-nazar-login-target="{{ routes.cart_url }}?view=checkout" class="express-checkout__modal-alt">
+          <a href="{{ pages['account'].url | default: '/pages/account' }}" data-nazar-login-link data-nazar-login-target="{{ routes.cart_url }}?view=checkout" class="express-checkout__modal-alt">
             Or open full Account Hub &rarr;
           </a>
         </div>
@@ -233,7 +233,7 @@
           authLink.removeAttribute('data-nazar-login-link');
         } else {
           authLink.textContent = 'Sign in for Saved Addresses →';
-          authLink.href = `{{ routes.account_url }}`;
+          authLink.href = accountPageUrl;
           authLink.setAttribute('data-nazar-login-link', '');
           authLink.setAttribute('data-nazar-login-target', '{{ routes.cart_url }}?view=checkout');
         }

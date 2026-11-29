@@ -28,23 +28,88 @@ const readCookieOrStorage = (name) => {
   return '';
 };
 
+const decodeKwikPhone = (raw) => {
+  if (!raw) return '';
+  let decoded = String(raw).trim();
+  if (!decoded) return '';
+  // KwikPass stores `notifyph` as base64("<country>|<phone>").
+  if (!/^[+\d\s|-]+$/.test(decoded)) {
+    try {
+      decoded = atob(decoded);
+    } catch {}
+  }
+  const parts = decoded.split('|');
+  const candidate = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+  const digits = String(candidate || '').replace(/\D/g, '').slice(-10);
+  return /^[6-9][0-9]{9}$/.test(digits) ? digits : '';
+};
+
 const getKwikPassSession = () => {
   try {
     const isLogout = sessionStorage.getItem('isLogout') === 'true';
     if (isLogout) return null;
-    const rawPhone = readCookieOrStorage('notify_phone_number');
-    const digits = String(rawPhone || '').replace(/\D/g, '').slice(-10);
+
+    let phone = '';
+    for (const key of ['notifyph', 'notify_phone_number', 'idb_ph_no', 'KC_PHONE', 'kp_phone_number']) {
+      phone = decodeKwikPhone(readCookieOrStorage(key));
+      if (phone) break;
+    }
+    if (!phone && typeof window.getValueFromCookiesOrLocalStorage === 'function') {
+      try {
+        const res = window.getValueFromCookiesOrLocalStorage('notify_phone_number');
+        const val = typeof res === 'object' && res ? res.value : res;
+        phone = decodeKwikPhone(val);
+      } catch {}
+    }
+
+    const tokenKeys = new Set([
+      'KWIKSESSIONTOKEN',
+      'KWIKUSERTOKEN',
+      'ELRTOKEN',
+      'KWIKPASSTOKEN',
+      'SANDBOXKWIKSESSIONTOKEN',
+      'SANDBOXKWIKUSERTOKEN',
+      'acs_tkn',
+      'sc_tkn',
+      'cap_tkn',
+      'kpToken',
+      'core_token',
+      'kp_token',
+      'gokwik_core_token',
+      'kwikpass_token',
+    ]);
+    try {
+      const env = window.merchantInfo?.environment || 'production';
+      if (typeof window.XGokwikCoreToken === 'function') tokenKeys.add(window.XGokwikCoreToken(env));
+      if (typeof window.XGokwikToken === 'function') tokenKeys.add(window.XGokwikToken(env));
+      if (typeof window.XGokwikUniToken === 'function') tokenKeys.add(window.XGokwikUniToken());
+      if (typeof window.getKwikpassCheckoutToken === 'function') tokenKeys.add(window.getKwikpassCheckoutToken(env));
+    } catch {}
+
     let token = '';
-    if (typeof window.getValueFromCookiesOrLocalStorage === 'function' && typeof window.XGokwikCoreToken === 'function' && window.merchantInfo?.environment) {
-      token = window.getValueFromCookiesOrLocalStorage(window.XGokwikCoreToken(window.merchantInfo.environment)) || '';
-    } else {
-      for (const k of ['core_token', 'kp_token', 'gokwik_core_token', 'kwikpass_token']) {
-        const v = readCookieOrStorage(k);
-        if (v) { token = v; break; }
+    for (const k of tokenKeys) {
+      if (!k) continue;
+      const v =
+        (typeof window.getValueFromCookiesOrLocalStorage === 'function'
+          ? window.getValueFromCookiesOrLocalStorage(k)
+          : '') || readCookieOrStorage(k);
+      if (v) {
+        token = v;
+        break;
       }
     }
-    if (token || /^[6-9][0-9]{9}$/.test(digits)) {
-      return { token: Boolean(token), phone: /^[6-9][0-9]{9}$/.test(digits) ? digits : '' };
+
+    const emailRaw = readCookieOrStorage('kp_email');
+    const email = emailRaw && emailRaw.includes('@') ? emailRaw.trim() : '';
+    const customerId = readCookieOrStorage('kp_customer_id');
+
+    if (token || phone || customerId) {
+      return {
+        token: Boolean(token),
+        phone,
+        email,
+        customerId: customerId || '',
+      };
     }
   } catch {}
   return null;
@@ -344,22 +409,34 @@ const NazarStore = {
       return;
     }
 
-    if (kp && (kp.phone || kp.token)) {
-      if (current?.source !== 'kwikpass' || (kp.phone && current.phone !== kp.phone)) {
-        writeStore(USER_KEY, {
+    if (kp && (kp.phone || kp.token || kp.customerId)) {
+      const nextPhone = kp.phone || (current?.source === 'kwikpass' ? current?.phone : '') || '';
+      const nextEmail = kp.email || (current?.source === 'kwikpass' ? current?.email : '') || '';
+      const nextCid = kp.customerId || (current?.source === 'kwikpass' ? current?.customerId : '') || '';
+      if (
+        current?.source !== 'kwikpass' ||
+        (nextPhone && current.phone !== nextPhone) ||
+        (nextEmail && current.email !== nextEmail) ||
+        (nextCid && current.customerId !== nextCid)
+      ) {
+        const nextUser = {
           source: 'kwikpass',
-          phone: kp.phone || current?.phone || '',
-          fullPhone: kp.phone ? `+91 ${kp.phone}` : (current?.fullPhone || ''),
-          name: current?.name || 'NAZAR Member',
-          email: current?.email || '',
+          customerId: nextCid,
+          phone: nextPhone,
+          fullPhone: nextPhone ? `+91 ${nextPhone}` : '',
+          name: (current?.source === 'kwikpass' ? current?.name : '') || 'NAZAR Member',
+          email: nextEmail,
           loggedInAt: current?.loggedInAt || new Date().toISOString(),
-        });
+        };
+        writeStore(USER_KEY, nextUser);
+        window.dispatchEvent(new CustomEvent('nazar:user-updated', { detail: nextUser }));
       }
       return;
     }
 
     if (current && (current.source === 'shopify' || current.source === 'kwikpass')) {
       writeStore(USER_KEY, null);
+      window.dispatchEvent(new CustomEvent('nazar:user-updated', { detail: null }));
     }
   },
 
@@ -373,26 +450,53 @@ const NazarStore = {
       if (typeof returnToTarget === 'string' && returnToTarget.startsWith('/') && !returnToTarget.startsWith('//')) {
         sessionStorage.setItem('nazar-post-login-target', returnToTarget);
       }
+      // Clear previous logout marker before launching OTP modal so KwikPass does not bounce to /account/logout.
+      sessionStorage.removeItem('isLogout');
     } catch {}
-    if (typeof window.handleKpAndShopifyLogin === 'function') {
-      window.handleKpAndShopifyLogin();
-      return true;
-    }
-    const kpBtn = document.getElementById('kp-login-button-header-logo') || document.getElementById('kp-login-button-header-logo-mobile');
-    if (kpBtn) {
-      kpBtn.click();
-      return true;
-    }
-    return false;
+
+    const tryOpenModal = () => {
+      const kpIframe = document.getElementById('iframe-kp');
+      if (kpIframe || typeof window.handleKpAndShopifyLogin === 'function') {
+        try {
+          window.dispatchEvent(
+            new CustomEvent('open_login_modal', {
+              detail: { customLogin: false, params: { from: 'nazar_account' } },
+            })
+          );
+          return true;
+        } catch {}
+      }
+      const kpBtn =
+        document.getElementById('kp-login-button-header-logo') ||
+        document.getElementById('kp-login-button-header-logo-mobile');
+      if (kpBtn) {
+        kpBtn.click();
+        return true;
+      }
+      return false;
+    };
+
+    if (tryOpenModal()) return true;
+
+    // Wait briefly if KwikPass SDK scripts are still finishing initialization.
+    let attempts = 0;
+    const poll = setInterval(() => {
+      attempts += 1;
+      if (tryOpenModal() || attempts >= 15) {
+        clearInterval(poll);
+      }
+    }, 150);
+    return true;
   },
 
-  logout({ redirect = false } = {}) {
+  logout({ redirect = false, redirectTo = '/pages/account' } = {}) {
     writeStore(USER_KEY, null);
     this.syncUI();
     window.dispatchEvent(new CustomEvent('nazar:user-updated', { detail: null }));
     if (redirect && typeof window.handleLogout === 'function') {
       try {
-        window.handleLogout();
+        const hasShopifyLiquidSession = Boolean(window.__NAZAR_SHOPIFY_CUSTOMER__?.id);
+        window.handleLogout(hasShopifyLiquidSession ? '/account/logout' : redirectTo, {}, !hasShopifyLiquidSession);
         return;
       } catch {}
     }
@@ -481,12 +585,18 @@ const NazarStore = {
     });
 
     const user = this.getUser();
-    const signedIn = Boolean(user && (user.phone || user.source === 'shopify' || user.source === 'kwikpass'));
+    const signedIn = Boolean(user && (user.phone || user.customerId || user.source === 'shopify' || user.source === 'kwikpass'));
     document.querySelectorAll('[data-open-account-modal], .header-actions__account-trigger, .nazar-drawer-account-btn').forEach((btn) => {
       btn.classList.toggle('is-signed-in', signedIn);
-      if (signedIn && btn.hasAttribute('data-nazar-login-link')) {
-        btn.setAttribute('href', '/pages/account');
-        btn.removeAttribute('data-nazar-login-link');
+      if (btn.tagName === 'A') {
+        if (!btn.dataset.guestHref) btn.dataset.guestHref = btn.getAttribute('href') || '/pages/account';
+        if (signedIn) {
+          btn.setAttribute('href', '/pages/account');
+          btn.removeAttribute('data-nazar-login-link');
+        } else {
+          btn.setAttribute('href', btn.dataset.guestHref);
+          btn.setAttribute('data-nazar-login-link', '');
+        }
       }
       btn.setAttribute('aria-label', signedIn ? `Account (${user.name || (user.phone ? '+91 ' + user.phone : 'Member')})` : 'Login with KwikPass');
       btn.setAttribute('title', signedIn ? `Signed in${user.phone ? ': +91 ' + user.phone : ''}` : 'Login with KwikPass');
@@ -521,22 +631,66 @@ const itemFromDataset = (el) => ({
 if (!window.__nazarGlobalStoreEvents) {
   window.__nazarGlobalStoreEvents = true;
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      NazarStore.syncShopifySession();
-      NazarStore.syncUI();
-    });
-  } else {
-    NazarStore.syncShopifySession();
-    NazarStore.syncUI();
-  }
   const syncAll = () => {
     NazarStore.syncShopifySession();
     NazarStore.syncUI();
   };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncAll);
+  } else {
+    syncAll();
+  }
   window.addEventListener('pageshow', syncAll);
-  window.addEventListener('update-dom', syncAll);
   window.addEventListener('storage', syncAll);
+  window.addEventListener('update-dom', syncAll);
+  window.addEventListener('account_access_token', syncAll);
+  window.addEventListener('user-loggedin', () => {
+    try { sessionStorage.removeItem('isLogout'); } catch {}
+    syncAll();
+    // KwikPass populates customerId/email/acs_tkn asynchronously after user-loggedin.
+    setTimeout(syncAll, 350);
+    setTimeout(syncAll, 1100);
+  });
+  window.addEventListener('kp_user_logged_out', () => {
+    NazarStore.logout();
+  });
+
+  // Hydrate from KwikPass IndexedDB backup without preempting KwikPass DB creation.
+  try {
+    if (
+      !getKwikPassSession() &&
+      window.indexedDB?.databases &&
+      sessionStorage.getItem('isLogout') !== 'true'
+    ) {
+      window.indexedDB
+        .databases()
+        .then((dbs) => {
+          if (!Array.isArray(dbs) || !dbs.some((d) => d?.name === 'KP_DB')) return;
+          const req = window.indexedDB.open('KP_DB');
+          req.onsuccess = () => {
+            try {
+              const db = req.result;
+              if (!db.objectStoreNames.contains('kp_storage')) {
+                db.close();
+                return;
+              }
+              const tx = db.transaction('kp_storage', 'readonly');
+              const getReq = tx.objectStore('kp_storage').get('KWIKSESSIONTOKEN');
+              getReq.onsuccess = () => {
+                if (getReq.result) {
+                  try { localStorage.setItem('KWIKSESSIONTOKEN', getReq.result); } catch {}
+                  syncAll();
+                }
+                db.close();
+              };
+              getReq.onerror = () => db.close();
+            } catch {}
+          };
+        })
+        .catch(() => {});
+    }
+  } catch {}
 
   // Bag = Shopify cart: move any old browser-only items in, then show the real count.
   const bootCart = () => NazarStore.migrateLegacyBag().finally(() => NazarStore.refreshCart());

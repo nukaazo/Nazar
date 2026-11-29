@@ -39,13 +39,6 @@
           Send Verification Code →
         </button>
       </form>
-
-      {% if shop.customer_accounts_enabled %}
-        <div class="nazar-auth-dialog__divider"><span>or</span></div>
-        <a href="{{ routes.account_login_url }}" class="nazar-auth-dialog__alt-link">
-          Sign in with Shopify Email Account
-        </a>
-      {% endif %}
     </div>
 
     <!-- Step 2: Verify OTP -->
@@ -109,16 +102,6 @@
         <h3>Recent COD Orders</h3>
         <div id="NazarProfileOrders" class="nazar-auth-dialog__orders-list"></div>
       </div>
-
-      {% if shop.customer_accounts_enabled and customer == null %}
-        <a href="{{ routes.account_login_url }}" class="nazar-auth-dialog__alt-link">
-          Open Shopify Email Account
-        </a>
-      {% elsif shop.customer_accounts_enabled and customer %}
-        <a href="{{ routes.account_url }}" class="nazar-auth-dialog__alt-link">
-          Manage Shopify Account
-        </a>
-      {% endif %}
 
       <button type="button" id="NazarAuthLogoutBtn" class="nazar-auth-dialog__logout">
         Sign Out

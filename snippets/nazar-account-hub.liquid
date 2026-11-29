@@ -41,6 +41,8 @@
             Login / Sign Up with Mobile OTP →
           </button>
 
+          <p id="AccLoginStatusMsg" class="nazar-acc__err" hidden></p>
+
           <div id="AccFallbackAuthWrap" hidden>
             <form id="AccPhoneForm" class="nazar-acc__form" novalidate style="margin-top: 16px;">
               <label for="AccPhoneInput">Mobile Number</label>
@@ -60,13 +62,6 @@
               <button type="submit" class="button nazar-acc__submit">Send OTP →</button>
             </form>
           </div>
-
-          {% if shop.customer_accounts_enabled %}
-            <div class="nazar-acc__divider"><span>or</span></div>
-            <a href="{{ routes.account_login_url }}" id="AccShopifyLoginLink" class="nazar-acc__alt-btn">
-              Continue with Shopify Email Account
-            </a>
-          {% endif %}
 
           <p class="nazar-acc__terms">By continuing, you agree to NAZAR’s Terms of Use &amp; Privacy Policy.</p>
         </div>
@@ -242,13 +237,6 @@
                   <span id="ProfSavedMsg" class="nazar-acc__saved-msg" hidden>Saved ✓</span>
                 </div>
               </form>
-
-              {% if shop.customer_accounts_enabled and customer %}
-                <div class="nazar-acc__shopify-box">
-                  <p>Signed in via Shopify Customer Account ({{ customer.email }}).</p>
-                  <a href="{{ routes.account_url }}" class="nazar-acc__btn-outline">Manage Shopify Account</a>
-                </div>
-              {% endif %}
             </div>
           </div>
 
@@ -383,11 +371,6 @@
     const clearPostLoginReturn = () => {
       try { sessionStorage.removeItem(RETURN_STORAGE_KEY); } catch (e) {}
     };
-
-    const shopifyLoginLink = document.getElementById('AccShopifyLoginLink');
-    if (shopifyLoginLink && getPostLoginReturnTo()) {
-      shopifyLoginLink.href = `{{ routes.account_login_url }}?return_to=${encodeURIComponent(getPostLoginReturnTo())}`;
-    }
 
     const returnBanner = document.getElementById('AccReturnBanner');
     const returnCheckoutLink = document.getElementById('AccReturnCheckoutLink');
@@ -570,11 +553,17 @@
       if (!store) return;
       syncShopifyCustomer(store);
       const user = store.getUser();
-      if (!user || !(user.phone || user.source === 'shopify')) {
+      const isSignedIn = Boolean(user && (user.phone || user.customerId || user.source === 'shopify' || user.source === 'kwikpass'));
+      if (!isSignedIn) {
         outView.hidden = false;
         outView.style.display = '';
         inView.hidden = true;
         inView.style.display = 'none';
+        return;
+      }
+      if (explicitReturnTo) {
+        clearPostLoginReturn();
+        window.location.replace(explicitReturnTo);
         return;
       }
       outView.hidden = true;
@@ -607,16 +596,13 @@
 
     document.getElementById('AccKwikLoginBtn')?.addEventListener('click', () => {
       const target = getPostLoginReturnTo() || {{ pages['account'].url | default: '/pages/account' | json }};
-      const launched = window.NazarStore?.triggerKwikPassLogin?.(target);
-      if (!launched) {
-        const fbWrap = document.getElementById('AccFallbackAuthWrap');
-        if (fbWrap && fbWrap.hidden) {
-          fbWrap.hidden = false;
-          document.getElementById('AccPhoneInput')?.focus();
-        } else {
-          window.location.href = '{{ routes.account_url }}';
-        }
+      const statusMsg = document.getElementById('AccLoginStatusMsg');
+      if (statusMsg) statusMsg.hidden = true;
+      if (window.NazarStore?.triggerKwikPassLogin) {
+        window.NazarStore.triggerKwikPassLogin(target);
+        return;
       }
+      window.dispatchEvent(new CustomEvent('open_login_modal', { detail: { customLogin: false } }));
     });
 
     document.getElementById('AccPhoneForm')?.addEventListener('submit', (e) => {
@@ -683,16 +669,10 @@
       });
       if (!ok) return;
       setPanelOpen(false);
-      window.NazarStore?.logout();
-      if (shopifyCustomer) {
-        // End the real Shopify / KwikPass session too.
-        window.NazarStore?.logout({ redirect: true });
-        if (typeof window.handleLogout !== 'function') {
-          window.location.href = '{{ routes.account_logout_url }}';
-        }
-        return;
-      }
-      window.NazarStore?.logout({ redirect: true });
+      window.NazarStore?.logout({
+        redirect: true,
+        redirectTo: {{ pages['account'].url | default: '/pages/account' | json }},
+      });
       stepOtp.hidden = true;
       stepPhone.hidden = false;
       renderAccount();

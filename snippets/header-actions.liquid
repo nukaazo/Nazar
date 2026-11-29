@@ -111,11 +111,7 @@
 
   {%- liquid
     assign nz_account_page_url = pages['account'].url | default: '/pages/account'
-    if customer
-      assign nz_account_href = nz_account_page_url
-    else
-      assign nz_account_href = routes.account_url
-    endif
+    assign nz_account_href = nz_account_page_url
   -%}
   <a
       href="{{ nz_account_href }}"
@@ -158,21 +154,37 @@
     {%- if customer %}
     redirectIfNeeded();
     {%- else %}
-    window.addEventListener('update-dom', () => {
+    const handleAuthRedirect = () => {
+      window.NazarStore?.syncShopifySession?.();
       if (window.NazarStore?.getUser?.()) redirectIfNeeded();
-    });
+    };
+    window.addEventListener('update-dom', handleAuthRedirect);
+    window.addEventListener('nazar:user-updated', handleAuthRedirect);
+    window.addEventListener('account_access_token', handleAuthRedirect);
     document.addEventListener(
       'click',
       (event) => {
         const link = event.target.closest('[data-nazar-login-link]');
         if (!link) return;
         const target = link.dataset.nazarLoginTarget || '{{ nz_account_page_url }}';
+        window.NazarStore?.syncShopifySession?.();
+        if (window.NazarStore?.getUser?.()) {
+          event.preventDefault();
+          if (isSafePath(target)) window.location.href = target;
+          return;
+        }
+        event.preventDefault();
+        if (window.NazarStore?.triggerKwikPassLogin) {
+          window.NazarStore.triggerKwikPassLogin(target);
+          return;
+        }
         try {
           if (isSafePath(target)) sessionStorage.setItem(KEY, target);
         } catch (e) {}
         if (typeof window.handleKpAndShopifyLogin === 'function') {
-          event.preventDefault();
           window.handleKpAndShopifyLogin();
+        } else {
+          window.location.href = '{{ nz_account_page_url }}';
         }
       },
       true
