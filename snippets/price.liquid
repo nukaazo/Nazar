@@ -120,6 +120,9 @@
       {%- if discount_percent > 0 -%}
         {%- if template.name == 'product' and savings_amount > 0 -%}
           <span class="price-discount-badge">{{ discount_percent }}% OFF</span>
+          {%- if product.handle == product_resource.handle -%}
+            <span class="pdp-you-save">You save {{ savings_amount | money_without_trailing_zeros }}</span>
+          {%- endif -%}
         {%- else -%}
           <span class="price-off">{{ discount_percent }}% OFF</span>
         {%- endif -%}

@@ -3,11 +3,11 @@
   Scoped to the section id so it only affects the product page's main section.
 
   Type scale (desktop / phone) — every text on the product page uses one of these:
-    title      20 / 18  regular   product name
-    price      24 / 22  bold      selling price (sale colour when discounted)
-    mrp        16 / 14  regular   struck-through MRP
-    off        13 / 12  bold      "40% OFF" in --nz-discount
-    label      14 / 13  bold caps section labels (SIZE, DELIVERY, accordion titles)
+    title      20 / 18  light     product name
+    price      22 / 20  medium    selling price, black
+    mrp        15 / 14  light     struck-through MRP, grey
+    off        14 / 13  medium    "40% OFF" in --pdp-off (red), "You save ₹…" in green
+    label      13 / 12  medium caps section labels (SIZE, DELIVERY, accordion titles)
     body       14 / 13  regular   descriptions, lists, delivery copy
     small      12 / 12  regular   tax note, helper text
     button     15 / 14  medium    ADD TO CART
@@ -26,12 +26,13 @@
     --pdp-soft: var(--nz-chip, #f3f3f3);
     --pdp-sale: var(--nz-sale, #d33c3a);
     --pdp-off: var(--nz-discount, #d33c3a);
+    --pdp-save: #1f8a4c;
 
     --pdp-fs-title: 20px;
-    --pdp-fs-price: 24px;
-    --pdp-fs-mrp: 16px;
-    --pdp-fs-off: 13px;
-    --pdp-fs-label: 14px;
+    --pdp-fs-price: 22px;
+    --pdp-fs-mrp: 15px;
+    --pdp-fs-off: 14px;
+    --pdp-fs-label: 13px;
     --pdp-fs-body: 14px;
     --pdp-fs-small: 12px;
     --pdp-fs-button: 15px;
@@ -44,10 +45,10 @@
   @media screen and (max-width: 749px) {
     {{ scope }} .product-details {
       --pdp-fs-title: 18px;
-      --pdp-fs-price: 22px;
+      --pdp-fs-price: 20px;
       --pdp-fs-mrp: 14px;
-      --pdp-fs-off: 12px;
-      --pdp-fs-label: 13px;
+      --pdp-fs-off: 13px;
+      --pdp-fs-label: 12px;
       --pdp-fs-body: 13px;
       --pdp-fs-button: 14px;
     }
@@ -58,8 +59,8 @@
     margin: 0;
     font-family: inherit;
     font-size: var(--pdp-fs-title);
-    font-weight: 400;
-    letter-spacing: -0.005em;
+    font-weight: 300;
+    letter-spacing: 0;
     line-height: 1.35;
     color: var(--pdp-ink);
   }
@@ -74,29 +75,29 @@
 
   {{ scope }} .product-details .price-display .price {
     font-size: var(--pdp-fs-price);
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-weight: 500;
+    letter-spacing: 0;
     line-height: 1.2;
-    color: var(--pdp-sale);
+    color: var(--pdp-ink);
   }
 
   {{ scope }} .product-details .price-display .compare-at-price {
     font-size: var(--pdp-fs-mrp);
-    font-weight: 400;
+    font-weight: 300;
     color: var(--pdp-muted);
     text-decoration: line-through;
     text-decoration-thickness: 1px;
   }
 
   {{ scope }} .product-details .price-display .price-discount-badge {
-    align-self: center;
-    padding: 3px 8px;
+    align-self: baseline;
+    padding: 0;
     border: 0;
-    border-radius: 2px;
-    background: rgb(211 60 58 / 0.08);
+    border-radius: 0;
+    background: none;
     color: var(--pdp-off);
     font-size: var(--pdp-fs-off);
-    font-weight: 700;
+    font-weight: 500;
     letter-spacing: 0.02em;
     line-height: 1.4;
     text-transform: uppercase;
@@ -107,10 +108,22 @@
     color: var(--pdp-ink);
   }
 
+  {{ scope }} .product-details .pdp-you-save {
+    flex-basis: 100%;
+    margin-top: 2px;
+    font-size: var(--pdp-fs-small);
+    font-weight: 500;
+    color: var(--pdp-save);
+  }
+
+  .sticky-add-to-cart__price .pdp-you-save {
+    display: none;
+  }
+
   {{ scope }} .product-details .tax-note.tax-note.tax-note {
     margin-top: 6px;
     font-size: var(--pdp-fs-small);
-    font-weight: 400;
+    font-weight: 300;
     color: var(--pdp-muted);
   }
 
@@ -131,7 +144,7 @@
     width: 100%;
     margin-block-end: 12px;
     font-size: var(--pdp-fs-label);
-    font-weight: 700;
+    font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--pdp-ink);
@@ -230,7 +243,7 @@
   /* ---------- Delivery ---------- */
   {{ scope }} .pdp-delivery-check__label {
     font-size: var(--pdp-fs-label);
-    font-weight: 700;
+    font-weight: 500;
     letter-spacing: 0.04em;
   }
 
@@ -265,13 +278,14 @@
   }
 
   {{ scope }} .product-details .details[open] > .details__header {
-    font-weight: 700;
+    font-weight: 500;
   }
 
   {{ scope }} .product-details .details-content,
   {{ scope }} .product-details .details-content .rte,
   {{ scope }} .product-details .details-content p {
     font-size: var(--pdp-fs-body);
+    font-weight: 300;
     line-height: 1.6;
     color: #333333;
   }

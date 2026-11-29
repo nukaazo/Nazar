@@ -658,7 +658,7 @@
   /* 3. Tabs: thin rule above and below, bold + thick underline on the selected tab */
   .plp__tabs {
     display: flex;
-    gap: 36px;
+    gap: 32px;
     margin-top: 20px;
     border-top: 1px solid var(--plp-line);
     border-bottom: 1px solid var(--plp-line);
@@ -668,14 +668,16 @@
 
   .plp__tabs::-webkit-scrollbar { display: none; }
 
+  /* Snitch tab type: Helvetica, 14px, regular (bold when selected) */
   .plp__tab {
     position: relative;
     flex: 0 0 auto;
-    padding: 18px 0 16px;
-    font-family: var(--nz-font);
-    font-size: 15px;
-    font-weight: var(--nz-fw-regular);
+    padding: 16px 0 14px;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 400;
     line-height: 1.2;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
@@ -683,7 +685,7 @@
   }
 
   @media screen and (min-width: 990px) {
-    .plp__tab { font-size: 18px; }
+    .plp__tab { font-size: 14px; }
   }
 
   .plp__tab::after {
@@ -714,7 +716,7 @@
       padding-inline: var(--nz-gutter);
     }
 
-    .plp__tab { padding: 14px 0 12px; font-size: 14px; }
+    .plp__tab { padding: 14px 0 12px; font-size: 13px; }
   }
 
   .plp__mobilebar {
