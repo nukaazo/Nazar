@@ -54,7 +54,14 @@
                   alt: product.title
               }}
             {%- else -%}
-              {{ 'product-1' | placeholder_svg_tag: 'saree-preview-card__img saree-preview-card__img--primary' }}
+              <img
+              src="{{ 'nz-test-product.svg' | asset_url }}"
+              alt="{{ product.title | escape }}"
+              width="800"
+              height="1000"
+              loading="{{ loading }}"
+              class="saree-preview-card__img saree-preview-card__img--primary"
+            >
             {%- endif -%}
             {%- if p_img_secondary != blank -%}
               {{

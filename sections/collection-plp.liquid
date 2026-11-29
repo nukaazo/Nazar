@@ -454,10 +454,19 @@
       const bottom = Math.max(0, Math.round(header.getBoundingClientRect().bottom));
       root.style.setProperty('--plp-sticky-top', `${bottom}px`);
     };
+    const titlebar = root.querySelector('.plp__titlebar');
+    const setTitleH = () => {
+      if (titlebar) root.style.setProperty('--plp-title-h', `${Math.round(titlebar.getBoundingClientRect().height)}px`);
+    };
     setStickyTop();
+    setTitleH();
     window.addEventListener('scroll', setStickyTop, { passive: true });
-    window.addEventListener('resize', setStickyTop);
-    if (header && 'ResizeObserver' in window) new ResizeObserver(setStickyTop).observe(header);
+    window.addEventListener('resize', () => { setStickyTop(); setTitleH(); });
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(() => { setStickyTop(); setTitleH(); });
+      if (header) ro.observe(header);
+      if (titlebar) ro.observe(titlebar);
+    }
 
 
     try {
@@ -527,16 +536,23 @@
   }
 
   /* 1. Title row: big title left, FILTERS / SORT BY right */
+  /* Title row sticks under the header; the banner scrolls away beneath it and the
+     tab bar then sticks right below it (offset measured in JS as --plp-title-h). */
   .plp__titlebar {
+    position: sticky;
+    top: var(--plp-sticky-top, var(--header-height, 60px));
+    z-index: 6;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 18px 0 14px;
+    margin-inline: calc(var(--nz-gutter) * -1);
+    padding: 18px var(--nz-gutter) 14px;
+    background: #fff;
   }
 
   @media screen and (min-width: 750px) {
-    .plp__titlebar { padding-block: 32px 20px; }
+    .plp__titlebar { padding-block: 22px 16px; }
   }
 
   /* Poppins heading, Snitch-style uppercase title */
@@ -650,7 +666,7 @@
   /* Sticky controls */
   .plp__sticky {
     position: sticky;
-    top: var(--plp-sticky-top, var(--header-height, 60px));
+    top: calc(var(--plp-sticky-top, var(--header-height, 60px)) + var(--plp-title-h, 0px));
     z-index: 5;
     background: #fff;
   }

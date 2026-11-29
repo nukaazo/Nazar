@@ -51,9 +51,8 @@
   # Build product grid class
   assign product_grid_class = 'product-information__grid'
 
-  if product_has_media == false
-    assign product_grid_class = product_grid_class | append: ' product-information--media-none'
-  elsif settings.desktop_media_position == 'right'
+  # Products without photos keep the normal two-column layout and show the TEST image
+  if settings.desktop_media_position == 'right'
     assign product_grid_class = product_grid_class | append: ' product-information--media-right'
   else
     assign product_grid_class = product_grid_class | append: ' product-information--media-left'
@@ -114,6 +113,16 @@
     {% for block in render_order_array %}
       {% if block == 'media' and product_has_media %}
         {{ media }}
+      {% elsif block == 'media' %}
+        <div class="product-information__media product-information__media--test" data-testid="product-information-media">
+          <img
+            src="{{ 'nz-test-product.svg' | asset_url }}"
+            alt="{{ product.title | escape }}"
+            width="800"
+            height="1000"
+            class="product-information__test-image"
+          >
+        </div>
       {% elsif block == 'product-details' %}
         {{ product_details }}
       {% endif %}
@@ -144,6 +153,14 @@
     order: 0;
     width: 0;
     min-width: 100%;
+  }
+
+  .product-information__test-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
   }
 
   .product-information__media .product-media-gallery__placeholder-image {

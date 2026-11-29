@@ -166,16 +166,38 @@
     width: 100%;
   }
 
+  /* Card type, same palette as the product page:
+     light title · black selling price · light grey struck MRP · red "% OFF" */
   .nz-product-grid .saree-preview-card__title {
     font-family: var(--nz-font);
     font-size: var(--nz-fs-body);
-    font-weight: var(--nz-fw-medium);
+    font-weight: var(--nz-fw-light);
+    color: #222222;
   }
 
   .nz-product-grid .saree-preview-card__body .price-display,
   .nz-product-grid .saree-preview-card__price-row {
     font-family: var(--nz-font);
     font-size: var(--nz-fs-body);
+  }
+
+  .nz-product-grid .saree-preview-card__body .price {
+    font-weight: var(--nz-fw-medium);
+    color: #111111;
+  }
+
+  .nz-product-grid .saree-preview-card__body .compare-at-price {
+    font-size: 0.9em;
+    font-weight: var(--nz-fw-light);
+    color: #8a8a8a;
+    text-decoration: line-through;
+    text-decoration-color: rgba(17, 17, 17, 0.4);
+  }
+
+  .nz-product-grid .saree-preview-card__body .price-off {
+    font-size: 0.9em;
+    font-weight: var(--nz-fw-medium);
+    color: var(--nz-discount, #d33c3a);
   }
 
   .nz-product-grid .card-offer-ribbon {

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="Test product image">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f1ec"/>
+      <stop offset="1" stop-color="#e6e0d6"/>
+    </linearGradient>
+    <pattern id="d" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="40" height="40" fill="none"/>
+      <line x1="0" y1="0" x2="0" y2="40" stroke="#d8d0c3" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="1000" fill="url(#g)"/>
+  <rect width="800" height="1000" fill="url(#d)" opacity="0.6"/>
+  <rect x="40" y="40" width="720" height="920" fill="none" stroke="#c9bfae" stroke-width="2" stroke-dasharray="10 8"/>
+  <text x="400" y="520" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="150" font-weight="700" letter-spacing="24" fill="#7c1515">TEST</text>
+  <text x="400" y="590" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="30" letter-spacing="6" fill="#8a7f70">PRODUCT IMAGE</text>
+</svg>
