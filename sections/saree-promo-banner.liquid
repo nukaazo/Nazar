@@ -1,77 +1,93 @@
 {%- comment -%}
-  Mid-Page Campaign Promo Banner: clean clickable widescreen offer banner sitting
-  between Shop by Category and the Featured Looks grid, matching Snitch's storefront flow.
+  Promo campaign banner — Snitch's full-bleed offer strip between Shop by Category and the
+  occasion carousel: 1440 × 400 (3.6 : 1) on desktop, 390 × 120 (3.25 : 1) on phones.
+  An optional separate phone image can be supplied; otherwise the desktop art is used.
 {%- endcomment -%}
 
+{%- liquid
+  assign link = section.settings.link | default: routes.all_products_collection_url
+  assign alt = section.settings.alt | default: 'NAZAR saree offer'
+-%}
+
 <section
-  class="saree-promo-banner"
-  style="
-    padding-block-start: {{ section.settings.padding_top }}px;
-    padding-block-end: {{ section.settings.padding_bottom }}px;
-  "
+  class="snitch-promo"
+  style="--promo-pt: {{ section.settings.padding_top }}px; --promo-pb: {{ section.settings.padding_bottom }}px;"
 >
-  <div class="saree-promo-banner__container">
-    <a
-      href="{{ section.settings.link | default: routes.all_products_collection_url }}"
-      class="saree-promo-banner__link"
-      aria-label="{{ section.settings.alt | default: 'NAZAR Festive Offer' | escape }}"
-    >
-      {%- if section.settings.image != blank -%}
+  <a href="{{ link }}" class="snitch-promo__link" aria-label="{{ alt | escape }}">
+    {%- if section.settings.image != blank -%}
+      <picture>
+        {%- if section.settings.image_mobile != blank -%}
+          <source
+            media="(max-width: 749px)"
+            srcset="
+              {{ section.settings.image_mobile | image_url: width: 750 }} 750w,
+              {{ section.settings.image_mobile | image_url: width: 1100 }} 1100w
+            "
+            sizes="100vw"
+          >
+        {%- endif -%}
         {{
           section.settings.image
-          | image_url: width: 2400
+          | image_url: width: 2880
           | image_tag:
-            widths: '750, 1200, 1800, 2400',
-            sizes: '(max-width: 749px) 100vw, 1440px',
+            widths: '750, 1100, 1440, 1920, 2880',
+            sizes: '100vw',
             loading: 'lazy',
-            class: 'saree-promo-banner__img',
-            alt: section.settings.alt
+            class: 'snitch-promo__img',
+            alt: alt
         }}
-      {%- elsif section.settings.fallback_image != blank -%}
-        <img
-          src="{{ section.settings.fallback_image | asset_url }}"
-          alt="{{ section.settings.alt | default: 'NAZAR Festive Offer' | escape }}"
-          width="2400"
-          height="1200"
-          loading="lazy"
-          class="saree-promo-banner__img"
-        >
-      {%- else -%}
-        {{ 'hero-apparel-1' | placeholder_svg_tag: 'saree-promo-banner__img' }}
-      {%- endif -%}
-    </a>
-  </div>
+      </picture>
+    {%- elsif section.settings.fallback_image != blank -%}
+      <img
+        src="{{ section.settings.fallback_image | asset_url }}"
+        alt="{{ alt | escape }}"
+        width="2880"
+        height="800"
+        loading="lazy"
+        class="snitch-promo__img"
+      >
+    {%- else -%}
+      {{ 'hero-apparel-1' | placeholder_svg_tag: 'snitch-promo__img snitch-promo__img--placeholder' }}
+    {%- endif -%}
+  </a>
 </section>
 
 {% stylesheet %}
-  .saree-promo-banner {
+  .snitch-promo {
+    padding-block: var(--promo-pt) var(--promo-pb);
     background: #ffffff;
   }
 
-  .saree-promo-banner__container {
-    max-width: 1600px;
-    margin: 0 auto;
-    padding-inline: clamp(20px, 6.54vw, 104px);
-  }
-
-  .saree-promo-banner__link {
+  .snitch-promo__link {
     display: block;
     width: 100%;
-    aspect-ratio: 2 / 1;
+    aspect-ratio: 1440 / 400;
     overflow: hidden;
     background: #111111;
   }
 
-  .saree-promo-banner__img {
+  .snitch-promo__link picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .snitch-promo__img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center;
+  }
+
+  .snitch-promo__img--placeholder {
+    background: #f5f5f5;
+    fill: #737373;
   }
 
   @media screen and (max-width: 749px) {
-    .saree-promo-banner__container {
-      padding-inline: 0;
+    .snitch-promo__link {
+      aspect-ratio: 390 / 120;
     }
   }
 {% endstylesheet %}
@@ -85,19 +101,26 @@
     {
       "type": "image_picker",
       "id": "image",
-      "label": "Banner image"
+      "label": "Banner image",
+      "info": "2880 × 800 px (3.6 : 1). Keep text inside the middle 90% so it survives the phone crop."
+    },
+    {
+      "type": "image_picker",
+      "id": "image_mobile",
+      "label": "Phone banner image",
+      "info": "Optional. 1170 × 360 px (3.25 : 1)."
     },
     {
       "type": "text",
       "id": "fallback_image",
       "label": "Theme asset fallback image",
-      "default": "bw-promo-1.jpg"
+      "default": "nazar-promo-wide.jpg"
     },
     {
       "type": "text",
       "id": "alt",
       "label": "Accessible description",
-      "default": "Buy 2 Get 1 Free on All Royal Sarees"
+      "default": "Buy 2 Get 1 Free on all sarees"
     },
     {
       "type": "url",
@@ -112,7 +135,7 @@
       "max": 64,
       "step": 4,
       "unit": "px",
-      "default": 8
+      "default": 0
     },
     {
       "type": "range",
@@ -122,7 +145,7 @@
       "max": 64,
       "step": 4,
       "unit": "px",
-      "default": 20
+      "default": 32
     }
   ],
   "presets": [

@@ -1,227 +1,291 @@
 {%- comment -%}
-  Shop by Category: exact Snitch two-weight stacked heading with coral underline,
-  5-column category row on warm cream cards blending cleanly over the burgundy canvas,
-  and centered SHOP ALL link below.
+  Shop by Category — mirrors Snitch's homepage block:
+  - Stacked heading: "SHOP BY" (Helvetica Light) over "CATEGORY" (Helvetica Bold), 36/36px, coral 3px rule.
+  - Edge-to-edge row of 5 tiles (20% each, #f9f9f9 with a 4px white border), title on top,
+    product cut-out below. More than 5 categories turn the row into a swipeable carousel.
+  - Phones: 3-column grid of compact tiles, full-width rule, centred SHOP ALL.
 {%- endcomment -%}
 
 <section
-  class="saree-cats"
+  class="snitch-cats"
   style="
-    padding-block-start: {{ section.settings.padding_top }}px;
-    padding-block-end: {{ section.settings.padding_bottom }}px;
+    --cats-pt: {{ section.settings.padding_top }}px;
+    --cats-pb: {{ section.settings.padding_bottom }}px;
   "
-  aria-label="Shop by category"
+  aria-label="{{ section.settings.heading_top | append: ' ' | append: section.settings.heading_bottom | escape }}"
 >
-  <div class="saree-cats__container">
-    <div class="saree-cats__header">
-      <h2 class="snitch-heading">
-        <span class="snitch-heading__light">{{ section.settings.heading_top | default: 'SHOP BY' }}</span>
-        <span class="snitch-heading__bold">{{ section.settings.heading_bottom | default: 'CATEGORY' }}</span>
-      </h2>
-      <span class="snitch-heading__rule" aria-hidden="true"></span>
-    </div>
-
-    <div class="saree-cats__grid">
-      {%- for block in section.blocks -%}
-        {%- liquid
-          assign b = block.settings
-          assign href = b.link | default: routes.all_products_collection_url
-        -%}
-        <a href="{{ href }}" class="saree-cats__item" {{ block.shopify_attributes }}>
-          <span class="saree-cats__title">{{ b.title }}</span>
-          <div class="saree-cats__media">
-            {%- if b.image != blank -%}
-              {{
-                b.image
-                | image_url: width: 700
-                | image_tag:
-                  widths: '300, 500, 700',
-                  sizes: '(max-width: 749px) 42vw, 18vw',
-                  loading: 'lazy',
-                  class: 'saree-cats__img',
-                  alt: b.title
-              }}
-            {%- elsif b.fallback_image != blank -%}
-              <img
-                src="{{ b.fallback_image | asset_url }}"
-                alt="{{ b.title | escape }}"
-                width="600"
-                height="600"
-                loading="lazy"
-                class="saree-cats__img"
-              >
-            {%- else -%}
-              {{ 'product-1' | placeholder_svg_tag: 'saree-cats__img' }}
-            {%- endif -%}
-          </div>
-        </a>
-      {%- endfor -%}
-    </div>
-
-    {%- if section.settings.shop_all_label != blank -%}
-      <div class="saree-cats__footer">
-        <a
-          href="{{ section.settings.shop_all_link | default: routes.all_products_collection_url }}"
-          class="saree-cats__shop-all"
-        >
-          {{ section.settings.shop_all_label }}
-        </a>
-      </div>
-    {%- endif -%}
+  <div class="snitch-cats__header">
+    <h2 class="snitch-stack-heading">
+      <span class="snitch-stack-heading__light">{{ section.settings.heading_top }}</span>
+      <span class="snitch-stack-heading__bold">{{ section.settings.heading_bottom }}</span>
+    </h2>
   </div>
+  <span class="snitch-cats__rule" aria-hidden="true"></span>
+
+  <div class="snitch-cats__track" role="list">
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign b = block.settings
+        assign href = b.link | default: routes.all_products_collection_url
+      -%}
+      <a href="{{ href }}" class="snitch-cats__tile" role="listitem" {{ block.shopify_attributes }}>
+        <span class="snitch-cats__title-row">
+          <span class="snitch-cats__title">{{ b.title }}</span>
+          {%- if b.badge != blank -%}
+            <span class="snitch-cats__badge">{{ b.badge }}</span>
+          {%- endif -%}
+        </span>
+        <span class="snitch-cats__media">
+          {%- if b.image != blank -%}
+            {{
+              b.image
+              | image_url: width: 600
+              | image_tag:
+                widths: '200, 300, 450, 600',
+                sizes: '(max-width: 749px) 30vw, 20vw',
+                loading: 'lazy',
+                class: 'snitch-cats__img',
+                alt: b.title
+            }}
+          {%- elsif b.fallback_image != blank -%}
+            <img
+              src="{{ b.fallback_image | asset_url }}"
+              alt="{{ b.title | escape }}"
+              width="1024"
+              height="1024"
+              loading="lazy"
+              class="snitch-cats__img"
+            >
+          {%- else -%}
+            {{ 'product-1' | placeholder_svg_tag: 'snitch-cats__img' }}
+          {%- endif -%}
+        </span>
+      </a>
+    {%- endfor -%}
+  </div>
+
+  {%- if section.settings.shop_all_label != blank -%}
+    <div class="snitch-cats__footer">
+      <a
+        href="{{ section.settings.shop_all_link | default: routes.all_products_collection_url }}"
+        class="snitch-cats__shop-all"
+      >
+        {{- section.settings.shop_all_label -}}
+      </a>
+    </div>
+  {%- endif -%}
 </section>
 
 {% stylesheet %}
-  .saree-cats {
-    background: #ffffff;
-    color: #111111;
-  }
-
-  .saree-cats__container {
-    max-width: 1600px;
-    margin: 0 auto;
-    padding-inline: clamp(20px, 6.54vw, 104px);
-  }
-
-  .saree-cats__header {
-    margin-bottom: clamp(24px, 3vw, 34px);
-  }
-
-  .snitch-heading {
+  /* Shared Snitch two-weight heading (also used by other homepage sections) */
+  .snitch-stack-heading {
     margin: 0;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    font-family: var(--font-body--family);
+    font-family: var(--snitch-font);
+    font-size: 36px;
+    line-height: 36px;
+    letter-spacing: normal;
     text-transform: uppercase;
-    color: #111111;
-    line-height: 1.04;
-    letter-spacing: -0.01em;
+    color: #000000;
   }
 
-  .snitch-heading__light {
-    font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+  .snitch-stack-heading__light {
     font-weight: 300;
   }
 
-  .snitch-heading__bold {
-    font-size: clamp(1.5rem, 2.5vw, 2.125rem);
+  .snitch-stack-heading__bold {
     font-weight: 700;
   }
 
-  .snitch-heading__rule {
+  .snitch-cats {
+    padding-block: var(--cats-pt) var(--cats-pb);
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .snitch-cats__header {
+    padding-inline-start: 52px;
+  }
+
+  .snitch-cats__rule {
     display: block;
-    width: clamp(150px, 18vw, 220px);
+    width: 309px;
     height: 3px;
-    margin-top: 10px;
-    background: #111111;
+    margin: 16px 0 0 52px;
+    background: var(--snitch-coral);
   }
 
-  .saree-cats__grid {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: clamp(12px, 1.8vw, 22px);
-    align-items: start;
+  .snitch-cats__track {
+    display: flex;
+    margin-top: 19px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
 
-  .saree-cats__item {
+  .snitch-cats__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .snitch-cats__tile {
+    flex: 0 0 20%;
+    aspect-ratio: 289 / 335;
     display: flex;
     flex-direction: column;
     align-items: center;
-    text-align: center;
+    padding: 44px 14px 36px;
+    background: var(--snitch-tile);
+    border: 4px solid #ffffff;
+    color: #000000;
     text-decoration: none;
-    color: #111111;
-    gap: 10px;
-  }
-
-  .saree-cats__title {
-    font-family: var(--font-body--family);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #111111;
-    transition: opacity 0.2s ease, color 0.2s ease;
-  }
-
-  .saree-cats__media {
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f6f6f6;
-    border: 1px solid #ebebeb;
-    border-radius: 4px;
+    scroll-snap-align: start;
     overflow: hidden;
   }
 
-  .saree-cats__img {
-    width: 86%;
-    height: 86%;
+  .snitch-cats__title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    min-height: 28px;
+  }
+
+  .snitch-cats__title {
+    font-family: var(--snitch-font);
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .snitch-cats__badge {
+    padding: 7px 18px;
+    border: 1px solid var(--snitch-coral);
+    border-radius: 999px;
+    font-family: var(--snitch-font);
+    font-size: 9px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--snitch-coral);
+    white-space: nowrap;
+  }
+
+  .snitch-cats__media {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 14px;
+  }
+
+  .snitch-cats__img {
+    display: block;
+    max-width: 78%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
     object-fit: contain;
     mix-blend-mode: multiply;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .saree-cats__item:hover .saree-cats__img {
-    transform: translateY(-4px) scale(1.04);
+  .snitch-cats__tile:hover .snitch-cats__img {
+    transform: scale(1.05);
   }
 
-  .saree-cats__item:hover .saree-cats__title {
-    opacity: 0.65;
+  .snitch-cats__footer {
+    margin-top: 16px;
+    padding-inline-start: 112px;
   }
 
-  .saree-cats__footer {
-    margin-top: clamp(20px, 2.2vw, 28px);
-    text-align: start;
-  }
-
-  .saree-cats__shop-all {
-    display: inline-block;
-    font-family: var(--font-body--family);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #111111;
+  .snitch-cats__shop-all {
+    font-family: var(--snitch-font);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 24px;
+    color: #000000;
     text-decoration: underline;
-    text-underline-offset: 4px;
-    transition: opacity 0.2s ease;
+    text-underline-offset: 2px;
   }
 
-  .saree-cats__shop-all:hover {
-    opacity: 0.65;
+  .snitch-cats__shop-all:hover {
+    opacity: 0.6;
   }
 
-  @media screen and (max-width: 989px) {
-    .saree-cats__container {
-      padding-inline: 16px;
+  @media screen and (max-width: 749px) {
+    .snitch-stack-heading {
+      font-size: 24px;
+      line-height: 26px;
     }
 
-    .saree-cats__grid {
-      display: flex;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      gap: 12px;
-      padding-bottom: 4px;
+    .snitch-stack-heading__light {
+      font-size: 20px;
+      line-height: 29px;
     }
 
-    .saree-cats__grid::-webkit-scrollbar {
-      display: none;
+    .snitch-cats__header {
+      padding-inline-start: 12px;
     }
 
-    .saree-cats__item {
-      flex: 0 0 36%;
-      scroll-snap-align: start;
+    .snitch-cats__rule {
+      width: 100%;
+      margin: 16px 0 0;
     }
-  }
 
-  @media screen and (max-width: 549px) {
-    .saree-cats__item {
-      flex: 0 0 42%;
+    .snitch-cats__track {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 1px;
+      overflow: visible;
+    }
+
+    .snitch-cats__tile {
+      aspect-ratio: 130 / 146;
+      padding: 16px 6px 12px;
+      background: #ffffff;
+      border: 0;
+      box-shadow: inset 0 0 0 0.5px #e3e3e3;
+    }
+
+    .snitch-cats__title-row {
+      gap: 6px;
+      min-height: 14px;
+    }
+
+    .snitch-cats__title {
+      font-size: 10px;
+      letter-spacing: 0;
+    }
+
+    .snitch-cats__badge {
+      padding: 3px 6px;
+      font-size: 6px;
+    }
+
+    .snitch-cats__media {
+      margin-top: 8px;
+    }
+
+    .snitch-cats__img {
+      max-width: 82%;
+    }
+
+    .snitch-cats__footer {
+      margin-top: 24px;
+      padding: 0;
+      text-align: center;
+    }
+
+    .snitch-cats__shop-all {
+      font-size: 14px;
+      line-height: 21px;
     }
   }
 {% endstylesheet %}
@@ -231,7 +295,7 @@
   "name": "Shop by categories",
   "tag": "section",
   "class": "saree-categories-section",
-  "max_blocks": 8,
+  "max_blocks": 12,
   "settings": [
     {
       "type": "text",
@@ -260,21 +324,21 @@
       "type": "range",
       "id": "padding_top",
       "label": "Top padding",
-      "min": 16,
+      "min": 0,
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 40
+      "default": 28
     },
     {
       "type": "range",
       "id": "padding_bottom",
       "label": "Bottom padding",
-      "min": 16,
+      "min": 0,
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 32
+      "default": 28
     }
   ],
   "blocks": [
@@ -289,9 +353,16 @@
           "default": "Royal Silk"
         },
         {
+          "type": "text",
+          "id": "badge",
+          "label": "Pill badge",
+          "info": "Optional small outlined tag next to the title, e.g. NEW or UNDER ₹5K."
+        },
+        {
           "type": "image_picker",
           "id": "image",
-          "label": "Image"
+          "label": "Image",
+          "info": "Product cut-out on a white background works best."
         },
         {
           "type": "text",

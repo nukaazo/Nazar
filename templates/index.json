@@ -74,7 +74,7 @@
         "height": "large",
         "autoplay": true,
         "speed": 5,
-        "show_arrows": false,
+        "show_arrows": true,
         "overlay": false,
         "aria_label": "Featured collections"
       }
@@ -119,7 +119,8 @@
           "settings": {
             "title": "Organza",
             "fallback_image": "cat-organza.jpg",
-            "link": "shopify://collections/all"
+            "link": "shopify://collections/all",
+            "badge": "NEW"
           }
         }
       },
@@ -135,68 +136,189 @@
         "heading_bottom": "CATEGORY",
         "shop_all_label": "SHOP ALL",
         "shop_all_link": "shopify://collections/all",
-        "padding_top": 40,
-        "padding_bottom": 32
+        "padding_top": 28,
+        "padding_bottom": 28
       }
     },
     "promo_banner": {
       "type": "saree-promo-banner",
       "settings": {
-        "fallback_image": "bw-promo-1.jpg",
-        "alt": "Buy 2 Get 1 Free on All Royal Sarees",
+        "fallback_image": "nazar-promo-wide.jpg",
+        "alt": "Drape more, pay less — Buy 2 Get 1 Free on all sarees",
         "link": "shopify://collections/all",
-        "padding_top": 8,
-        "padding_bottom": 20
+        "padding_top": 0,
+        "padding_bottom": 32
       }
     },
     "featured_looks": {
       "type": "saree-featured-looks",
       "blocks": {
-        "look_party": {
+        "look_bridal": {
           "type": "look",
           "settings": {
-            "fallback_image": "look-party-wear.jpg",
-            "label": "Party Wear",
+            "fallback_image": "preview-saree-1.jpg",
+            "label": "Bridal Edit",
+            "subtitle": "For the big day",
             "link": "shopify://collections/all"
           }
         },
         "look_silk": {
           "type": "look",
           "settings": {
-            "fallback_image": "preview-saree-1.jpg",
-            "label": "Royal Silk",
+            "fallback_image": "preview-saree-3.jpg",
+            "label": "Kanjeevaram Silk",
+            "subtitle": "Heritage in every weave",
             "link": "shopify://collections/all"
           }
         },
-        "look_bridal": {
+        "look_party": {
           "type": "look",
           "settings": {
-            "fallback_image": "preview-saree-3.jpg",
-            "label": "Bridal Edit",
+            "fallback_image": "look-party-wear.jpg",
+            "label": "Party Wear",
+            "subtitle": "Made for the spotlight",
+            "link": "shopify://collections/all"
+          }
+        },
+        "look_organza": {
+          "type": "look",
+          "settings": {
+            "fallback_image": "preview-saree-2.jpg",
+            "label": "Organza Edit",
+            "subtitle": "Light as air",
+            "link": "shopify://collections/all"
+          }
+        },
+        "look_daily": {
+          "type": "look",
+          "settings": {
+            "fallback_image": "preview-saree-6.jpg",
+            "label": "Daily Drapes",
+            "subtitle": "Easy everyday elegance",
             "link": "shopify://collections/all"
           }
         }
       },
       "block_order": [
-        "look_party",
+        "look_bridal",
         "look_silk",
-        "look_bridal"
+        "look_party",
+        "look_organza",
+        "look_daily"
       ],
       "settings": {
-        "heading": "",
-        "padding_top": 8,
-        "padding_bottom": 44
+        "heading": "Shop by occasion",
+        "padding_top": 0,
+        "padding_bottom": 32
       }
     },
     "saree_products": {
       "type": "saree-homepage-products",
+      "blocks": {
+        "tab_silk": {
+          "type": "tab",
+          "settings": {
+            "label": "Silk",
+            "key": "silk"
+          }
+        },
+        "tab_banarasi": {
+          "type": "tab",
+          "settings": {
+            "label": "Banarasi",
+            "key": "banarasi"
+          }
+        },
+        "tab_bridal": {
+          "type": "tab",
+          "settings": {
+            "label": "Bridal",
+            "key": "bridal"
+          }
+        },
+        "tab_organza": {
+          "type": "tab",
+          "settings": {
+            "label": "Organza",
+            "key": "organza"
+          }
+        },
+        "tab_festive": {
+          "type": "tab",
+          "settings": {
+            "label": "Party Wear",
+            "key": "festive"
+          }
+        },
+        "tab_handloom": {
+          "type": "tab",
+          "settings": {
+            "label": "Handloom",
+            "key": "handloom"
+          }
+        },
+        "tab_ready-to-wear": {
+          "type": "tab",
+          "settings": {
+            "label": "Ready to Wear",
+            "key": "ready-to-wear"
+          }
+        }
+      },
+      "block_order": [
+        "tab_silk",
+        "tab_banarasi",
+        "tab_bridal",
+        "tab_organza",
+        "tab_festive",
+        "tab_handloom",
+        "tab_ready-to-wear"
+      ],
       "settings": {
-        "heading_top": "THE SAREE",
-        "heading_bottom": "EDIT",
+        "heading": "TRENDING",
+        "all_label": "All",
         "collection": "all",
-        "max_products": 8,
-        "padding_top": 24,
-        "padding_bottom": 56
+        "max_products": 20,
+        "show_previews": true,
+        "view_all_label": "VIEW ALL",
+        "padding_top": 0,
+        "padding_bottom": 48
+      }
+    },
+    "price_tiles": {
+      "type": "saree-price-tiles",
+      "blocks": {
+        "tile_prices": {
+          "type": "tile",
+          "settings": {
+            "fallback_image": "preview-saree-5.jpg",
+            "title": "Never before prices",
+            "price": "",
+            "text_side": "right",
+            "background": "#E9E7E1",
+            "link": "shopify://collections/all"
+          }
+        },
+        "tile_linen": {
+          "type": "tile",
+          "settings": {
+            "fallback_image": "preview-saree-6.jpg",
+            "title": "Linen sarees",
+            "price": "₹5,499",
+            "text_side": "left",
+            "background": "#E1D3BD",
+            "link": "shopify://collections/all"
+          }
+        }
+      },
+      "block_order": [
+        "tile_prices",
+        "tile_linen"
+      ],
+      "settings": {
+        "heading": "Shop by price",
+        "padding_top": 0,
+        "padding_bottom": 52
       }
     }
   },
@@ -205,6 +327,7 @@
     "saree_categories",
     "promo_banner",
     "featured_looks",
+    "price_tiles",
     "saree_products"
   ]
 }

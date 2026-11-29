@@ -6,8 +6,7 @@
  * or related systems. Please exercise caution as any changes
  * made to this file may be overwritten.
  * ------------------------------------------------------------
- */
-{
+ */{
   "type": "footer",
   "name": "t:names.footer",
   "sections": {
@@ -15,8 +14,13 @@
       "type": "nazar-directory-footer",
       "settings": {
         "lead_title": "More about shopping at NAZAR for sarees",
-        "padding_top": 44,
-        "padding_bottom": 40
+        "show_story": true,
+        "facebook_url": "https://www.facebook.com/",
+        "instagram_url": "https://www.instagram.com/",
+        "youtube_url": "https://www.youtube.com/",
+        "pinterest_url": "",
+        "padding_top": 48,
+        "padding_bottom": 48
       }
     },
     "footer_m9NzUG": {
@@ -235,7 +239,8 @@
         "background_color": "#0A0A0A",
         "padding-block-start": 44,
         "padding-block-end": 40
-      }
+      },
+      "disabled": true
     },
     "footer_utilities_jLGE8U": {
       "type": "footer-utilities",
@@ -283,7 +288,8 @@
         "background_color": "#0A0A0A",
         "padding-block-start": 20,
         "padding-block-end": 44
-      }
+      },
+      "disabled": true
     }
   },
   "order": [

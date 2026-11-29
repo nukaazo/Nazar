@@ -1,220 +1,306 @@
 {%- comment -%}
-  Featured Looks: 4-column editorial portrait saree lookbook grid with clean
-  clickable navigation buttons anchored at the bottom of each image.
+  Shop by occasion — Snitch's 3-up editorial carousel.
+  Desktop: three 479 × 630 portrait cards (1px gutters) with a two-line heading on the left
+  and a short right-aligned tagline, thin edge chevrons to page through more cards.
+  Phones: one 390 × 573 card per view, swipeable.
 {%- endcomment -%}
 
-<section
-  class="featured-looks"
-  style="
-    padding-block-start: {{ section.settings.padding_top }}px;
-    padding-block-end: {{ section.settings.padding_bottom }}px;
-  "
-  aria-label="{{ section.settings.heading | default: 'Featured looks' | escape }}"
->
-  <div class="featured-looks__container">
+{%- assign looks = section.blocks | where: 'type', 'look' -%}
+
+{%- if looks.size > 0 -%}
+  <section
+    class="snitch-looks"
+    style="--looks-pt: {{ section.settings.padding_top }}px; --looks-pb: {{ section.settings.padding_bottom }}px;"
+    aria-label="{{ section.settings.heading | default: 'Shop by occasion' | escape }}"
+  >
     {%- if section.settings.heading != blank -%}
-      <h2 class="featured-looks__heading">{{ section.settings.heading }}</h2>
+      <h2 class="visually-hidden">{{ section.settings.heading }}</h2>
     {%- endif -%}
 
-    <div class="featured-looks__grid">
-      {%- for block in section.blocks -%}
-        {%- liquid
-          assign b = block.settings
-          assign href = b.link | default: routes.all_products_collection_url
-        -%}
-        <a href="{{ href }}" class="featured-looks__card" {{ block.shopify_attributes }}>
-          <div class="featured-looks__media">
+    <div class="snitch-looks__viewport" data-snitch-carousel>
+      <div class="snitch-looks__track" data-carousel-track>
+        {%- for block in looks -%}
+          {%- liquid
+            assign b = block.settings
+            assign href = b.link | default: routes.all_products_collection_url
+          -%}
+          <a href="{{ href }}" class="snitch-looks__card" {{ block.shopify_attributes }}>
             {%- if b.image != blank -%}
               {{
                 b.image
-                | image_url: width: 1000
+                | image_url: width: 1200
                 | image_tag:
-                  widths: '400, 700, 1000',
-                  sizes: '(max-width: 749px) 50vw, 25vw',
+                  widths: '400, 600, 800, 1000, 1200',
+                  sizes: '(max-width: 749px) 100vw, 34vw',
                   loading: 'lazy',
-                  class: 'featured-looks__img',
+                  class: 'snitch-looks__img',
                   alt: b.label
               }}
             {%- elsif b.fallback_image != blank -%}
               <img
                 src="{{ b.fallback_image | asset_url }}"
                 alt="{{ b.label | escape }}"
-                width="768"
-                height="960"
+                width="896"
+                height="1200"
                 loading="lazy"
-                class="featured-looks__img"
+                class="snitch-looks__img"
               >
             {%- else -%}
-              {{ 'collection-1' | placeholder_svg_tag: 'featured-looks__img' }}
+              {{ 'collection-1' | placeholder_svg_tag: 'snitch-looks__img snitch-looks__img--placeholder' }}
             {%- endif -%}
-            <div class="featured-looks__shade" aria-hidden="true"></div>
-          </div>
 
-          {%- if b.label != blank -%}
-            <span class="featured-looks__btn">{{ b.label }}</span>
-          {%- endif -%}
-        </a>
-      {%- endfor -%}
+            {%- if b.label != blank or b.subtitle != blank -%}
+              <span class="snitch-looks__copy">
+                <span class="snitch-looks__title">{{ b.label }}</span>
+                {%- if b.subtitle != blank -%}
+                  <span class="snitch-looks__sub">{{ b.subtitle }}</span>
+                {%- endif -%}
+              </span>
+            {%- endif -%}
+          </a>
+        {%- endfor -%}
+      </div>
+
+      {%- if looks.size > 1 -%}
+        <button type="button" class="snitch-looks__arrow snitch-looks__arrow--prev" data-carousel-prev aria-label="Previous">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="snitch-looks__arrow snitch-looks__arrow--next" data-carousel-next aria-label="Next">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      {%- endif -%}
     </div>
-  </div>
-</section>
+  </section>
+
+  <script>
+    (() => {
+      const root = document.currentScript?.previousElementSibling;
+      const viewport = root?.querySelector('[data-snitch-carousel]');
+      const track = viewport?.querySelector('[data-carousel-track]');
+      if (!track) return;
+
+      const step = (dir) => {
+        const card = track.firstElementChild;
+        if (!card) return;
+        const width = card.getBoundingClientRect().width + 1;
+        const max = track.scrollWidth - track.clientWidth - 2;
+        // Loop around at the ends, like Snitch
+        if (dir > 0 && track.scrollLeft >= max) return track.scrollTo({ left: 0, behavior: 'smooth' });
+        if (dir < 0 && track.scrollLeft <= 2) return track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+        track.scrollBy({ left: dir * width, behavior: 'smooth' });
+      };
+
+      viewport.querySelector('[data-carousel-prev]')?.addEventListener('click', () => step(-1));
+      viewport.querySelector('[data-carousel-next]')?.addEventListener('click', () => step(1));
+    })();
+  </script>
+{%- endif -%}
 
 {% stylesheet %}
-  .featured-looks {
+  .snitch-looks {
+    padding-block: var(--looks-pt) var(--looks-pb);
     background: #ffffff;
-    color: #111111;
   }
 
-  .featured-looks__container {
-    max-width: 1600px;
-    margin: 0 auto;
-    padding-inline: clamp(20px, 6.54vw, 104px);
-  }
-
-  .featured-looks__heading {
-    margin: 0 0 clamp(20px, 2.5vw, 30px);
-    text-align: center;
-    font-family: var(--font-body--family);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #111111;
-  }
-
-  .featured-looks__grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2px;
-  }
-
-  .featured-looks__card {
+  .snitch-looks__viewport {
     position: relative;
-    display: block;
-    aspect-ratio: 4 / 5;
-    overflow: hidden;
-    background: #111111;
-    text-decoration: none;
   }
 
-  .featured-looks__media {
+  .snitch-looks__track {
+    display: flex;
+    gap: 1px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .snitch-looks__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .snitch-looks__card {
+    position: relative;
+    flex: 0 0 calc((100% - 2px) / 3);
+    aspect-ratio: 479 / 630;
+    overflow: hidden;
+    background: #e9e6e1;
+    color: #ffffff;
+    text-decoration: none;
+    scroll-snap-align: start;
+  }
+
+  .snitch-looks__img {
     position: absolute;
     inset: 0;
-  }
-
-  .featured-looks__img {
-    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: top center;
-    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    object-position: center top;
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .featured-looks__card:hover .featured-looks__img {
-    transform: scale(1.04);
+  .snitch-looks__img--placeholder {
+    fill: #9a9a9a;
   }
 
-  .featured-looks__shade {
+  .snitch-looks__card:hover .snitch-looks__img {
+    transform: scale(1.03);
+  }
+
+  /* Soft band behind the copy so white type reads on light saree photography */
+  .snitch-looks__card::after {
+    content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgb(20 20 20 / 0.56) 0%, transparent 42%);
+    background: linear-gradient(180deg, transparent 24%, rgb(0 0 0 / 0.16) 36%, rgb(0 0 0 / 0.16) 48%, transparent 62%);
     pointer-events: none;
   }
 
-  .featured-looks__btn {
+  .snitch-looks__copy {
     position: absolute;
-    left: clamp(16px, 2vw, 26px);
-    bottom: clamp(16px, 2vw, 24px);
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    padding: 0;
-    background: transparent;
-    color: #ffffff;
-    font-family: var(--font-body--family);
-    font-size: clamp(0.95rem, 1.45vw, 1.25rem);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.05;
-    text-transform: uppercase;
-    white-space: nowrap;
-    transition: opacity 0.25s ease;
+    z-index: 1;
+    top: 36.5%;
+    left: 20px;
+    right: 22px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.28);
   }
 
-  .featured-looks__card:hover .featured-looks__btn {
-    opacity: 0.82;
+  .snitch-looks__title {
+    display: block;
+    width: min-content;
+    font-family: var(--snitch-font);
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 36px;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  .snitch-looks__sub {
+    display: block;
+    max-width: 10em;
+    margin-bottom: 2px;
+    font-family: var(--snitch-font);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 18px;
+    text-align: right;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  .snitch-looks__arrow {
+    position: absolute;
+    z-index: 2;
+    top: 40%;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    translate: 0 -50%;
+    color: #ffffff;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.5));
+  }
+
+  .snitch-looks__arrow:hover {
+    opacity: 0.7;
+  }
+
+  .snitch-looks__arrow--prev {
+    left: 6px;
+  }
+
+  .snitch-looks__arrow--next {
+    right: 6px;
   }
 
   @media screen and (max-width: 749px) {
-    .featured-looks__container {
-      padding-inline: 0;
+    .snitch-looks__card {
+      flex-basis: 100%;
+      aspect-ratio: 390 / 573;
     }
 
-    .featured-looks__grid {
-      display: flex;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      gap: 8px;
-      padding-inline: 16px;
+    .snitch-looks__copy {
+      top: 13%;
+      left: 16px;
+      right: 16px;
     }
 
-    .featured-looks__grid::-webkit-scrollbar {
-      display: none;
+    .snitch-looks__title {
+      font-size: 34px;
+      line-height: 30px;
     }
 
-    .featured-looks__card {
-      flex: 0 0 76%;
-      scroll-snap-align: start;
+    .snitch-looks__sub {
+      font-size: 13px;
+      line-height: 15px;
+    }
+
+    .snitch-looks__card::after {
+      background: linear-gradient(180deg, rgb(0 0 0 / 0.06) 6%, rgb(0 0 0 / 0.16) 15%, rgb(0 0 0 / 0.16) 26%, transparent 40%);
+    }
+
+    .snitch-looks__arrow {
+      top: 50%;
     }
   }
 {% endstylesheet %}
 
 {% schema %}
 {
-  "name": "Featured looks",
+  "name": "Shop by occasion",
   "tag": "section",
-  "class": "featured-looks-section",
-  "max_blocks": 8,
+  "class": "saree-featured-looks-section",
+  "max_blocks": 12,
   "settings": [
     {
       "type": "text",
       "id": "heading",
-      "label": "Heading",
-      "default": "Featured Looks"
+      "label": "Accessible heading",
+      "info": "Read by screen readers only; the cards carry the visible text.",
+      "default": "Shop by occasion"
     },
     {
       "type": "range",
       "id": "padding_top",
       "label": "Top padding",
-      "min": 16,
+      "min": 0,
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 28
+      "default": 0
     },
     {
       "type": "range",
       "id": "padding_bottom",
       "label": "Bottom padding",
-      "min": 16,
+      "min": 0,
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 44
+      "default": 32
     }
   ],
   "blocks": [
     {
       "type": "look",
-      "name": "Look card",
+      "name": "Card",
       "settings": [
         {
           "type": "image_picker",
           "id": "image",
-          "label": "Image"
+          "label": "Image",
+          "info": "Portrait, 958 × 1260 px or larger."
         },
         {
           "type": "text",
@@ -224,8 +310,15 @@
         {
           "type": "text",
           "id": "label",
-          "label": "Button label",
-          "default": "Shop now"
+          "label": "Heading",
+          "info": "Each word sits on its own line, e.g. BRIDAL EDIT.",
+          "default": "Bridal Edit"
+        },
+        {
+          "type": "text",
+          "id": "subtitle",
+          "label": "Tagline",
+          "default": "For the big day"
         },
         {
           "type": "url",
@@ -237,7 +330,8 @@
   ],
   "presets": [
     {
-      "name": "Featured looks"
+      "name": "Shop by occasion",
+      "blocks": [{ "type": "look" }, { "type": "look" }, { "type": "look" }]
     }
   ]
 }

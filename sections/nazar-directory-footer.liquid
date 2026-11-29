@@ -1,149 +1,368 @@
 {%- comment -%}
-  NAZAR Directory Footer: Snitch-style multi-column discovery & SEO link directory
-  above the main footer, rendered in the burgundy & warm ivory theme palette.
+  NAZAR directory footer — mirrors Snitch's homepage footer on #F7EEE8:
+  lead line, 7-column link directory (Top categories / Popular searches),
+  4-column "most loved" list, long-form SEO story with grey callout boxes,
+  COMPANY row, centred coral social icons and a small copyright line.
 {%- endcomment -%}
 
+{%- liquid
+  assign all_url = routes.all_products_collection_url
+  assign cat_links = 'Banarasi Silk Sarees|Kanjeevaram Sarees|Party Wear Sarees|Bridal Sarees|Organza Sarees|Tissue Sarees|Handloom Sarees|Chanderi Sarees|Georgette Sarees|Sequin Sarees|Linen Sarees|Tussar Silk Sarees|Ready-to-Wear Sarees|Festive Sarees|Wedding Sarees|Cocktail Sarees|Office Wear Sarees|Lightweight Sarees|Zari Border Sarees|Pastel Sarees|Blouse Pieces' | split: '|'
+  assign search_links = 'red banarasi saree|black party saree|green kanjeevaram saree|ivory organza saree|bridal red saree|pink chanderi saree|beige linen saree|sequin saree for party|reception saree|pure silk saree|katan silk saree|temple border saree|saree with blouse|lightweight festive saree|handwoven saree|gold zari saree|wedding guest saree|haldi saree|mehendi saree|sangeet saree|karwa chauth saree|diwali saree|navratri saree|office saree' | split: '|'
+  assign loved_links = 'Crimson Banarasi Katan Silk Saree|Ivory Champagne Tissue Organza Saree|Emerald Kanjeevaram Temple Silk Saree|Midnight Noir Sequin Georgette Saree|Blush Rose Chanderi Organza Saree|Oatmeal Handloom Linen Silk Saree|Sindoori Bridal Zari Silk Saree|Royal Lotus Tissue Drape Saree|Onyx Zari Border Georgette Saree|Sand Tussar Handloom Saree|Champagne Gold Tissue Saree|Ruby Red Bridal Banarasi Saree' | split: '|'
+-%}
+
 <section
-  class="nazar-dir-footer"
-  style="
-    padding-block-start: {{ section.settings.padding_top }}px;
-    padding-block-end: {{ section.settings.padding_bottom }}px;
-  "
+  class="nazar-dir"
+  style="--dir-pt: {{ section.settings.padding_top }}px; --dir-pb: {{ section.settings.padding_bottom }}px;"
   aria-label="Saree directory"
 >
-  <div class="nazar-dir-footer__container">
-    <h2 class="nazar-dir-footer__lead">{{ section.settings.lead_title }}</h2>
+  <div class="nazar-dir__inner">
+    {%- if section.settings.lead_title != blank -%}
+      <h2 class="nazar-dir__lead">{{ section.settings.lead_title }}</h2>
+    {%- endif -%}
 
-    <div class="nazar-dir-footer__group">
-      <h3 class="nazar-dir-footer__heading">TOP CATEGORIES</h3>
-      <ul class="nazar-dir-footer__grid" role="list">
-        <li><a href="{{ routes.all_products_collection_url }}">Banarasi Silk Sarees</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">Kanjeevaram Silks</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">Party Wear Sarees</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">Bridal Couture</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">Tissue &amp; Organza</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">Daily Handloom Linen</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">Sequin Georgette</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">Chanderi Sarees</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">Festive Drapes</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">Ready-to-Wear</a></li>
+    <div class="nazar-dir__group">
+      <h3 class="nazar-dir__heading">Top categories</h3>
+      <ul class="nazar-dir__grid nazar-dir__grid--7" role="list">
+        {%- for label in cat_links -%}
+          <li><a href="{{ all_url }}">{{ label }}</a></li>
+        {%- endfor -%}
       </ul>
     </div>
 
-    <div class="nazar-dir-footer__group">
-      <h3 class="nazar-dir-footer__heading">POPULAR SEARCHES</h3>
-      <ul class="nazar-dir-footer__grid" role="list">
-        <li><a href="{{ routes.all_products_collection_url }}">crimson banarasi silk</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">black sequin party saree</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">emerald kanjeevaram</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">champagne tissue organza</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">bridal zari sarees</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">blush rose chanderi</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">oatmeal linen saree</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">cocktail night sarees</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">wedding reception drapes</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">handwoven heritage silk</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">pure katan silk saree</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">shimmer georgette saree</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">temple border saree</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">saree with blouse piece</a></li>
-        <li><a href="{{ routes.all_products_collection_url }}">lightweight festive saree</a></li>
+    <div class="nazar-dir__group">
+      <h3 class="nazar-dir__heading">Popular searches</h3>
+      <ul class="nazar-dir__grid nazar-dir__grid--7" role="list">
+        {%- for label in search_links -%}
+          <li><a href="{{ routes.search_url }}?q={{ label | url_encode }}">{{ label }}</a></li>
+        {%- endfor -%}
       </ul>
     </div>
 
-    <div class="nazar-dir-footer__group">
-      <h3 class="nazar-dir-footer__heading">CUSTOMER CARE</h3>
-      <ul class="nazar-dir-footer__grid" role="list">
-        <li><a href="{{ routes.all_products_collection_url }}?view=wishlist">Saved Wishlist</a></li>
-        <li><a href="{{ routes.cart_url }}">Shopping Bag</a></li>
-        <li><a href="{{ routes.cart_url }}?view=checkout">Express COD Checkout</a></li>
-        <li><a href="/policies/shipping-policy">Shipping &amp; Delivery</a></li>
-        <li><a href="/policies/refund-policy">Returns &amp; Exchange</a></li>
+    <div class="nazar-dir__group">
+      <h3 class="nazar-dir__heading">Most loved sarees</h3>
+      <ul class="nazar-dir__grid nazar-dir__grid--4" role="list">
+        {%- for label in loved_links -%}
+          <li><a href="{{ routes.search_url }}?q={{ label | url_encode }}">{{ label }}</a></li>
+        {%- endfor -%}
       </ul>
     </div>
   </div>
+
+  {%- if section.settings.show_story -%}
+    <div class="nazar-dir__story">
+      {%- if section.settings.story != blank -%}
+        {{ section.settings.story }}
+      {%- else -%}
+        <h2>The NAZAR Saree Experience – Where Heritage Meets Modern Style</h2>
+        <p>At <a href="{{ routes.root_url }}">NAZAR</a>, we bring India's most loved weaves to your doorstep — from handwoven <a href="{{ all_url }}">Banarasi silk</a> and temple-bordered Kanjeevarams to feather-light organza and sequinned party drapes. Every saree is chosen for its fabric, finish and fall, so it looks as good in person as it does on screen.</p>
+        <p>New edits arrive every season, so there is always a drape for the moment — whether you are dressing for a wedding, a festive evening or a long day at work.</p>
+
+        <h3>Shop Anytime, Anywhere – Sarees at Your Fingertips</h3>
+        <p><strong>🛍️ Effortless online shopping:</strong> Browse by occasion, fabric or colour and find the right drape in minutes. Detailed close-ups and fabric notes help you buy with confidence.</p>
+        <p><strong>Why women shop sarees with NAZAR:</strong></p>
+        <ul>
+          <li>✔ Curated edits – <a href="{{ all_url }}">bridal</a>, <a href="{{ all_url }}">party wear</a>, <a href="{{ all_url }}">daily handloom</a> and more.</li>
+          <li>✔ Clear fabric details – silk, tissue, organza and linen, each described on the product page.</li>
+          <li>✔ Blouse piece included – every saree arrives with an unstitched blouse piece.</li>
+          <li>✔ Cash on delivery – pay when your saree reaches you, anywhere in India.</li>
+          <li>✔ Easy exchanges – hassle-free returns if the colour or drape isn't right.</li>
+        </ul>
+        <p><strong>Style tip:</strong> A champagne tissue or ivory organza saree pairs with gold and silver jewellery alike — the easiest drape to rewear across the wedding season.</p>
+
+        <h3>Sarees for Every Occasion</h3>
+        <p><strong>💍 From haldi to reception:</strong> Choose rich reds and zari-heavy Banarasis for the wedding day, pastel organzas for mehendi and sangeet, and sequinned georgettes for cocktail nights.</p>
+        <ul>
+          <li>✔ Bridal – Banarasi katan, Kanjeevaram and zari silk sarees in sindoori, crimson and ruby.</li>
+          <li>✔ Festive – Diwali, Navratri and Karwa Chauth drapes in jewel tones.</li>
+          <li>✔ Party – sequin, shimmer and tissue sarees made for the spotlight.</li>
+          <li>✔ Everyday – breathable linen, cotton-silk and handloom sarees for work and weekends.</li>
+        </ul>
+
+        <div class="nazar-dir__box">
+          <h3>Why Shop at NAZAR?</h3>
+          <ul>
+            <li>✔ Curated sarees for every occasion and budget</li>
+            <li>✔ Regular offers like Buy 2 Get 1 Free</li>
+            <li>✔ Free express shipping across India</li>
+            <li>✔ Secure checkout with cash on delivery</li>
+          </ul>
+          <p>Your saree should feel special every time you drape it. NAZAR makes finding it easy.</p>
+        </div>
+
+        <div class="nazar-dir__box">
+          <h3>Discover Your Next Favourite Saree – <a href="{{ all_url }}">Shop NAZAR Today!</a></h3>
+          <p>From timeless silks to modern party drapes, explore the full collection and find the one that's unmistakably you.</p>
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  <div class="nazar-dir__inner">
+    <div class="nazar-dir__group">
+      <h3 class="nazar-dir__heading">Company</h3>
+      <ul class="nazar-dir__grid nazar-dir__grid--7" role="list">
+        <li><a href="/pages/about">About Us</a></li>
+        <li><a href="/policies/privacy-policy">Privacy Policy</a></li>
+        <li><a href="/policies/terms-of-service">Terms &amp; Conditions</a></li>
+        <li><a href="/policies/refund-policy">Return/Exchange Policy</a></li>
+        <li><a href="/policies/shipping-policy">Shipping Policy</a></li>
+        <li><a href="/pages/contact">Contact Us</a></li>
+        <li><a href="{{ all_url }}?view=wishlist">Wishlist</a></li>
+      </ul>
+    </div>
+  </div>
+
+  {%- liquid
+    assign has_social = false
+    if section.settings.facebook_url != blank or section.settings.instagram_url != blank or section.settings.youtube_url != blank or section.settings.pinterest_url != blank
+      assign has_social = true
+    endif
+  -%}
+  {%- if has_social -%}
+    <ul class="nazar-dir__social" role="list">
+      {%- if section.settings.facebook_url != blank -%}
+        <li>
+          <a href="{{ section.settings.facebook_url }}" target="_blank" rel="noopener" aria-label="Facebook">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-1.56 19.88v-7H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v7A10 10 0 0 0 12 2Z"/></svg>
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if section.settings.instagram_url != blank -%}
+        <li>
+          <a href="{{ section.settings.instagram_url }}" target="_blank" rel="noopener" aria-label="Instagram">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if section.settings.youtube_url != blank -%}
+        <li>
+          <a href="{{ section.settings.youtube_url }}" target="_blank" rel="noopener" aria-label="YouTube">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.76-1.77C18.27 5 12 5 12 5s-6.27 0-7.84.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.76 1.77C5.73 19 12 19 12 19s6.27 0 7.84-.43a2.5 2.5 0 0 0 1.76-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8ZM10 15V9l5.2 3L10 15Z"/></svg>
+          </a>
+        </li>
+      {%- endif -%}
+      {%- if section.settings.pinterest_url != blank -%}
+        <li>
+          <a href="{{ section.settings.pinterest_url }}" target="_blank" rel="noopener" aria-label="Pinterest">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.64 19.31c-.09-.78-.17-1.98.03-2.83l1.17-4.97s-.3-.6-.3-1.48c0-1.39.81-2.43 1.81-2.43.86 0 1.27.64 1.27 1.41 0 .86-.55 2.15-.83 3.34-.24 1 .5 1.81 1.48 1.81 1.78 0 3.15-1.88 3.15-4.59 0-2.4-1.73-4.08-4.19-4.08-2.85 0-4.53 2.14-4.53 4.35 0 .86.33 1.79.75 2.29.08.1.09.19.07.29l-.28 1.13c-.04.18-.15.22-.34.13-1.25-.58-2.03-2.41-2.03-3.88 0-3.16 2.3-6.06 6.62-6.06 3.47 0 6.17 2.48 6.17 5.79 0 3.45-2.18 6.23-5.2 6.23-1.02 0-1.97-.53-2.3-1.15l-.62 2.38c-.23.87-.84 1.96-1.25 2.62A10 10 0 1 0 12 2Z"/></svg>
+          </a>
+        </li>
+      {%- endif -%}
+    </ul>
+  {%- endif -%}
+
+  <p class="nazar-dir__copyright">© {{ 'now' | date: '%Y' }} {{ shop.name }}. All rights reserved.</p>
 </section>
 
 {% stylesheet %}
-  .nazar-dir-footer {
-    background: #f7f7f7;
-    color: #111111;
-    border-top: 1px solid #e5e5e5;
+  .nazar-dir {
+    padding-block: var(--dir-pt) var(--dir-pb);
+    background: var(--snitch-footer-bg, #f7eee8);
+    color: #000000;
+    font-family: var(--snitch-font);
   }
 
-  .nazar-dir-footer__container {
-    max-width: 1600px;
-    margin: 0 auto;
-    padding-inline: clamp(20px, 6.54vw, 104px);
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
+  .nazar-dir__inner {
+    padding-inline: 48px;
   }
 
-  .nazar-dir-footer__lead {
-    margin: 0;
-    font-family: var(--font-body--family);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: #111111;
-  }
-
-  .nazar-dir-footer__group {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .nazar-dir-footer__heading {
-    margin: 0;
-    font-family: var(--font-body--family);
-    font-size: 0.75rem;
+  .nazar-dir__lead {
+    margin: 0 0 30px;
+    font-size: 18px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #111111;
+    line-height: 27px;
+    color: #000000;
   }
 
-  .nazar-dir-footer__grid {
+  .nazar-dir__group + .nazar-dir__group {
+    margin-top: 32px;
+  }
+
+  .nazar-dir__heading {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 21px;
+    text-transform: uppercase;
+    color: #000000;
+  }
+
+  .nazar-dir__grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px 20px;
+    gap: 6px 8px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .nazar-dir-footer__grid a {
-    font-family: var(--font-body--family);
-    font-size: 0.78rem;
-    font-weight: 400;
-    line-height: 1.5;
-    color: #555555;
-    text-decoration: none;
-    transition: color 0.2s ease;
+  .nazar-dir__grid--7 {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 
-  .nazar-dir-footer__grid a:hover {
+  .nazar-dir__grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .nazar-dir__grid a {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 300;
+    line-height: 14.4px;
     color: #000000;
+    text-decoration: none;
+  }
+
+  .nazar-dir__grid a:hover {
     text-decoration: underline;
-    text-underline-offset: 3px;
+    text-underline-offset: 2px;
+  }
+
+  /* Long-form story */
+  .nazar-dir__story {
+    margin-top: 56px;
+    padding-inline: 40px;
+    color: #444444;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 21px;
+  }
+
+  .nazar-dir__story h2 {
+    margin: 0 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 36px;
+    color: #222222;
+  }
+
+  .nazar-dir__story h3 {
+    margin: 20px 0 8px;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 27px;
+    color: #333333;
+  }
+
+  .nazar-dir__story p {
+    margin: 0 0 16px;
+  }
+
+  .nazar-dir__story strong {
+    font-weight: 700;
+    color: #000000;
+  }
+
+  .nazar-dir__story a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .nazar-dir__story a:hover {
+    text-decoration: underline;
+  }
+
+  .nazar-dir__story ul {
+    margin: 0 0 16px;
+    padding-inline-start: 20px;
+  }
+
+  .nazar-dir__story li {
+    margin-bottom: 8px;
+  }
+
+  .nazar-dir__box {
+    margin-top: 20px;
+    padding: 12px;
+    background: #f8f8f8;
+    border-radius: 6px;
+  }
+
+  .nazar-dir__box h3 {
+    margin-top: 0;
+  }
+
+  .nazar-dir__box p:last-child,
+  .nazar-dir__box ul:last-child {
+    margin-bottom: 0;
+  }
+
+  .nazar-dir__story + .nazar-dir__inner {
+    margin-top: 32px;
+  }
+
+  .nazar-dir__social {
+    display: flex;
+    justify-content: center;
+    gap: 36px;
+    margin: 44px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nazar-dir__social a {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: var(--snitch-coral, #e16e50);
+  }
+
+  .nazar-dir__social a:hover {
+    opacity: 0.7;
+  }
+
+  .nazar-dir__copyright {
+    margin: 32px 0 0;
+    font-size: 12px;
+    font-weight: 300;
+    text-align: center;
+    color: #000000;
   }
 
   @media screen and (max-width: 989px) {
-    .nazar-dir-footer__container {
-      padding-inline: 16px;
+    .nazar-dir__grid--7 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .nazar-dir-footer__grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    .nazar-dir__grid--4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media screen and (max-width: 549px) {
-    .nazar-dir-footer__grid {
+  @media screen and (max-width: 749px) {
+    .nazar-dir__inner {
+      padding-inline: 16px;
+    }
+
+    .nazar-dir__story {
+      padding-inline: 16px;
+    }
+
+    .nazar-dir__lead {
+      font-size: 16px;
+      line-height: 24px;
+    }
+
+    .nazar-dir__grid--7 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px 14px;
+    }
+
+    .nazar-dir__grid--4 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nazar-dir__story h2 {
+      font-size: 20px;
+      line-height: 28px;
+    }
+
+    .nazar-dir__story h3 {
+      font-size: 16px;
+      line-height: 24px;
     }
   }
 {% endstylesheet %}
@@ -164,6 +383,42 @@
       "default": "More about shopping at NAZAR for sarees"
     },
     {
+      "type": "checkbox",
+      "id": "show_story",
+      "label": "Show long-form story",
+      "default": true
+    },
+    {
+      "type": "richtext",
+      "id": "story",
+      "label": "Custom story",
+      "info": "Leave empty to use the built-in NAZAR story."
+    },
+    {
+      "type": "header",
+      "content": "Social links"
+    },
+    {
+      "type": "url",
+      "id": "facebook_url",
+      "label": "Facebook"
+    },
+    {
+      "type": "url",
+      "id": "instagram_url",
+      "label": "Instagram"
+    },
+    {
+      "type": "url",
+      "id": "youtube_url",
+      "label": "YouTube"
+    },
+    {
+      "type": "url",
+      "id": "pinterest_url",
+      "label": "Pinterest"
+    },
+    {
       "type": "range",
       "id": "padding_top",
       "label": "Top padding",
@@ -171,7 +426,7 @@
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 44
+      "default": 48
     },
     {
       "type": "range",
@@ -181,7 +436,7 @@
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 40
+      "default": 48
     }
   ],
   "presets": [

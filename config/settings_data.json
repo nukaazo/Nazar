@@ -117,8 +117,8 @@
     "card_ribbon_offer_1": "BUY 2 GET 1 FREE",
     "card_ribbon_offer_2": "Festive Sale",
     "card_ribbon_show_timer": true,
-    "card_ribbon_bg": "#111111",
-    "card_ribbon_fold": "#444444"
+    "card_ribbon_bg": "#7C1515",
+    "card_ribbon_fold": "#EFD4CE"
   },
   "presets": {
     "Horizon": {

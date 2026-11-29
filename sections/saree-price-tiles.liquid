@@ -1,0 +1,285 @@
+{%- comment -%}
+  Shop by price — Snitch's pair of small square tiles under the occasion carousel.
+  Desktop: 240 × 240 tiles, centred, 4px apart. Phones: two tiles across, 12px gutters.
+  Each tile pairs light uppercase copy and a bold price with a model photo
+  that fades into a matching studio-tone background.
+{%- endcomment -%}
+
+{%- assign tiles = section.blocks | where: 'type', 'tile' -%}
+
+{%- if tiles.size > 0 -%}
+  <section
+    class="snitch-price"
+    style="--price-pt: {{ section.settings.padding_top }}px; --price-pb: {{ section.settings.padding_bottom }}px;"
+    aria-label="{{ section.settings.heading | default: 'Shop by price' | escape }}"
+  >
+    <h2 class="visually-hidden">{{ section.settings.heading | default: 'Shop by price' }}</h2>
+    <div class="snitch-price__row">
+      {%- for block in tiles -%}
+        {%- liquid
+          assign b = block.settings
+          assign href = b.link | default: routes.all_products_collection_url
+        -%}
+        <a
+          href="{{ href }}"
+          class="snitch-price__tile snitch-price__tile--text-{{ b.text_side }}"
+          style="--tile-bg: {{ b.background }};"
+          {{ block.shopify_attributes }}
+        >
+          <span class="snitch-price__media">
+            {%- if b.image != blank -%}
+              {{
+                b.image
+                | image_url: width: 480
+                | image_tag:
+                  widths: '200, 320, 480',
+                  sizes: '(max-width: 749px) 30vw, 180px',
+                  loading: 'lazy',
+                  class: 'snitch-price__img',
+                  alt: ''
+              }}
+            {%- elsif b.fallback_image != blank -%}
+              <img
+                src="{{ b.fallback_image | asset_url }}"
+                alt=""
+                width="896"
+                height="1200"
+                loading="lazy"
+                class="snitch-price__img"
+              >
+            {%- endif -%}
+          </span>
+
+          <span class="snitch-price__copy">
+            {%- if b.title != blank -%}
+              <span class="snitch-price__title">{{ b.title }}</span>
+            {%- endif -%}
+            {%- if b.price != blank -%}
+              <span class="snitch-price__amount">{{ b.price }}</span>
+            {%- endif -%}
+          </span>
+        </a>
+      {%- endfor -%}
+    </div>
+  </section>
+{%- endif -%}
+
+{% stylesheet %}
+  .snitch-price {
+    padding-block: var(--price-pt) var(--price-pb);
+    background: #ffffff;
+  }
+
+  .snitch-price__row {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .snitch-price__tile {
+    position: relative;
+    flex: 0 0 240px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    background: var(--tile-bg, #efebe4);
+    color: #000000;
+    text-decoration: none;
+  }
+
+  .snitch-price__media {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 62%;
+  }
+
+  .snitch-price__tile--text-left .snitch-price__media {
+    right: 0;
+  }
+
+  .snitch-price__tile--text-right .snitch-price__media {
+    left: 0;
+  }
+
+  .snitch-price__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 18%;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .snitch-price__tile:hover .snitch-price__img {
+    transform: scale(1.05);
+  }
+
+  /* Blend the photo's inner edge into the tile colour */
+  .snitch-price__media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .snitch-price__tile--text-left .snitch-price__media::after {
+    background: linear-gradient(90deg, var(--tile-bg, #efebe4) 0%, transparent 34%);
+  }
+
+  .snitch-price__tile--text-right .snitch-price__media::after {
+    background: linear-gradient(270deg, var(--tile-bg, #efebe4) 0%, transparent 34%);
+  }
+
+  .snitch-price__copy {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 44%;
+    padding-inline: 10px;
+  }
+
+  .snitch-price__tile--text-right .snitch-price__copy {
+    margin-inline-start: auto;
+    padding-inline: 4px 12px;
+  }
+
+  .snitch-price__title {
+    font-family: var(--snitch-font);
+    font-size: 20px;
+    font-weight: 300;
+    line-height: 18px;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  .snitch-price__amount {
+    font-family: var(--snitch-font);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 24px;
+    letter-spacing: -0.02em;
+  }
+
+  @media screen and (max-width: 749px) {
+    .snitch-price__row {
+      gap: 12px;
+      padding-inline: 12px;
+    }
+
+    .snitch-price__tile {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .snitch-price__title {
+      font-size: 15px;
+      line-height: 14px;
+    }
+
+    .snitch-price__amount {
+      font-size: 18px;
+      line-height: 18px;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Shop by price tiles",
+  "tag": "section",
+  "class": "saree-price-tiles-section",
+  "max_blocks": 4,
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Accessible heading",
+      "default": "Shop by price"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top padding",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom padding",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 52
+    }
+  ],
+  "blocks": [
+    {
+      "type": "tile",
+      "name": "Tile",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image",
+          "info": "Portrait model shot on a plain studio backdrop."
+        },
+        {
+          "type": "text",
+          "id": "fallback_image",
+          "label": "Theme asset fallback image"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Text",
+          "default": "Organza sarees"
+        },
+        {
+          "type": "text",
+          "id": "price",
+          "label": "Price line",
+          "default": "₹6,999"
+        },
+        {
+          "type": "select",
+          "id": "text_side",
+          "label": "Text position",
+          "options": [
+            { "value": "left", "label": "Left" },
+            { "value": "right", "label": "Right" }
+          ],
+          "default": "left"
+        },
+        {
+          "type": "color",
+          "id": "background",
+          "label": "Tile colour",
+          "info": "Match the photo's backdrop.",
+          "default": "#EFEBE4"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Shop by price tiles",
+      "blocks": [{ "type": "tile" }, { "type": "tile", "settings": { "text_side": "right" } }]
+    }
+  ]
+}
+{% endschema %}

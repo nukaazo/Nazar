@@ -30,15 +30,31 @@
     {%- render 'theme-styles-variables' -%}
     {%- render 'color-palette' -%}
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap">
     <style>
+      /*
+        Snitch-matched type & colour tokens.
+        Snitch ships Helvetica (Light 300 / Regular 400 / Medium 500 / Bold 700 / Black 900)
+        with Arial as its fallback; this stack resolves to the same faces on Apple devices
+        and to Arial elsewhere.
+      */
+      :root {
+        --snitch-font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --snitch-black: #000000;
+        --snitch-coral: #e16e50;
+        --snitch-sale: #d33c3a;
+        --snitch-chip: #f3f3f3;
+        --snitch-tile: #f9f9f9;
+        --snitch-ribbon: #7c1515;
+        --snitch-ribbon-fold: #efd4ce;
+        --snitch-footer-bg: #f7eee8;
+        --snitch-divider: rgb(0 0 0 / 0.1);
+      }
+
       :root,
       body {
-        --font-body--family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        --font-heading--family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        --font-subheading--family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        --font-body--family: var(--snitch-font);
+        --font-heading--family: var(--snitch-font);
+        --font-subheading--family: var(--snitch-font);
         --color-background: 255, 255, 255;
         --gradient-background: #FFFFFF;
         --color-foreground: 17, 17, 17;

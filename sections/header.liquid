@@ -1007,11 +1007,18 @@
       grid-template-columns: 1fr auto 1fr;
       grid-template-areas: 'left center right';
       align-items: center;
-      padding-inline: clamp(20px, 2.5vw, 36px);
+      padding-inline: 40px;
     }
 
+    /* Snitch header height: 86px desktop, 58px phones */
     #header-component[data-menu-style='drawer'] .header__row--top {
-      min-height: 54px;
+      min-height: 86px;
+    }
+  }
+
+  @media screen and (max-width: 749px) {
+    #header-component[data-menu-style='drawer'] .header__row--top {
+      min-height: 58px;
     }
   }
 
