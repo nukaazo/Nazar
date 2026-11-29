@@ -13,9 +13,8 @@
 
 {%- liquid
   assign display_title = collection.title
-  assign all_label = section.settings.all_tab_label | default: 'All Sarees'
   if collection.handle == 'all'
-    assign display_title = all_label
+    assign display_title = section.settings.all_collection_title | default: 'All Sarees'
   endif
 
   assign total_count = collection.products_count
@@ -39,6 +38,27 @@
   endif
 
   assign tab_collections = section.settings.tab_collections
+
+  # NEW tab: products tagged "new" / "new arrival"
+  assign new_tag = blank
+  for tag in collection.all_tags
+    assign t = tag | downcase
+    if t == 'new' or t == 'new arrival' or t == 'new arrivals' or t == 'new-in' or t == 'new in'
+      assign new_tag = tag
+      break
+    endif
+  endfor
+  assign new_active = false
+  if new_tag != blank and current_tags contains new_tag
+    assign new_active = true
+  endif
+  assign all_active = false
+  if active_filter_count == 0 and current_tags == empty
+    assign all_active = true
+  endif
+
+  assign price_filter = collection.filters | where: 'type', 'price_range' | first
+  assign price_buckets = section.settings.price_buckets | default: '2000,3000,5000' | split: ','
   # ---- Banner: matching block → section default → theme artwork by collection type
   assign banner_block = nil
   for block in section.blocks
@@ -85,8 +105,13 @@
       assign fallback_asset = 'hero-festive-organza.jpg'
     elsif match_key contains 'banarasi' or match_key contains 'heritage' or match_key contains 'handloom'
       assign fallback_asset = 'hero-royal-heritage.jpg'
-    else
+    elsif collection.handle == 'all'
       assign fallback_asset = 'hero-royal-silk.jpg'
+    else
+      # Any other collection (Silk, Georgette…): a text-free campaign photo picked from
+      # the collection id, so every category gets its own look and no wrong headline.
+      assign art_index = collection.id | modulo: 4 | plus: 1
+      assign fallback_asset = 'bw-hero-' | append: art_index | append: '.jpg'
     endif
   endif
 
@@ -161,43 +186,102 @@
   {%- comment -%} ───── 3. Sticky tab bar + phone bar ───── {%- endcomment -%}
   <div class="plp__sticky">
     {%- comment -%}
-      Collection tabs: each tab is its own collection page, so the heading, products
-      and the FILTERS drawer all follow the selected collection.
+      Snitch-style tab bar: ALL · NEW · CATEGORY · one tab per filter group · PRICE.
+      ALL / NEW are links; the other tabs open a row of chips underneath.
+      CATEGORY chips switch collection (the heading follows); filter chips filter
+      the current collection.
     {%- endcomment -%}
-    <nav class="plp__tabs" aria-label="Shop by collection">
-      <a
-        href="{{ routes.all_products_collection_url }}"
-        class="plp__tab{% if collection.handle == 'all' %} is-active{% endif %}"
-        {% if collection.handle == 'all' %}aria-current="page"{% endif %}
-      >
-        {{- all_label | escape -}}
-      </a>
-      {%- if tab_collections != blank -%}
-        {%- for col in tab_collections -%}
-          {%- unless col.handle == 'all' -%}
-            <a
-              href="{{ col.url }}"
-              class="plp__tab{% if col.id == collection.id %} is-active{% endif %}"
-              {% if col.id == collection.id %}aria-current="page"{% endif %}
+    <nav class="plp__tabs" aria-label="Filter {{ display_title | escape }}">
+      <a href="{{ clear_url }}" class="plp__tab{% if all_active %} is-active{% endif %}"{% if all_active %} aria-current="page"{% endif %}>All</a>
+
+      {%- if new_tag != blank -%}
+        {%- capture new_url -%}{{ collection.url }}/{{ new_tag | handleize }}{%- endcapture -%}
+        <a href="{% if new_active %}{{ clear_url }}{% else %}{{ new_url }}{% endif %}" class="plp__tab{% if new_active %} is-active{% endif %}">New</a>
+      {%- endif -%}
+
+      {%- if section.settings.show_category_tab -%}
+        <button type="button" class="plp__tab" data-plp-tab="category" aria-expanded="false" aria-controls="plp-panel-{{ section.id }}-category">Category</button>
+      {%- endif -%}
+
+      {%- for filter in collection.filters -%}
+        {%- if filter.type == 'list' or filter.type == 'boolean' -%}
+          {%- if filter.values.size > 0 -%}
+            <button
+              type="button"
+              class="plp__tab{% if filter.active_values.size > 0 %} is-active{% endif %}"
+              data-plp-tab="f{{ forloop.index }}"
+              aria-expanded="false"
+              aria-controls="plp-panel-{{ section.id }}-f{{ forloop.index }}"
+              {% if filter.active_values.size > 0 %}data-plp-tab-open{% endif %}
             >
-              {{- col.title | escape -}}
-            </a>
-          {%- endunless -%}
-        {%- endfor -%}
-      {%- else -%}
-        {%- for col in collections -%}
-          {%- unless col.handle == 'all' or col.handle == 'frontpage' or col.products_count == 0 -%}
-            <a
-              href="{{ col.url }}"
-              class="plp__tab{% if col.id == collection.id %} is-active{% endif %}"
-              {% if col.id == collection.id %}aria-current="page"{% endif %}
-            >
-              {{- col.title | escape -}}
-            </a>
-          {%- endunless -%}
-        {%- endfor -%}
+              {{- filter.label | escape -}}
+              {%- if filter.active_values.size > 0 -%}<span class="plp__tab-count">{{ filter.active_values.size }}</span>{%- endif -%}
+            </button>
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+
+      {%- if price_filter -%}
+        {%- assign price_on = false -%}
+        {%- if price_filter.min_value.value != nil or price_filter.max_value.value != nil -%}{%- assign price_on = true -%}{%- endif -%}
+        <button
+          type="button"
+          class="plp__tab{% if price_on %} is-active{% endif %}"
+          data-plp-tab="price"
+          aria-expanded="false"
+          aria-controls="plp-panel-{{ section.id }}-price"
+          {% if price_on %}data-plp-tab-open{% endif %}
+        >
+          {{- price_filter.label | default: 'Price' | escape -}}
+        </button>
       {%- endif -%}
     </nav>
+
+    {%- comment -%} Chip rows {%- endcomment -%}
+    {%- if section.settings.show_category_tab -%}
+      <div class="plp__chips" id="plp-panel-{{ section.id }}-category" data-plp-tabpanel="category" hidden>
+        <a href="{{ routes.all_products_collection_url }}" class="plp__chip{% if collection.handle == 'all' %} is-active{% endif %}">All Sarees</a>
+        {%- if tab_collections != blank -%}
+          {%- for col in tab_collections -%}
+            {%- unless col.handle == 'all' -%}
+              <a href="{{ col.url }}" class="plp__chip{% if col.id == collection.id %} is-active{% endif %}"{% if col.id == collection.id %} aria-current="page"{% endif %}>{{ col.title | escape }}</a>
+            {%- endunless -%}
+          {%- endfor -%}
+        {%- else -%}
+          {%- for col in collections -%}
+            {%- unless col.handle == 'all' or col.handle == 'frontpage' or col.products_count == 0 -%}
+              <a href="{{ col.url }}" class="plp__chip{% if col.id == collection.id %} is-active{% endif %}"{% if col.id == collection.id %} aria-current="page"{% endif %}>{{ col.title | escape }}</a>
+            {%- endunless -%}
+          {%- endfor -%}
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+    {%- for filter in collection.filters -%}
+      {%- if filter.type == 'list' or filter.type == 'boolean' -%}
+        {%- if filter.values.size > 0 -%}
+          <div class="plp__chips" id="plp-panel-{{ section.id }}-f{{ forloop.index }}" data-plp-tabpanel="f{{ forloop.index }}" hidden>
+            {%- for value in filter.values -%}
+              {%- if value.count > 0 or value.active -%}
+                <a
+                  href="{% if value.active %}{{ value.url_to_remove }}{% else %}{{ value.url_to_add }}{% endif %}"
+                  class="plp__chip{% if value.active %} is-active{% endif %}"
+                  {% if value.active %}aria-current="true"{% endif %}
+                >
+                  {%- if value.swatch.color -%}<span class="plp__chip-swatch" style="background: {{ value.swatch.color }};"></span>{%- endif -%}
+                  {{ value.label | escape }}
+                  {%- if value.active -%}<span class="plp__chip-x" aria-hidden="true">×</span>{%- endif -%}
+                </a>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+
+    {%- if price_filter -%}
+      {%- render 'plp-price-chips', filter: price_filter, price_buckets: price_buckets, section_id: section.id -%}
+    {%- endif -%}
 
     <div class="plp__mobilebar">
       <div class="plp__grid-toggle" role="group" aria-label="Grid layout">
@@ -397,6 +481,24 @@
       const opener = e.target.closest('[data-plp-open]');
       if (opener) { open(opener.dataset.plpOpen); return; }
       if (e.target.closest('[data-plp-close]') || e.target === overlay) { close(); return; }
+      const tab = e.target.closest('[data-plp-tab]');
+      if (tab) { toggleTab(tab, tab.getAttribute('aria-expanded') !== 'true'); return; }
+
+      const priceChip = e.target.closest('[data-plp-price] [data-max]');
+      if (priceChip) {
+        const box = priceChip.closest('[data-plp-price]');
+        const url = new URL(window.location.href);
+        url.searchParams.delete('page');
+        url.searchParams.delete(box.dataset.minParam);
+        url.searchParams.delete(box.dataset.maxParam);
+        if (!priceChip.hasAttribute('data-on')) {
+          if (priceChip.dataset.min) url.searchParams.set(box.dataset.minParam, priceChip.dataset.min);
+          if (priceChip.dataset.max) url.searchParams.set(box.dataset.maxParam, priceChip.dataset.max);
+        }
+        window.location.href = url.toString();
+        return;
+      }
+
       const g = e.target.closest('[data-plp-grid]');
       if (g && grid) {
         grid.dataset.cols = g.dataset.plpGrid;
@@ -409,6 +511,18 @@
       }
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+    function toggleTab(tab, show) {
+      root.querySelectorAll('[data-plp-tab]').forEach((t) => t.setAttribute('aria-expanded', 'false'));
+      root.querySelectorAll('[data-plp-tabpanel]').forEach((p) => { p.hidden = true; });
+      if (!show) return;
+      tab.setAttribute('aria-expanded', 'true');
+      const panel = root.querySelector(`[data-plp-tabpanel="${tab.dataset.plpTab}"]`);
+      if (panel) panel.hidden = false;
+    }
+    // A tab with an applied filter starts open, so shoppers see what's selected
+    const preOpen = root.querySelector('[data-plp-tab-open]');
+    if (preOpen) toggleTab(preOpen, true);
 
     try {
       const saved = sessionStorage.getItem('plp-cols');
@@ -648,10 +762,89 @@
     transition: transform 0.2s ease;
   }
 
+  button.plp__tab {
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+
   .plp__tab:hover::after { transform: scaleX(0.4); }
 
-  .plp__tab.is-active { font-weight: var(--nz-fw-bold); }
-  .plp__tab.is-active::after { transform: scaleX(1); }
+  .plp__tab.is-active,
+  .plp__tab[aria-expanded='true'] { font-weight: var(--nz-fw-bold); }
+
+  .plp__tab.is-active::after,
+  .plp__tab[aria-expanded='true']::after { transform: scaleX(1); }
+
+  .plp__tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    margin-left: 6px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #000;
+    color: #fff;
+    font-size: 10px;
+    font-weight: var(--nz-fw-medium);
+    vertical-align: 2px;
+  }
+
+  /* Chip row opened by a tab */
+  .plp__chips {
+    display: flex;
+    gap: 8px;
+    padding: 12px 0 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .plp__chips::-webkit-scrollbar { display: none; }
+
+  @media screen and (max-width: 749px) {
+    .plp__chips {
+      margin-inline: calc(var(--nz-gutter) * -1);
+      padding-inline: var(--nz-gutter);
+    }
+  }
+
+  .plp__chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    background: #fff;
+    font: inherit;
+    font-family: var(--nz-font);
+    font-size: var(--nz-fs-small);
+    letter-spacing: 0.02em;
+    color: #000;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .plp__chip:hover { border-color: #000; }
+
+  .plp__chip.is-active {
+    background: #000;
+    border-color: #000;
+    color: #fff;
+  }
+
+  .plp__chip-swatch {
+    width: 12px;
+    height: 12px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+  }
+
+  .plp__chip-x { font-size: 14px; line-height: 1; }
 
   @media screen and (max-width: 749px) {
     .plp__tabs {
@@ -1037,21 +1230,37 @@
   },
   "settings": [
     {
-      "type": "header",
-      "content": "Collection tabs"
+      "type": "text",
+      "id": "all_collection_title",
+      "label": "Heading on /collections/all",
+      "default": "All Sarees"
     },
     {
-      "type": "text",
-      "id": "all_tab_label",
-      "label": "'All' tab label",
-      "info": "Also the heading on /collections/all.",
-      "default": "All Sarees"
+      "type": "header",
+      "content": "Tabs"
+    },
+    {
+      "type": "paragraph",
+      "content": "ALL · NEW (products tagged 'new') · CATEGORY · one tab per Search & Discovery filter (fabric, colour, occasion…) · PRICE."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_category_tab",
+      "label": "Show CATEGORY tab",
+      "default": true
     },
     {
       "type": "collection_list",
       "id": "tab_collections",
-      "label": "Tabs",
-      "info": "Pick the collections to show as tabs, in order (e.g. Silk, Banarasi, Organza). Leave empty to list every collection that has products."
+      "label": "Category chips",
+      "info": "Collections listed under CATEGORY, in order (e.g. Silk, Banarasi, Organza). Leave empty to list every collection that has products."
+    },
+    {
+      "type": "text",
+      "id": "price_buckets",
+      "label": "Price steps (₹)",
+      "info": "Comma-separated. '2000,3000,5000' gives Under ₹2,000 · ₹2,000–₹3,000 · ₹3,000–₹5,000 · Above ₹5,000.",
+      "default": "2000,3000,5000"
     },
     {
       "type": "header",

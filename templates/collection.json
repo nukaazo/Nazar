@@ -11,11 +11,13 @@
     "main": {
       "type": "collection-plp",
       "settings": {
-        "all_tab_label": "All Sarees",
         "use_asset_fallback": true,
         "banner_ratio": "25 / 4",
         "columns_desktop": "5",
-        "products_per_page": 25
+        "products_per_page": 25,
+        "all_collection_title": "All Sarees",
+        "show_category_tab": true,
+        "price_buckets": "2000,3000,5000"
       },
       "blocks": {},
       "block_order": []
