@@ -33,18 +33,39 @@
     box-shadow: none;
   }
 
-  /* Radio / checkbox / swatch inputs hidden behind labels: show the ring on the label */
-  :where(label):has(> input:focus-visible) {
+  /* Radio / checkbox / swatch inputs hidden behind labels: show the ring on the label.
+     (Only for those — text fields inside a label must never box the whole label.) */
+  :where(label):has(> input:is([type='checkbox'], [type='radio']):focus-visible) {
     outline: 2px solid var(--nz-ink, #000000);
     outline-offset: 2px;
   }
 
-  /* Inputs: border-based focus, no double outline */
-  :where(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select):focus {
-    outline: none;
+  /* Text fields: no outline or glow (beats the base theme's *:focus-visible ring) —
+     just the field's own border turning dark while typing */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):focus,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):focus-visible,
+  textarea:focus,
+  textarea:focus-visible,
+  select:focus,
+  select:focus-visible {
+    outline: none !important;
+    outline-offset: 0;
   }
 
-  :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden']), textarea, select):focus-visible {
-    border-color: var(--nz-ink, #000000);
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--nz-ink, #111111);
+  }
+
+  /* Theme fields that draw focus as a shadow ring: keep it to a quiet 1px edge */
+  .field__input:focus,
+  .field__input:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--nz-ink, #111111) !important;
+  }
+
+  /* A focused field should not also ring its wrapper */
+  :where(.field, .search-input, .plp__price label):focus-within {
+    outline: none;
   }
 </style>

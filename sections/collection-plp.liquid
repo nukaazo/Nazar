@@ -24,7 +24,7 @@
   assign active_filter_count = 0
   for filter in collection.filters
     if filter.type == 'price_range'
-      if filter.min_value.value != nil or filter.max_value.value != nil
+      if filter.min_value.value != blank or filter.max_value.value != blank
         assign active_filter_count = active_filter_count | plus: 1
       endif
     else
@@ -40,11 +40,19 @@
 
   # ---- Collection chips (blocks): find the active one so the heading can follow it
   assign price_filter = collection.filters | where: 'type', 'price_range' | first
+  # Current page state. NB: current_tags is nil (not an empty array) when no tag is in
+  # the URL, so count it instead of comparing with `empty`.
+  assign tag_count = current_tags | size
   assign price_max_now = nil
-  if price_filter and price_filter.max_value.value != nil
-    assign price_max_now = price_filter.max_value.value | divided_by: 100
+  assign price_raw = 0
+  if price_filter and price_filter.max_value.value != blank
+    assign price_raw = price_filter.max_value.value | times: 1 | round
+    assign price_max_now = price_raw
   endif
-  assign tags_now = current_tags | join: '|' | downcase | prepend: '|' | append: '|'
+  assign tags_now = '|'
+  for t in current_tags
+    assign tags_now = tags_now | append: t | handleize | append: '|'
+  endfor
   assign active_chip_id = blank
   assign active_chip_label = blank
   for block in section.blocks
@@ -65,16 +73,21 @@
           assign chip_on = true
         endif
       when 'chip_tag'
-        assign needle = block.settings.tag | strip | downcase | prepend: '|' | append: '|'
-        if collection.handle == 'all' and tags_now contains needle
+        assign needle = block.settings.tag | strip | handleize | prepend: '|' | append: '|'
+        if collection.handle == 'all' and tag_count > 0 and tags_now contains needle
           assign chip_on = true
         endif
       when 'chip_price'
-        if collection.handle == 'all' and price_max_now == block.settings.max_price and current_tags == empty
-          assign chip_on = true
+        # The filter value may come back in rupees or in paise: accept either
+        assign want = block.settings.max_price | times: 1 | round
+        assign want_paise = want | times: 100
+        if collection.handle == 'all' and tag_count == 0 and price_max_now != nil
+          if price_raw == want or price_raw == want_paise
+            assign chip_on = true
+          endif
         endif
       when 'chip_sort'
-        if collection.handle == 'all' and collection.sort_by == block.settings.sort_by and current_tags == empty and price_max_now == nil
+        if collection.handle == 'all' and collection.sort_by == block.settings.sort_by and tag_count == 0 and price_max_now == nil
           assign chip_on = true
         endif
     endcase
@@ -168,7 +181,18 @@
   <div class="nz-container">
   {%- comment -%} ───── 1. Title row ───── {%- endcomment -%}
   <div class="plp__titlebar">
+    <button type="button" class="plp__m-back" data-plp-back aria-label="Go back">
+      {%- render 'plp-icon', name: 'back' -%}
+    </button>
     <h1 class="plp__title">{{ display_title | escape }}</h1>
+    <div class="plp__m-icons">
+      <a href="{{ routes.search_url }}" class="plp__m-icon" aria-label="Search">{%- render 'plp-icon', name: 'search' -%}</a>
+      <a href="{{ routes.all_products_collection_url }}?view=wishlist" class="plp__m-icon" aria-label="Wishlist">{%- render 'plp-icon', name: 'heart' -%}</a>
+      <a href="{{ routes.cart_url }}" class="plp__m-icon" aria-label="Bag" data-plp-bag>
+        {%- render 'plp-icon', name: 'bag-outline' -%}
+        <span class="plp__m-badge" data-plp-bag-count data-real="{{ cart.item_count }}"{% if cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span>
+      </a>
+    </div>
     <div class="plp__actions plp__actions--desktop">
       <button type="button" class="plp__action" data-plp-open="filter" aria-haspopup="dialog">
         <span class="plp__action-icon">
@@ -253,6 +277,9 @@
         <button type="button" data-plp-grid="1" aria-label="Single column grid" aria-pressed="false">
           {%- render 'plp-icon', name: 'grid1' -%}
         </button>
+        <button type="button" data-plp-grid="3" aria-label="Compact three column grid" aria-pressed="false">
+          {%- render 'plp-icon', name: 'grid3' -%}
+        </button>
       </div>
       <div class="plp__actions">
         <button type="button" class="plp__action" data-plp-open="sort" aria-haspopup="dialog">
@@ -290,7 +317,7 @@
       {%- endif -%}
     {%- else -%}
       <div class="plp__empty">
-        {%- if current_tags != empty or active_chip_id != blank -%}
+        {%- if tag_count > 0 or active_chip_id != blank -%}
           <p>No sarees in {{ display_title | escape }} yet — new pieces are added every week.</p>
           <a href="{{ routes.all_products_collection_url }}" class="plp__btn plp__btn--dark">Shop all sarees</a>
         {%- else -%}
@@ -461,6 +488,27 @@
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
+    // Phone page bar: back + bag count (real cart + quick-bag preview items)
+    const back = root.querySelector('[data-plp-back]');
+    if (back) {
+      back.addEventListener('click', () => {
+        const sameSite = document.referrer && new URL(document.referrer).origin === window.location.origin;
+        if (sameSite && window.history.length > 1) window.history.back();
+        else window.location.href = '{{ routes.root_url }}';
+      });
+    }
+    const bagCount = root.querySelector('[data-plp-bag-count]');
+    const syncBag = () => {
+      if (!bagCount) return;
+      const preview = window.NazarStore && window.NazarStore.getBagCount ? window.NazarStore.getBagCount() : 0;
+      const total = Number(bagCount.dataset.real || 0) + preview;
+      bagCount.textContent = total > 99 ? '99+' : String(total);
+      bagCount.hidden = total === 0;
+    };
+    syncBag();
+    window.addEventListener('nazar:bag-updated', syncBag);
+    window.addEventListener('nazar:ready', syncBag);
+
     // Stick the tab bar flush under the site header, whatever its real height
     const header = document.querySelector('#header-component, header-component, .header-section');
     const setStickyTop = () => {
@@ -584,6 +632,128 @@
     margin-inline: calc(var(--nz-gutter) * -1);
     padding: 18px var(--nz-gutter) 14px;
     background: #fff;
+  }
+
+  .plp__m-back,
+  .plp__m-icons {
+    display: none;
+  }
+
+  /* Phones: Snitch-style page bar replaces the site header —
+     back · centred title · search / wishlist / bag */
+  @media screen and (max-width: 749px) {
+    .plp__titlebar {
+      display: grid;
+      grid-template-columns: 96px 1fr 96px;
+      align-items: center;
+      gap: 0;
+      min-height: 56px;
+      padding: 0 12px !important;
+      border-bottom: 1px solid var(--plp-line);
+    }
+
+    .plp__m-back {
+      display: inline-flex;
+      justify-self: start;
+      padding: 8px;
+      margin-left: -4px;
+      background: none;
+      border: 0;
+      color: #000;
+      cursor: pointer;
+    }
+
+    .plp__titlebar .plp__title {
+      justify-self: center;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-size: 17px;
+      font-weight: 400;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+      text-align: center;
+    }
+
+    .plp__m-icons {
+      display: flex;
+      justify-self: end;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .plp__m-icon {
+      position: relative;
+      display: inline-flex;
+      padding: 6px;
+      color: #000;
+    }
+
+    .plp__m-badge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #e0533a;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 16px;
+      text-align: center;
+    }
+
+    .plp__m-badge[hidden] { display: none; }
+
+    .plp__m-icon svg { width: 24px; height: 24px; }
+
+    /* Bar sticks at the very top on phones: no apron needed (and it would cover the offer bar) */
+    .plp__titlebar::before { display: none; }
+
+    /* Banner sits below the bar, tabs follow */
+    .plp__banner { margin-top: 0; }
+    .plp__tabs { margin-top: 0; border-top: 0; }
+
+    /* Collapse the site header on phones (its menu + cart drawers still open from the tab bar) */
+    body:has(.plp) .header-section {
+      position: relative !important;
+      top: auto !important;
+      height: 0 !important;
+      min-height: 0 !important;
+    }
+
+    body:has(.plp) #header-component {
+      visibility: hidden;
+      height: 0;
+      min-height: 0;
+      overflow: visible;
+    }
+
+    body:has(.plp) #header-component details[open],
+    body:has(.plp) #header-component dialog[open],
+    body:has(.plp) #header-component [open] .menu-drawer {
+      visibility: visible;
+    }
+
+    /* Sort / Filter labels: light, like Snitch */
+    .plp__mobilebar .plp__action { font-weight: 300; font-size: 13px; }
+
+    /* Compact 3-up grid: photos only */
+    .plp .plp__grid[data-cols='3'] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 4px;
+    }
+
+    .plp__grid[data-cols='3'] .saree-preview-card__body,
+    .plp__grid[data-cols='3'] .saree-preview-card__quick-btn,
+    .plp__grid[data-cols='3'] .card-offer-ribbon,
+    .plp__grid[data-cols='3'] .product-card__wishlist-btn {
+      display: none;
+    }
   }
 
   /* White apron above the stuck title row: covers any space between it and the header,
@@ -823,6 +993,8 @@
   }
 
   .plp__grid-toggle button.is-active { color: #000; }
+  .plp__grid-toggle { gap: 12px; }
+  .plp__grid-toggle button { color: #a3a3a3; }
 
   .plp__divider {
     width: 1px;
