@@ -15,12 +15,163 @@
         "banner_ratio": "25 / 4",
         "columns_desktop": "5",
         "products_per_page": 25,
-        "all_collection_title": "All Sarees",
-        "show_category_tab": true,
-        "price_buckets": "2000,3000,5000"
+        "all_collection_title": "All Sarees"
       },
-      "blocks": {},
-      "block_order": []
+      "blocks": {
+        "offer_b2g1": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Buy 2 Get 1",
+            "tag": "buy-2-get-1",
+            "hide_empty": false,
+            "group": "Offers",
+            "highlight": true
+          }
+        },
+        "offer_under": {
+          "type": "chip_price",
+          "settings": {
+            "label": "Under ₹2,999",
+            "max_price": 2999,
+            "group": "Offers",
+            "highlight": true
+          }
+        },
+        "trending": {
+          "type": "chip_sort",
+          "settings": {
+            "label": "Trending Now",
+            "sort_by": "best-selling",
+            "group": "Trending",
+            "highlight": false
+          }
+        },
+        "new_arrivals": {
+          "type": "chip_sort",
+          "settings": {
+            "label": "New Arrivals",
+            "sort_by": "created-descending",
+            "group": "Trending",
+            "highlight": false
+          }
+        },
+        "occ_bridal": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Bridal Edit",
+            "tag": "bridal",
+            "hide_empty": true,
+            "group": "Occasion",
+            "highlight": false
+          }
+        },
+        "occ_festive": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Festive",
+            "tag": "festive",
+            "hide_empty": true,
+            "group": "Occasion",
+            "highlight": false
+          }
+        },
+        "occ_party": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Party Wear",
+            "tag": "party-wear",
+            "hide_empty": true,
+            "group": "Occasion",
+            "highlight": false
+          }
+        },
+        "occ_daily": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Everyday",
+            "tag": "daily-wear",
+            "hide_empty": true,
+            "group": "Occasion",
+            "highlight": false
+          }
+        },
+        "weave_banarasi": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Banarasi",
+            "tag": "banarasi",
+            "hide_empty": true,
+            "group": "Weave & fabric",
+            "highlight": false
+          }
+        },
+        "weave_kanjeevaram": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Kanjeevaram",
+            "tag": "kanjeevaram",
+            "hide_empty": true,
+            "group": "Weave & fabric",
+            "highlight": false
+          }
+        },
+        "weave_handloom": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Handloom",
+            "tag": "handloom",
+            "hide_empty": true,
+            "group": "Weave & fabric",
+            "highlight": false
+          }
+        },
+        "weave_organza": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Organza",
+            "tag": "organza",
+            "hide_empty": true,
+            "group": "Weave & fabric",
+            "highlight": false
+          }
+        },
+        "weave_silk": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Silk",
+            "tag": "silk",
+            "hide_empty": true,
+            "group": "Weave & fabric",
+            "highlight": false
+          }
+        },
+        "weave_georgette": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Georgette",
+            "tag": "georgette",
+            "hide_empty": true,
+            "group": "Weave & fabric",
+            "highlight": false
+          }
+        }
+      },
+      "block_order": [
+        "offer_b2g1",
+        "offer_under",
+        "trending",
+        "new_arrivals",
+        "occ_bridal",
+        "occ_festive",
+        "occ_party",
+        "occ_daily",
+        "weave_banarasi",
+        "weave_kanjeevaram",
+        "weave_handloom",
+        "weave_organza",
+        "weave_silk",
+        "weave_georgette"
+      ]
     }
   },
   "order": [

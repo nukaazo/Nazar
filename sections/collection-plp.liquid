@@ -37,28 +37,46 @@
     assign clear_url = collection.url | append: '?sort_by=' | append: current_sort
   endif
 
-  assign tab_collections = section.settings.tab_collections
 
-  # NEW tab: products tagged "new" / "new arrival"
-  assign new_tag = blank
-  for tag in collection.all_tags
-    assign t = tag | downcase
-    if t == 'new' or t == 'new arrival' or t == 'new arrivals' or t == 'new-in' or t == 'new in'
-      assign new_tag = tag
+  # ---- Collection chips (blocks): find the active one so the heading can follow it
+  assign price_filter = collection.filters | where: 'type', 'price_range' | first
+  assign price_max_now = nil
+  if price_filter and price_filter.max_value.value != nil
+    assign price_max_now = price_filter.max_value.value | divided_by: 100
+  endif
+  assign tags_now = current_tags | join: '|' | downcase | prepend: '|' | append: '|'
+  assign active_chip_id = blank
+  assign active_chip_label = blank
+  for block in section.blocks
+    assign chip_on = false
+    case block.type
+      when 'chip_collection'
+        if block.settings.collection != blank and block.settings.collection.id == collection.id
+          assign chip_on = true
+        endif
+      when 'chip_tag'
+        assign needle = block.settings.tag | strip | downcase | prepend: '|' | append: '|'
+        if collection.handle == 'all' and tags_now contains needle
+          assign chip_on = true
+        endif
+      when 'chip_price'
+        if collection.handle == 'all' and price_max_now == block.settings.max_price and current_tags == empty
+          assign chip_on = true
+        endif
+      when 'chip_sort'
+        if collection.handle == 'all' and collection.sort_by == block.settings.sort_by and current_tags == empty and price_max_now == nil
+          assign chip_on = true
+        endif
+    endcase
+    if chip_on
+      assign active_chip_id = block.id
+      assign active_chip_label = block.settings.label
       break
     endif
   endfor
-  assign new_active = false
-  if new_tag != blank and current_tags contains new_tag
-    assign new_active = true
+  if active_chip_label != blank
+    assign display_title = active_chip_label
   endif
-  assign all_active = false
-  if active_filter_count == 0 and current_tags == empty
-    assign all_active = true
-  endif
-
-  assign price_filter = collection.filters | where: 'type', 'price_range' | first
-  assign price_buckets = section.settings.price_buckets | default: '2000,3000,5000' | split: ','
   # ---- Banner: matching block → section default → theme artwork by collection type
   assign banner_block = nil
   for block in section.blocks
@@ -186,101 +204,27 @@
   {%- comment -%} ───── 3. Sticky tab bar + phone bar ───── {%- endcomment -%}
   <div class="plp__sticky">
     {%- comment -%}
-      Snitch-style tab bar: ALL · NEW · CATEGORY · one tab per filter group · PRICE.
-      ALL / NEW are links; the other tabs open a row of chips underneath.
-      CATEGORY chips switch collection (the heading follows); filter chips filter
-      the current collection.
+      Collection chips: "All" first, then grouped shortcuts (Offers · Trending ·
+      Occasion · Weave & fabric). Each chip is a block, see snippets/plp-chip.
     {%- endcomment -%}
-    <nav class="plp__tabs" aria-label="Filter {{ display_title | escape }}">
-      <a href="{{ clear_url }}" class="plp__tab{% if all_active %} is-active{% endif %}"{% if all_active %} aria-current="page"{% endif %}>All</a>
-
-      {%- if new_tag != blank -%}
-        {%- capture new_url -%}{{ collection.url }}/{{ new_tag | handleize }}{%- endcapture -%}
-        <a href="{% if new_active %}{{ clear_url }}{% else %}{{ new_url }}{% endif %}" class="plp__tab{% if new_active %} is-active{% endif %}">New</a>
-      {%- endif -%}
-
-      {%- if section.settings.show_category_tab -%}
-        <button type="button" class="plp__tab" data-plp-tab="category" aria-expanded="false" aria-controls="plp-panel-{{ section.id }}-category">Category</button>
-      {%- endif -%}
-
-      {%- for filter in collection.filters -%}
-        {%- if filter.type == 'list' or filter.type == 'boolean' -%}
-          {%- if filter.values.size > 0 -%}
-            <button
-              type="button"
-              class="plp__tab{% if filter.active_values.size > 0 %} is-active{% endif %}"
-              data-plp-tab="f{{ forloop.index }}"
-              aria-expanded="false"
-              aria-controls="plp-panel-{{ section.id }}-f{{ forloop.index }}"
-              {% if filter.active_values.size > 0 %}data-plp-tab-open{% endif %}
-            >
-              {{- filter.label | escape -}}
-              {%- if filter.active_values.size > 0 -%}<span class="plp__tab-count">{{ filter.active_values.size }}</span>{%- endif -%}
-            </button>
+    {%- if section.blocks.size > 0 -%}
+      {%- assign all_on = false -%}
+      {%- if collection.handle == 'all' and active_chip_id == blank and current_tags == empty and price_max_now == nil -%}{%- assign all_on = true -%}{%- endif -%}
+      <nav class="plp__chiprow" aria-label="Shop by collection">
+        <a href="{{ routes.all_products_collection_url }}" class="plp__chip{% if all_on %} is-active{% endif %}"{% if all_on %} aria-current="page"{% endif %}>All</a>
+        {%- assign last_group = '' -%}
+        {%- for block in section.blocks -%}
+          {%- capture chip -%}{%- render 'plp-chip', block: block, active_chip_id: active_chip_id -%}{%- endcapture -%}
+          {%- if chip != blank -%}
+            {%- assign group = block.settings.group | strip -%}
+            {%- if group != last_group and group != blank -%}
+              <span class="plp__chipgroup" aria-hidden="true">{{ group | escape }}</span>
+            {%- endif -%}
+            {%- assign last_group = group -%}
+            {{ chip }}
           {%- endif -%}
-        {%- endif -%}
-      {%- endfor -%}
-
-      {%- if price_filter -%}
-        {%- assign price_on = false -%}
-        {%- if price_filter.min_value.value != nil or price_filter.max_value.value != nil -%}{%- assign price_on = true -%}{%- endif -%}
-        <button
-          type="button"
-          class="plp__tab{% if price_on %} is-active{% endif %}"
-          data-plp-tab="price"
-          aria-expanded="false"
-          aria-controls="plp-panel-{{ section.id }}-price"
-          {% if price_on %}data-plp-tab-open{% endif %}
-        >
-          {{- price_filter.label | default: 'Price' | escape -}}
-        </button>
-      {%- endif -%}
-    </nav>
-
-    {%- comment -%} Chip rows {%- endcomment -%}
-    {%- if section.settings.show_category_tab -%}
-      <div class="plp__chips" id="plp-panel-{{ section.id }}-category" data-plp-tabpanel="category" hidden>
-        <a href="{{ routes.all_products_collection_url }}" class="plp__chip{% if collection.handle == 'all' %} is-active{% endif %}">All Sarees</a>
-        {%- if tab_collections != blank -%}
-          {%- for col in tab_collections -%}
-            {%- unless col.handle == 'all' -%}
-              <a href="{{ col.url }}" class="plp__chip{% if col.id == collection.id %} is-active{% endif %}"{% if col.id == collection.id %} aria-current="page"{% endif %}>{{ col.title | escape }}</a>
-            {%- endunless -%}
-          {%- endfor -%}
-        {%- else -%}
-          {%- for col in collections -%}
-            {%- unless col.handle == 'all' or col.handle == 'frontpage' or col.products_count == 0 -%}
-              <a href="{{ col.url }}" class="plp__chip{% if col.id == collection.id %} is-active{% endif %}"{% if col.id == collection.id %} aria-current="page"{% endif %}>{{ col.title | escape }}</a>
-            {%- endunless -%}
-          {%- endfor -%}
-        {%- endif -%}
-      </div>
-    {%- endif -%}
-
-    {%- for filter in collection.filters -%}
-      {%- if filter.type == 'list' or filter.type == 'boolean' -%}
-        {%- if filter.values.size > 0 -%}
-          <div class="plp__chips" id="plp-panel-{{ section.id }}-f{{ forloop.index }}" data-plp-tabpanel="f{{ forloop.index }}" hidden>
-            {%- for value in filter.values -%}
-              {%- if value.count > 0 or value.active -%}
-                <a
-                  href="{% if value.active %}{{ value.url_to_remove }}{% else %}{{ value.url_to_add }}{% endif %}"
-                  class="plp__chip{% if value.active %} is-active{% endif %}"
-                  {% if value.active %}aria-current="true"{% endif %}
-                >
-                  {%- if value.swatch.color -%}<span class="plp__chip-swatch" style="background: {{ value.swatch.color }};"></span>{%- endif -%}
-                  {{ value.label | escape }}
-                  {%- if value.active -%}<span class="plp__chip-x" aria-hidden="true">×</span>{%- endif -%}
-                </a>
-              {%- endif -%}
-            {%- endfor -%}
-          </div>
-        {%- endif -%}
-      {%- endif -%}
-    {%- endfor -%}
-
-    {%- if price_filter -%}
-      {%- render 'plp-price-chips', filter: price_filter, price_buckets: price_buckets, section_id: section.id -%}
+        {%- endfor -%}
+      </nav>
     {%- endif -%}
 
     <div class="plp__mobilebar">
@@ -328,8 +272,13 @@
       {%- endif -%}
     {%- else -%}
       <div class="plp__empty">
-        <p>No styles match these filters.</p>
-        <a href="{{ clear_url }}" class="plp__btn plp__btn--dark">Clear filters</a>
+        {%- if current_tags != empty or active_chip_id != blank -%}
+          <p>No sarees in {{ display_title | escape }} yet — new pieces are added every week.</p>
+          <a href="{{ routes.all_products_collection_url }}" class="plp__btn plp__btn--dark">Shop all sarees</a>
+        {%- else -%}
+          <p>No styles match these filters.</p>
+          <a href="{{ clear_url }}" class="plp__btn plp__btn--dark">Clear filters</a>
+        {%- endif -%}
       </div>
     {%- endif -%}
   {%- endpaginate -%}
@@ -481,24 +430,6 @@
       const opener = e.target.closest('[data-plp-open]');
       if (opener) { open(opener.dataset.plpOpen); return; }
       if (e.target.closest('[data-plp-close]') || e.target === overlay) { close(); return; }
-      const tab = e.target.closest('[data-plp-tab]');
-      if (tab) { toggleTab(tab, tab.getAttribute('aria-expanded') !== 'true'); return; }
-
-      const priceChip = e.target.closest('[data-plp-price] [data-max]');
-      if (priceChip) {
-        const box = priceChip.closest('[data-plp-price]');
-        const url = new URL(window.location.href);
-        url.searchParams.delete('page');
-        url.searchParams.delete(box.dataset.minParam);
-        url.searchParams.delete(box.dataset.maxParam);
-        if (!priceChip.hasAttribute('data-on')) {
-          if (priceChip.dataset.min) url.searchParams.set(box.dataset.minParam, priceChip.dataset.min);
-          if (priceChip.dataset.max) url.searchParams.set(box.dataset.maxParam, priceChip.dataset.max);
-        }
-        window.location.href = url.toString();
-        return;
-      }
-
       const g = e.target.closest('[data-plp-grid]');
       if (g && grid) {
         grid.dataset.cols = g.dataset.plpGrid;
@@ -512,17 +443,6 @@
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
-    function toggleTab(tab, show) {
-      root.querySelectorAll('[data-plp-tab]').forEach((t) => t.setAttribute('aria-expanded', 'false'));
-      root.querySelectorAll('[data-plp-tabpanel]').forEach((p) => { p.hidden = true; });
-      if (!show) return;
-      tab.setAttribute('aria-expanded', 'true');
-      const panel = root.querySelector(`[data-plp-tabpanel="${tab.dataset.plpTab}"]`);
-      if (panel) panel.hidden = false;
-    }
-    // A tab with an applied filter starts open, so shoppers see what's selected
-    const preOpen = root.querySelector('[data-plp-tab-open]');
-    if (preOpen) toggleTab(preOpen, true);
 
     try {
       const saved = sessionStorage.getItem('plp-cols');
@@ -603,15 +523,15 @@
     .plp__titlebar { padding-block: 32px 20px; }
   }
 
-  /* Same type as the homepage section headings (.snitch-trending__heading), one step up */
+  /* Display serif, as on the homepage hero headlines — lighter than the old bold caps */
   .plp__title {
     margin: 0;
-    font-family: var(--nz-font);
+    font-family: var(--nz-font-display);
     font-size: calc(var(--nz-fs-h2) + 4px);
-    font-weight: var(--nz-fw-bold);
-    line-height: var(--nz-lh-heading);
-    letter-spacing: var(--nz-ls-tight);
-    text-transform: uppercase;
+    font-weight: 500;
+    font-optical-sizing: auto;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
     color: var(--nz-ink, #000);
   }
 
@@ -719,95 +639,46 @@
     background: #fff;
   }
 
-  /* 3. Tabs: one per collection, homepage Trending tab style */
-  .plp__tabs {
+  /* 3. Collection chips: one scrollable row, small group labels between sets */
+  .plp__chiprow {
     display: flex;
-    gap: 32px;
-    margin-top: 12px;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 0 12px;
     border-bottom: 1px solid var(--nz-line, rgba(0, 0, 0, 0.1));
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  .plp__tabs::-webkit-scrollbar { display: none; }
-
-  .plp__tab {
-    position: relative;
-    flex: 0 0 auto;
-    padding: 14px 0 12px;
-    font-family: var(--nz-font);
-    font-size: var(--nz-fs-label);
-    font-weight: var(--nz-fw-light);
-    line-height: var(--nz-lh-body);
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    text-decoration: none;
-    white-space: nowrap;
-    color: var(--nz-ink, #000);
-  }
-
-  @media screen and (min-width: 990px) {
-    .plp__tab { font-size: 16px; }
-  }
-
-  .plp__tab::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 2px;
-    background: var(--nz-ink, #000);
-    transform: scaleX(0);
-    transition: transform 0.2s ease;
-  }
-
-  button.plp__tab {
-    background: none;
-    border: 0;
-    cursor: pointer;
-  }
-
-  .plp__tab:hover::after { transform: scaleX(0.4); }
-
-  .plp__tab.is-active,
-  .plp__tab[aria-expanded='true'] { font-weight: var(--nz-fw-bold); }
-
-  .plp__tab.is-active::after,
-  .plp__tab[aria-expanded='true']::after { transform: scaleX(1); }
-
-  .plp__tab-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 16px;
-    height: 16px;
-    margin-left: 6px;
-    padding: 0 4px;
-    border-radius: 999px;
-    background: #000;
-    color: #fff;
-    font-size: 10px;
-    font-weight: var(--nz-fw-medium);
-    vertical-align: 2px;
-  }
-
-  /* Chip row opened by a tab */
-  .plp__chips {
-    display: flex;
-    gap: 8px;
-    padding: 12px 0 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .plp__chips::-webkit-scrollbar { display: none; }
+  .plp__chiprow::-webkit-scrollbar { display: none; }
 
   @media screen and (max-width: 749px) {
-    .plp__chips {
+    .plp__chiprow {
       margin-inline: calc(var(--nz-gutter) * -1);
       padding-inline: var(--nz-gutter);
     }
+  }
+
+  .plp__chipgroup {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: 10px;
+    padding-left: 18px;
+    border-left: 1px solid var(--nz-line, rgba(0, 0, 0, 0.12));
+    font-family: var(--nz-font);
+    font-size: var(--nz-fs-xs);
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: var(--nz-ls-caps);
+    text-transform: uppercase;
+    color: var(--nz-muted, rgba(0, 0, 0, 0.5));
+    white-space: nowrap;
+  }
+
+  .plp__chip--offer:not(.is-active) {
+    border-color: var(--nz-ribbon, #7c1515);
+    color: var(--nz-ribbon, #7c1515);
   }
 
   .plp__chip {
@@ -816,7 +687,8 @@
     align-items: center;
     gap: 6px;
     height: 34px;
-    padding: 0 14px;
+    padding: 0 16px;
+    border-radius: 999px;
     border: 1px solid rgba(0, 0, 0, 0.15);
     background: #fff;
     font: inherit;
@@ -836,23 +708,6 @@
     background: #000;
     border-color: #000;
     color: #fff;
-  }
-
-  .plp__chip-swatch {
-    width: 12px;
-    height: 12px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-  }
-
-  .plp__chip-x { font-size: 14px; line-height: 1; }
-
-  @media screen and (max-width: 749px) {
-    .plp__tabs {
-      gap: 24px;
-      margin-top: 8px;
-      margin-inline: calc(var(--nz-gutter) * -1);
-      padding-inline: var(--nz-gutter);
-    }
   }
 
   .plp__mobilebar {
@@ -1226,7 +1081,9 @@
 {
   "name": "Collection page",
   "enabled_on": {
-    "templates": ["collection"]
+    "templates": [
+      "collection"
+    ]
   },
   "settings": [
     {
@@ -1234,33 +1091,6 @@
       "id": "all_collection_title",
       "label": "Heading on /collections/all",
       "default": "All Sarees"
-    },
-    {
-      "type": "header",
-      "content": "Tabs"
-    },
-    {
-      "type": "paragraph",
-      "content": "ALL · NEW (products tagged 'new') · CATEGORY · one tab per Search & Discovery filter (fabric, colour, occasion…) · PRICE."
-    },
-    {
-      "type": "checkbox",
-      "id": "show_category_tab",
-      "label": "Show CATEGORY tab",
-      "default": true
-    },
-    {
-      "type": "collection_list",
-      "id": "tab_collections",
-      "label": "Category chips",
-      "info": "Collections listed under CATEGORY, in order (e.g. Silk, Banarasi, Organza). Leave empty to list every collection that has products."
-    },
-    {
-      "type": "text",
-      "id": "price_buckets",
-      "label": "Price steps (₹)",
-      "info": "Comma-separated. '2000,3000,5000' gives Under ₹2,000 · ₹2,000–₹3,000 · ₹3,000–₹5,000 · Above ₹5,000.",
-      "default": "2000,3000,5000"
     },
     {
       "type": "header",
@@ -1303,9 +1133,18 @@
       "id": "banner_ratio",
       "label": "Desktop banner shape",
       "options": [
-        { "value": "25 / 4", "label": "Strip (25 : 4)" },
-        { "value": "4 / 1", "label": "4 : 1" },
-        { "value": "3 / 1", "label": "3 : 1" }
+        {
+          "value": "25 / 4",
+          "label": "Strip (25 : 4)"
+        },
+        {
+          "value": "4 / 1",
+          "label": "4 : 1"
+        },
+        {
+          "value": "3 / 1",
+          "label": "3 : 1"
+        }
       ],
       "default": "25 / 4"
     },
@@ -1318,8 +1157,14 @@
       "id": "columns_desktop",
       "label": "Columns on large screens",
       "options": [
-        { "value": "4", "label": "4" },
-        { "value": "5", "label": "5" }
+        {
+          "value": "4",
+          "label": "4"
+        },
+        {
+          "value": "5",
+          "label": "5"
+        }
       ],
       "default": "5"
     },
@@ -1369,6 +1214,142 @@
           "type": "url",
           "id": "link",
           "label": "Link"
+        }
+      ]
+    },
+    {
+      "type": "chip_collection",
+      "name": "Chip: collection",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label"
+        },
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection",
+          "info": "Hidden when the collection has no products."
+        },
+        {
+          "type": "text",
+          "id": "group",
+          "label": "Group",
+          "info": "Chips with the same group sit together under a small label, e.g. Offers, Trending, Occasion, Weave & fabric."
+        },
+        {
+          "type": "checkbox",
+          "id": "highlight",
+          "label": "Offer style (red outline)",
+          "default": false
+        }
+      ]
+    },
+    {
+      "type": "chip_tag",
+      "name": "Chip: product tag",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label"
+        },
+        {
+          "type": "text",
+          "id": "tag",
+          "label": "Product tag",
+          "info": "Shows all sarees with this tag, e.g. banarasi, bridal, buy-2-get-1."
+        },
+        {
+          "type": "checkbox",
+          "id": "hide_empty",
+          "label": "Hide when no product has this tag",
+          "default": true
+        },
+        {
+          "type": "text",
+          "id": "group",
+          "label": "Group",
+          "info": "Chips with the same group sit together under a small label, e.g. Offers, Trending, Occasion, Weave & fabric."
+        },
+        {
+          "type": "checkbox",
+          "id": "highlight",
+          "label": "Offer style (red outline)",
+          "default": false
+        }
+      ]
+    },
+    {
+      "type": "chip_price",
+      "name": "Chip: under a price",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label"
+        },
+        {
+          "type": "number",
+          "id": "max_price",
+          "label": "Maximum price (₹)",
+          "default": 2999
+        },
+        {
+          "type": "text",
+          "id": "group",
+          "label": "Group",
+          "info": "Chips with the same group sit together under a small label, e.g. Offers, Trending, Occasion, Weave & fabric."
+        },
+        {
+          "type": "checkbox",
+          "id": "highlight",
+          "label": "Offer style (red outline)",
+          "default": true
+        }
+      ]
+    },
+    {
+      "type": "chip_sort",
+      "name": "Chip: sorted view",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label"
+        },
+        {
+          "type": "select",
+          "id": "sort_by",
+          "label": "Show all sarees sorted by",
+          "options": [
+            {
+              "value": "best-selling",
+              "label": "Best selling (Trending)"
+            },
+            {
+              "value": "created-descending",
+              "label": "Newest (New arrivals)"
+            },
+            {
+              "value": "price-ascending",
+              "label": "Price, low to high"
+            }
+          ],
+          "default": "best-selling"
+        },
+        {
+          "type": "text",
+          "id": "group",
+          "label": "Group",
+          "info": "Chips with the same group sit together under a small label, e.g. Offers, Trending, Occasion, Weave & fabric."
+        },
+        {
+          "type": "checkbox",
+          "id": "highlight",
+          "label": "Offer style (red outline)",
+          "default": false
         }
       ]
     }

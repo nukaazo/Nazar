@@ -1,0 +1,70 @@
+{%- doc -%}
+  One chip in the collection page chip row. Outputs nothing when the chip has
+  nowhere useful to go (empty collection, unused tag), so the row never links
+  to an empty page.
+
+  @param {object} block - chip_collection | chip_tag | chip_price | chip_sort block
+  @param {string} [active_chip_id] - Id of the chip matching the current page
+{%- enddoc -%}
+
+{%- liquid
+  assign all_url = routes.all_products_collection_url
+  assign href = blank
+  assign label = block.settings.label
+
+  case block.type
+    when 'chip_collection'
+      assign col = block.settings.collection
+      if col != blank and col.products_count > 0
+        assign href = col.url
+        if label == blank
+          assign label = col.title
+        endif
+      endif
+
+    when 'chip_tag'
+      assign tag = block.settings.tag | strip
+      if tag != blank
+        assign show = true
+        if block.settings.hide_empty
+          assign known = collections['all'].all_tags | join: '|' | downcase | prepend: '|' | append: '|'
+          assign needle = tag | downcase | prepend: '|' | append: '|'
+          unless known contains needle
+            assign show = false
+          endunless
+        endif
+        if show
+          assign tag_handle = tag | handleize
+          assign href = all_url | append: '/' | append: tag_handle
+          if label == blank
+            assign label = tag
+          endif
+        endif
+      endif
+
+    when 'chip_price'
+      assign max_price = block.settings.max_price | plus: 0
+      if max_price > 0
+        assign href = all_url | append: '?filter.v.price.lte=' | append: max_price
+        if label == blank
+          assign label = max_price | times: 100 | money_without_trailing_zeros | prepend: 'Under '
+        endif
+      endif
+
+    when 'chip_sort'
+      assign href = all_url | append: '?sort_by=' | append: block.settings.sort_by
+  endcase
+-%}
+
+{%- if href != blank and label != blank -%}
+  {%- assign is_on = false -%}
+  {%- if active_chip_id != blank and block.id == active_chip_id -%}{%- assign is_on = true -%}{%- endif -%}
+  <a
+    href="{{ href }}"
+    class="plp__chip{% if block.settings.highlight %} plp__chip--offer{% endif %}{% if is_on %} is-active{% endif %}"
+    {% if is_on %}aria-current="page"{% endif %}
+    {{ block.shopify_attributes }}
+  >
+    {{- label | escape -}}
+  </a>
+{%- endif -%}
