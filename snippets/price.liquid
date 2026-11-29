@@ -119,9 +119,7 @@
       {% endif %}
       {%- if discount_percent > 0 -%}
         {%- if template.name == 'product' and savings_amount > 0 -%}
-          <span class="price-discount-badge">
-            Save {{ savings_amount | money_without_trailing_zeros }} ({{ discount_percent }}% OFF)
-          </span>
+          <span class="price-discount-badge">{{ discount_percent }}% off</span>
         {%- else -%}
           <span class="price-drop-pill">
             <span>{{ discount_percent }}% Price Drop</span>

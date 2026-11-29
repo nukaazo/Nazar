@@ -1,0 +1,139 @@
+{%- doc -%}
+  Offer chip shown above the product title (e.g. "Black Friday Sale").
+  Renders only when the product has the metafield custom.offer_chip (single line text).
+  Optional metafield custom.offer_chip_color (color) overrides the chip colour per product.
+{%- enddoc -%}
+
+{%- liquid
+  assign block_settings = block.settings
+  assign current_product = closest.product
+  assign chip_text = current_product.metafields.custom.offer_chip.value
+  assign chip_color = current_product.metafields.custom.offer_chip_color.value | default: block_settings.chip_color
+-%}
+
+{%- if chip_text != blank -%}
+  <div
+    class="pdp-offer-chip-wrap spacing-style"
+    style="{% render 'spacing-style', settings: block_settings %}"
+    {{ block.shopify_attributes }}
+  >
+    <span class="pdp-offer-chip" style="--chip-bg: {{ chip_color }};">
+      {{- chip_text | escape -}}
+    </span>
+  </div>
+{%- elsif request.design_mode -%}
+  <div class="pdp-offer-chip-wrap" {{ block.shopify_attributes }}>
+    <span class="pdp-offer-chip pdp-offer-chip--hint">Offer chip · set metafield custom.offer_chip</span>
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .pdp-offer-chip-wrap {
+    width: 100%;
+    display: flex;
+  }
+
+  .pdp-offer-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 5px 22px 5px 14px;
+    background-color: var(--chip-bg, #7a1c1a);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+
+  /* Folded corner */
+  .pdp-offer-chip::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    background: linear-gradient(135deg, rgb(0 0 0 / 0.28) 50%, var(--color-background, #fff) 50%);
+  }
+
+  .pdp-offer-chip--hint {
+    background-color: transparent;
+    color: rgb(var(--color-foreground-rgb) / 0.5);
+    border: 1px dashed rgb(var(--color-foreground-rgb) / 0.3);
+  }
+
+  .pdp-offer-chip--hint::after {
+    display: none;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Offer chip (metafield)",
+  "tag": null,
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Shows only on products that have the metafield custom.offer_chip (single line text). Optional custom.offer_chip_color (color) sets the colour per product."
+    },
+    {
+      "type": "color",
+      "id": "chip_color",
+      "label": "Default chip colour",
+      "default": "#7a1c1a"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-start",
+      "label": "t:settings.left",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding-inline-end",
+      "label": "t:settings.right",
+      "min": 0,
+      "max": 48,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Offer chip (metafield)",
+      "category": "t:categories.product"
+    }
+  ]
+}
+{% endschema %}

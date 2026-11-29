@@ -1,0 +1,220 @@
+{%- doc -%}
+  Clean, Snitch-style presentation for the main product section.
+  Scoped to the section id so it only affects the product page's main section.
+
+  @param {string} scope - CSS selector for the section wrapper
+
+  @example
+  {% render 'pdp-clean-styles', scope: '#shopify-section-template--1__main' %}
+{%- enddoc -%}
+
+<style>
+  {{ scope }} .product-details {
+    --pdp-ink: #000000;
+    --pdp-muted: #6f6f6f;
+    --pdp-line: #d9d9d9;
+    --pdp-soft: #f1eeed;
+    --pdp-accent: #d4512f;
+
+    font-family: var(--snitch-font, var(--font-body--family));
+  }
+
+  /* ---------- Title ---------- */
+  {{ scope }} .product-details h1 {
+    margin: 0;
+    font-family: inherit;
+    font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.625rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    color: var(--pdp-ink);
+  }
+
+  /* ---------- Price ---------- */
+  {{ scope }} .product-details .price-display {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+
+  {{ scope }} .product-details .price-display .price {
+    font-size: clamp(1.5rem, 1.35rem + 0.5vw, 1.875rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--pdp-accent);
+  }
+
+  {{ scope }} .product-details .price-display .compare-at-price {
+    font-size: 1.125rem;
+    font-weight: 400;
+    color: var(--pdp-ink);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+
+  {{ scope }} .product-details .price-display .price-discount-badge {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 0;
+    background: var(--pdp-soft);
+    color: var(--pdp-ink);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* Only one price: show it in black */
+  {{ scope }} .product-details .price-display:not(:has(.compare-at-price)) .price {
+    color: var(--pdp-ink);
+  }
+
+  {{ scope }} .product-details .tax-note.tax-note.tax-note {
+    margin-top: 10px;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--pdp-muted);
+  }
+
+  /* ---------- Size picker ---------- */
+  {{ scope }} .variant-option__legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-block-end: 14px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--pdp-ink);
+  }
+
+  {{ scope }} .variant-option__size-guide-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pdp-ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  {{ scope }} .variant-option--buttons:not(.variant-option--swatches) {
+    --options-border-radius: 0;
+
+    gap: 0;
+  }
+
+  {{ scope }} .variant-option--buttons:not(.variant-option--swatches) .variant-option__button-label {
+    min-width: 64px;
+    min-height: 56px;
+    margin-inline-start: -1px;
+    margin-block-start: -1px;
+    border-radius: 0;
+    border-color: var(--pdp-line);
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  {{ scope }} .variant-option--buttons:not(.variant-option--swatches) .variant-option__button-label:first-of-type {
+    margin-inline-start: 0;
+  }
+
+  {{ scope }} .variant-option--buttons:not(.variant-option--swatches) .variant-option__button-label:has(:checked) {
+    position: relative;
+    z-index: 1;
+    border-color: var(--pdp-ink);
+  }
+
+  /* ---------- Add to cart ---------- */
+  {{ scope }} .quantity-selector-wrapper {
+    display: none;
+  }
+
+  {{ scope }} .product-form-buttons {
+    gap: 10px;
+  }
+
+  {{ scope }} .product-form-buttons .add-to-cart-button,
+  {{ scope }} .product-form-buttons button[name='add'] {
+    width: 100%;
+    min-height: 58px;
+    border-radius: 0;
+    background: var(--pdp-ink);
+    color: #ffffff;
+    border-color: var(--pdp-ink);
+    font-size: 1.0625rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  {{ scope }} .product-form-buttons button[name='add']:disabled {
+    background: #8a8a8a;
+    border-color: #8a8a8a;
+  }
+
+  {{ scope }} .shopify-payment-button__button {
+    min-height: 52px;
+    border-radius: 0 !important;
+  }
+
+  /* ---------- Accordions (Delivery / Description / Returns …) ---------- */
+  {{ scope }} .product-details .accordion {
+    border-top: 1px solid var(--pdp-line);
+  }
+
+  {{ scope }} .product-details .details {
+    border-bottom: 1px solid var(--pdp-line);
+  }
+
+  {{ scope }} .product-details .details__header {
+    min-height: 68px;
+    padding-block: 18px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--pdp-ink);
+  }
+
+  {{ scope }} .product-details .details[open] > .details__header {
+    font-weight: 700;
+  }
+
+  {{ scope }} .product-details .details-content {
+    padding-block-end: 20px;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: rgb(0 0 0 / 0.78);
+  }
+
+  /* ---------- Mobile ---------- */
+  @media screen and (max-width: 749px) {
+    {{ scope }} .variant-option--buttons:not(.variant-option--swatches) .variant-option__button-label {
+      min-width: 56px;
+      min-height: 50px;
+      font-size: 0.9375rem;
+    }
+
+    {{ scope }} .product-form-buttons .add-to-cart-button,
+    {{ scope }} .product-form-buttons button[name='add'] {
+      min-height: 54px;
+      font-size: 1rem;
+    }
+
+    {{ scope }} .product-details .details__header {
+      min-height: 60px;
+      padding-block: 16px;
+      font-size: 0.9375rem;
+    }
+  }
+</style>

@@ -69,7 +69,7 @@
             "custom_width_mobile": 100,
             "height": "fit",
             "details_position": "flex-start",
-            "gap": 22,
+            "gap": 24,
             "sticky_details_desktop": true,
             "background_media": "none",
             "background_color": "",
@@ -92,10 +92,9 @@
                 "show_rating": true,
                 "rating_value": "4.8",
                 "review_count": "124 Reviews",
-                "fit_label": "True to Drape",
                 "show_wishlist": true,
                 "show_share": true,
-                "padding-block-start": 0,
+                "padding-block-start": 4,
                 "padding-block-end": 0,
                 "padding-inline-start": 0,
                 "padding-inline-end": 0
@@ -171,19 +170,6 @@
               "block_order": [
                 "text_xrnftG"
               ]
-            },
-            "divider_VJhene": {
-              "type": "_divider",
-              "name": "t:names.divider",
-              "settings": {
-                "thickness": 1,
-                "corner_radius": "square",
-                "divider_color": "{{ settings.color_palette.color2 }}",
-                "width_percent": 100,
-                "padding-block-start": 0,
-                "padding-block-end": 0
-              },
-              "blocks": {}
             },
             "variant_picker_R3rGDr": {
               "type": "variant-picker",
@@ -272,23 +258,12 @@
             "trust_strip": {
               "type": "product-trust-strip",
               "settings": {
-                "item_1_title": "Express Dispatch",
+                "item_1_title": "Free Express Delivery",
                 "item_1_sub": "Ships in 24–48 hrs",
                 "item_2_title": "7-Day Easy Returns",
                 "item_2_sub": "Hassle-free exchange",
-                "item_3_title": "Pay on Delivery",
+                "item_3_title": "Cash on Delivery",
                 "item_3_sub": "Cash on Delivery Only",
-                "padding-block-start": 0,
-                "padding-block-end": 0,
-                "padding-inline-start": 0,
-                "padding-inline-end": 0
-              },
-              "blocks": {}
-            },
-            "delivery_check_pdp": {
-              "type": "product-delivery-check",
-              "settings": {
-                "heading": "Check Delivery & COD Availability",
                 "padding-block-start": 0,
                 "padding-block-end": 0,
                 "padding-inline-start": 0,
@@ -300,7 +275,7 @@
               "type": "accordion",
               "settings": {
                 "icon": "plus",
-                "dividers": true,
+                "dividers": false,
                 "divider_color": "{{ settings.color_palette.color2 }}",
                 "type_preset": "h5",
                 "background_color": "",
@@ -321,7 +296,7 @@
                   "settings": {
                     "heading": "Description & Fit",
                     "open_by_default": false,
-                    "icon": "shirt",
+                    "icon": "none",
                     "width": 18
                   },
                   "blocks": {
@@ -360,7 +335,7 @@
                   "settings": {
                     "heading": "Fabric & Care",
                     "open_by_default": false,
-                    "icon": "washing",
+                    "icon": "none",
                     "width": 18
                   },
                   "blocks": {
@@ -397,9 +372,9 @@
                 "row_shipping": {
                   "type": "_accordion-row",
                   "settings": {
-                    "heading": "Shipping & Returns",
+                    "heading": "Returns & Exchange",
                     "open_by_default": false,
-                    "icon": "truck",
+                    "icon": "none",
                     "width": 18
                   },
                   "blocks": {
@@ -438,7 +413,7 @@
                   "settings": {
                     "heading": "Product Highlights",
                     "open_by_default": false,
-                    "icon": "clipboard",
+                    "icon": "none",
                     "width": 18
                   },
                   "blocks": {
@@ -463,9 +438,35 @@
                   "block_order": [
                     "product_specs_pdp"
                   ]
+                },
+                "row_delivery": {
+                  "type": "_accordion-row",
+                  "settings": {
+                    "heading": "Delivery",
+                    "open_by_default": false,
+                    "icon": "none",
+                    "width": 18
+                  },
+                  "blocks": {
+                    "delivery_check_pdp": {
+                      "type": "product-delivery-check",
+                      "settings": {
+                        "heading": "",
+                        "padding-block-start": 0,
+                        "padding-block-end": 12,
+                        "padding-inline-start": 0,
+                        "padding-inline-end": 0
+                      },
+                      "blocks": {}
+                    }
+                  },
+                  "block_order": [
+                    "delivery_check_pdp"
+                  ]
                 }
               },
               "block_order": [
+                "row_delivery",
                 "row_description",
                 "row_highlights",
                 "row_fabric_care",
@@ -510,18 +511,28 @@
                 "padding-inline-end": 0
               },
               "blocks": {}
+            },
+            "offer_chip_pdp": {
+              "type": "product-offer-chip",
+              "settings": {
+                "chip_color": "#7a1c1a",
+                "padding-block-start": 0,
+                "padding-block-end": 0,
+                "padding-inline-start": 0,
+                "padding-inline-end": 0
+              },
+              "blocks": {}
             }
           },
           "block_order": [
+            "offer_chip_pdp",
             "group_icgrde",
-            "rating_wishlist_pdp",
             "price_tVjtKg",
-            "offers_pdp",
-            "divider_VJhene",
+            "rating_wishlist_pdp",
             "variant_picker_R3rGDr",
-            "buy_buttons_eYQEYi",
             "trust_strip",
-            "delivery_check_pdp",
+            "buy_buttons_eYQEYi",
+            "offers_pdp",
             "product_accordion"
           ]
         }
@@ -551,25 +562,26 @@
         "source": "recent",
         "heading": "Recently Viewed",
         "max_products": 10,
-        "padding-block-start": 48,
-        "padding-block-end": 24
+        "padding-block-start": 56,
+        "padding-block-end": 32
       }
     },
     "pdp_you_may_also_like": {
       "type": "pdp-product-rail",
       "settings": {
         "source": "related",
-        "heading": "You May Also Like",
+        "heading": "You May",
         "max_products": 10,
-        "padding-block-start": 24,
-        "padding-block-end": 56
+        "padding-block-start": 40,
+        "padding-block-end": 64,
+        "heading_bold": "Also Like"
       }
     }
   },
   "order": [
     "main",
     "pdp_recently_viewed",
-    "pdp_you_may_also_like",
-    "product_reviews_nazar"
+    "product_reviews_nazar",
+    "pdp_you_may_also_like"
   ]
 }

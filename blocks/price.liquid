@@ -61,7 +61,9 @@
 
   {% if block_settings.show_tax_info %}
     <div class="tax-note">
-      {%- if cart.duties_included and cart.taxes_included -%}
+      {%- if template.name == 'product' and product.id == product_resource.id -%}
+        {%- if cart.taxes_included -%}*MRP inclusive of all taxes{%- endif -%}
+      {%- elsif cart.duties_included and cart.taxes_included -%}
         {{ 'content.duties_and_taxes_included' | t }}
       {%- elsif cart.taxes_included -%}
         {{ 'content.taxes_included' | t }}
