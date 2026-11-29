@@ -49,6 +49,16 @@
   assign active_chip_label = blank
   for block in section.blocks
     assign chip_on = false
+    assign chip_handle = block.settings.collection_handle | strip | handleize
+    assign chip_col = nil
+    if chip_handle != blank and collections[chip_handle].id != blank
+      assign chip_col = collections[chip_handle]
+    endif
+    if chip_col != nil
+      if collection.id == chip_col.id
+        assign chip_on = true
+      endif
+    else
     case block.type
       when 'chip_collection'
         if block.settings.collection != blank and block.settings.collection.id == collection.id
@@ -68,9 +78,13 @@
           assign chip_on = true
         endif
     endcase
+    endif
     if chip_on
       assign active_chip_id = block.id
       assign active_chip_label = block.settings.label
+      if chip_col != nil
+        assign active_chip_label = chip_col.title
+      endif
       break
     endif
   endfor
@@ -451,7 +465,8 @@
     const header = document.querySelector('#header-component, header-component, .header-section');
     const setStickyTop = () => {
       if (!header) return;
-      const bottom = Math.max(0, Math.round(header.getBoundingClientRect().bottom));
+      // floor + 1px overlap so no sub-pixel sliver of the grid shows between the two bars
+      const bottom = Math.max(0, Math.floor(header.getBoundingClientRect().bottom) - 1);
       root.style.setProperty('--plp-sticky-top', `${bottom}px`);
     };
     const titlebar = root.querySelector('.plp__titlebar');
@@ -569,6 +584,31 @@
     margin-inline: calc(var(--nz-gutter) * -1);
     padding: 18px var(--nz-gutter) 14px;
     background: #fff;
+  }
+
+  /* White apron above the stuck title row: covers any space between it and the header,
+     so products never show through between the two bars */
+  .plp__titlebar::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 40px;
+    background: #fff;
+    pointer-events: none;
+  }
+
+  /* Same for the seam between the title row and the tab bar */
+  .plp__sticky::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 4px;
+    background: #fff;
+    pointer-events: none;
   }
 
   @media screen and (min-width: 750px) {
@@ -1302,6 +1342,12 @@
         },
         {
           "type": "text",
+          "id": "collection_handle",
+          "label": "Collection handle (preferred)",
+          "info": "If a collection with this handle exists (Products → Collections), the tab opens it and highlights there. Otherwise the fallback below is used."
+        },
+        {
+          "type": "text",
           "id": "tag",
           "label": "Product tag",
           "info": "Shows all sarees with this tag, e.g. banarasi, bridal, buy-2-get-1."
@@ -1336,6 +1382,12 @@
           "label": "Label"
         },
         {
+          "type": "text",
+          "id": "collection_handle",
+          "label": "Collection handle (preferred)",
+          "info": "If a collection with this handle exists (Products → Collections), the tab opens it and highlights there. Otherwise the fallback below is used."
+        },
+        {
           "type": "number",
           "id": "max_price",
           "label": "Maximum price (₹)",
@@ -1363,6 +1415,12 @@
           "type": "text",
           "id": "label",
           "label": "Label"
+        },
+        {
+          "type": "text",
+          "id": "collection_handle",
+          "label": "Collection handle (preferred)",
+          "info": "If a collection with this handle exists (Products → Collections), the tab opens it and highlights there. Otherwise the fallback below is used."
         },
         {
           "type": "select",

@@ -25,7 +25,8 @@
             "tag": "buy-2-get-1",
             "hide_empty": false,
             "group": "Offers",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "buy-2-get-1"
           }
         },
         "offer_under": {
@@ -34,7 +35,8 @@
             "label": "Under ₹2,999",
             "max_price": 2999,
             "group": "Offers",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "under-2999"
           }
         },
         "trending": {
@@ -43,7 +45,8 @@
             "label": "Trending Now",
             "sort_by": "best-selling",
             "group": "Trending",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "trending-now"
           }
         },
         "new_arrivals": {
@@ -52,7 +55,8 @@
             "label": "New Arrivals",
             "sort_by": "created-descending",
             "group": "Trending",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "new-arrivals"
           }
         },
         "occ_bridal": {
@@ -62,7 +66,8 @@
             "tag": "bridal",
             "hide_empty": true,
             "group": "Occasion",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "bridal-edit"
           }
         },
         "occ_festive": {
@@ -72,7 +77,8 @@
             "tag": "festive",
             "hide_empty": true,
             "group": "Occasion",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "festive"
           }
         },
         "occ_party": {
@@ -82,7 +88,8 @@
             "tag": "party-wear",
             "hide_empty": true,
             "group": "Occasion",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "party-wear"
           }
         },
         "occ_daily": {
@@ -92,7 +99,8 @@
             "tag": "daily-wear",
             "hide_empty": true,
             "group": "Occasion",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "everyday"
           }
         },
         "weave_banarasi": {
@@ -102,7 +110,8 @@
             "tag": "banarasi",
             "hide_empty": true,
             "group": "Weave & fabric",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "banarasi"
           }
         },
         "weave_kanjeevaram": {
@@ -112,7 +121,8 @@
             "tag": "kanjeevaram",
             "hide_empty": true,
             "group": "Weave & fabric",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "kanjeevaram"
           }
         },
         "weave_handloom": {
@@ -122,7 +132,8 @@
             "tag": "handloom",
             "hide_empty": true,
             "group": "Weave & fabric",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "handloom"
           }
         },
         "weave_organza": {
@@ -132,7 +143,8 @@
             "tag": "organza",
             "hide_empty": true,
             "group": "Weave & fabric",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "organza"
           }
         },
         "weave_silk": {
@@ -142,7 +154,8 @@
             "tag": "silk",
             "hide_empty": true,
             "group": "Weave & fabric",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "silk"
           }
         },
         "weave_georgette": {
@@ -152,7 +165,8 @@
             "tag": "georgette",
             "hide_empty": true,
             "group": "Weave & fabric",
-            "highlight": false
+            "highlight": false,
+            "collection_handle": "georgette"
           }
         }
       },

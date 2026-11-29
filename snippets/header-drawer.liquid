@@ -609,12 +609,34 @@
         <div class="nazar-drawer-curated">
           {% if linklist.links.size <= 4 %}
             <p class="nazar-drawer-curated__eyebrow">The Saree Edit</p>
+            {%- comment -%}
+              Each row: label | collection handle | fallback URL (used until that collection exists).
+              Create the collections in Shopify (Products → Collections) with these handles.
+            {%- endcomment -%}
+            {%- capture drawer_rows -%}
+              All Sarees|all|/collections/all
+              Buy 2 Get 1|buy-2-get-1|/collections/all/buy-2-get-1
+              Under ₹2,999|under-2999|/collections/all?filter.v.price.lte=2999
+              Trending Now|trending-now|/collections/all?sort_by=best-selling
+              New Arrivals|new-arrivals|/collections/all?sort_by=created-descending
+              Silk &amp; Banarasi|silk-banarasi|/collections/all/banarasi
+              Bridal Edit|bridal-edit|/collections/all/bridal
+              Organza &amp; Tissue|organza-tissue|/collections/all/organza
+              Handloom &amp; Linen|handloom-linen|/collections/all/handloom
+            {%- endcapture -%}
             <ul class="nazar-drawer-curated__list list-unstyled" role="list">
-              <li><a href="/collections/all" class="nazar-drawer-curated__link">All Sarees <span aria-hidden="true">&rarr;</span></a></li>
-              <li><a href="/collections/all?category=silk" class="nazar-drawer-curated__link">Silk &amp; Banarasi <span aria-hidden="true">&rarr;</span></a></li>
-              <li><a href="/collections/all?category=bridal" class="nazar-drawer-curated__link">Bridal Edit <span aria-hidden="true">&rarr;</span></a></li>
-              <li><a href="/collections/all?category=organza" class="nazar-drawer-curated__link">Organza &amp; Tissue <span aria-hidden="true">&rarr;</span></a></li>
-              <li><a href="/collections/all?category=handloom" class="nazar-drawer-curated__link">Handloom &amp; Linen <span aria-hidden="true">&rarr;</span></a></li>
+              {%- assign drawer_lines = drawer_rows | strip | newline_to_br | split: '<br />' -%}
+              {%- for line in drawer_lines -%}
+                {%- assign parts = line | strip | split: '|' -%}
+                {%- if parts.size == 3 -%}
+                  {%- assign d_handle = parts[1] -%}
+                  {%- assign d_url = parts[2] -%}
+                  {%- if d_handle != 'all' and collections[d_handle].id != blank -%}
+                    {%- assign d_url = collections[d_handle].url -%}
+                  {%- endif -%}
+                  <li><a href="{{ d_url }}" class="nazar-drawer-curated__link">{{ parts[0] }} <span aria-hidden="true">&rarr;</span></a></li>
+                {%- endif -%}
+              {%- endfor -%}
             </ul>
           {% endif %}
           <div class="nazar-drawer-curated__actions">

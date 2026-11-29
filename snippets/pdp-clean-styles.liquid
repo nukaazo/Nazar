@@ -116,12 +116,28 @@
     color: var(--pdp-save);
   }
 
-  /* Clean photo: no arrows, dots or counter over the gallery (thumbnails stay on desktop) */
-  {{ scope }} slideshow-arrows,
-  {{ scope }} .slideshow-controls__arrows,
+  /* Clean photo: no dots or counter over the gallery (thumbnails stay on desktop) */
   {{ scope }} .slideshow-controls__dots,
   {{ scope }} .slideshow-controls__counter {
     display: none !important;
+  }
+
+  /* Prev / next arrows on the photo: white, with a soft shadow so they read on light photos too */
+  {{ scope }} slideshow-arrows .slideshow-control {
+    color: #ffffff !important;
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.45));
+  }
+
+  /* Photo starts right under the header: no gallery top padding, no header rule */
+  {{ scope }} .product-media-gallery,
+  {{ scope }} media-gallery {
+    padding-block-start: 0 !important;
+  }
+
+  body:has({{ scope }}) .header__row--top,
+  body:has({{ scope }}) .header__row--top .header__columns,
+  body:has({{ scope }}) .header__row--bottom {
+    border-bottom: 0 !important;
   }
 
   /* Product page header: search then cart, no wishlist heart */

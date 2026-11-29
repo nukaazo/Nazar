@@ -12,6 +12,19 @@
   assign href = blank
   assign label = block.settings.label
 
+  assign chip_handle = block.settings.collection_handle | strip | handleize
+  assign chip_col = nil
+  if chip_handle != blank and collections[chip_handle].id != blank
+    assign chip_col = collections[chip_handle]
+  endif
+
+  if chip_col != nil
+    # A real Shopify collection exists for this tab: always link to it
+    assign href = chip_col.url
+    if label == blank
+      assign label = chip_col.title
+    endif
+  else
   case block.type
     when 'chip_collection'
       assign col = block.settings.collection
@@ -54,6 +67,7 @@
     when 'chip_sort'
       assign href = all_url | append: '?sort_by=' | append: block.settings.sort_by
   endcase
+  endif
 -%}
 
 {%- if href != blank and label != blank -%}
