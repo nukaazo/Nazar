@@ -6,17 +6,16 @@
  * or related systems. Please exercise caution as any changes
  * made to this file may be overwritten.
  * ------------------------------------------------------------
- */{
+ */
+{
   "type": "footer",
   "name": "t:names.footer",
   "sections": {
     "nazar_directory_footer": {
       "type": "nazar-directory-footer",
       "settings": {
-        "tagline": "Sarees for every occasion, delivered across India.",
-        "bottom_note": "",
-        "instagram_url": "https://www.instagram.com/",
         "facebook_url": "https://www.facebook.com/",
+        "instagram_url": "https://www.instagram.com/",
         "youtube_url": "https://www.youtube.com/",
         "pinterest_url": "",
         "padding_top": 56,
@@ -46,14 +45,14 @@
             "background_media": "none",
             "video_position": "cover",
             "background_image_position": "cover",
-            "border": "none",
-            "border_width": 1,
-            "border_opacity": 100,
-            "border_radius": 0,
             "toggle_overlay": false,
             "overlay_color": "#00000026",
             "overlay_style": "solid",
             "gradient_direction": "to top",
+            "border": "none",
+            "border_width": 1,
+            "border_opacity": 100,
+            "border_radius": 0,
             "open_in_new_tab": false,
             "padding-block-start": 0,
             "padding-block-end": 0,
@@ -232,6 +231,7 @@
         "group_care_links",
         "email_signup_crihX7"
       ],
+      "disabled": true,
       "name": "t:names.footer",
       "settings": {
         "section_width": "page-width",
@@ -239,8 +239,7 @@
         "background_color": "#0A0A0A",
         "padding-block-start": 44,
         "padding-block-end": 40
-      },
-      "disabled": true
+      }
     },
     "footer_utilities_jLGE8U": {
       "type": "footer-utilities",
@@ -279,17 +278,17 @@
         "footer_policy_list_VCdnpa",
         "social_links_Ew63Kq"
       ],
+      "disabled": true,
       "name": "t:names.utilities",
       "settings": {
         "section_width": "page-width",
         "gap": 24,
+        "background_color": "#0A0A0A",
         "divider_thickness": 1,
         "divider_color": "#262626",
-        "background_color": "#0A0A0A",
         "padding-block-start": 20,
         "padding-block-end": 44
-      },
-      "disabled": true
+      }
     }
   },
   "order": [
