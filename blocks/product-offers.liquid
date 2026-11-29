@@ -111,7 +111,7 @@
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
     font-family: var(--nz-font, var(--font-body--family));
     color: #111111;
   }
@@ -124,8 +124,8 @@
   .pdp-deal__head {
     display: flex;
     align-items: center;
-    gap: 18px;
-    padding: 16px 22px 14px;
+    gap: 14px;
+    padding: 12px 18px 10px;
   }
 
   .pdp-deal__badge {
@@ -133,13 +133,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 54px;
-    height: 54px;
+    width: 44px;
+    height: 44px;
     padding: 2px;
     border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #ff9a6b 0%, #f05a2a 72%);
     color: #ffffff;
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 900;
     font-style: italic;
     line-height: 0.92;
@@ -148,13 +148,13 @@
     text-transform: uppercase;
     transform: rotate(-8deg);
     /* Comic-style outline like the reference badge (an outline, not a glow) */
-    -webkit-text-stroke: 3px #111111;
+    -webkit-text-stroke: 2.5px #111111;
     paint-order: stroke fill;
   }
 
   .pdp-deal__headline {
     margin: 0;
-    font-size: 20px;
+    font-size: 16px;
     font-weight: 400;
     line-height: 1.3;
     letter-spacing: 0.01em;
@@ -163,7 +163,7 @@
   .pdp-deal__price {
     position: relative;
     display: inline-block;
-    font-size: 22px;
+    font-size: 18px;
     font-weight: 700;
   }
 
@@ -172,20 +172,20 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -6px;
-    height: 3px;
+    bottom: -5px;
+    height: 2px;
     border-radius: 3px;
     background: linear-gradient(90deg, #e2412b, #f5a33a);
   }
 
   .pdp-deal__with {
     margin-inline-start: 4px;
-    font-size: 13px;
-    letter-spacing: 0.04em;
+    font-size: 12px;
+    letter-spacing: 0.03em;
   }
 
   .pdp-deal__body {
-    padding: 18px 22px 20px;
+    padding: 14px 18px 16px;
     border: 1px solid #d4d4d4;
     border-radius: 14px;
     background: #ffffff;
@@ -193,8 +193,8 @@
 
   .pdp-deal__title,
   .pdp-free__title {
-    margin: 0 0 10px;
-    font-size: 17px;
+    margin: 0 0 8px;
+    font-size: 15px;
     font-weight: 700;
     line-height: 1.3;
     letter-spacing: 0.01em;
@@ -210,17 +210,17 @@
 
   .pdp-deal__list {
     margin: 0;
-    padding-inline-start: 40px;
+    padding-inline-start: 22px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    font-size: 14px;
+    gap: 3px;
+    font-size: 13px;
     line-height: 1.5;
     letter-spacing: 0.04em;
   }
 
   .pdp-free {
-    padding: 18px 22px 20px;
+    padding: 14px 18px 16px;
     border: 1px solid #f6ebdc;
     border-radius: 14px;
     background: #fdf7f0;
@@ -228,41 +228,41 @@
 
   @media screen and (max-width: 749px) {
     .pdp-deals {
-      gap: 14px;
+      gap: 12px;
     }
 
     .pdp-deal__head {
-      gap: 14px;
-      padding: 14px 18px 12px;
+      gap: 12px;
+      padding: 10px 14px 8px;
     }
 
     .pdp-deal__badge {
-      width: 48px;
-      height: 48px;
-      font-size: 11px;
+      width: 40px;
+      height: 40px;
+      font-size: 9px;
     }
 
     .pdp-deal__headline {
-      font-size: 18px;
+      font-size: 15px;
     }
 
     .pdp-deal__price {
-      font-size: 20px;
+      font-size: 17px;
     }
 
     .pdp-deal__body,
     .pdp-free {
-      padding: 16px 18px 18px;
+      padding: 12px 14px 14px;
     }
 
     .pdp-deal__title,
     .pdp-free__title {
-      font-size: 16px;
+      font-size: 14px;
     }
 
     .pdp-deal__list {
-      padding-inline-start: 32px;
-      font-size: 13px;
+      padding-inline-start: 20px;
+      font-size: 12px;
     }
   }
 {% endstylesheet %}

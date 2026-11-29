@@ -125,8 +125,13 @@
                 %}
                 {{
                   media.preview_image
-                  | image_url: width: 144
-                  | image_tag: loading: 'lazy', alt: media.alt, style: focal_point_style
+                  | image_url: width: 320
+                  | image_tag:
+                    loading: 'lazy',
+                    alt: media.alt,
+                    style: focal_point_style,
+                    widths: '144, 240, 320',
+                    sizes: '(min-width: 750px) 140px, 72px'
                   | escape
                 }}
 
