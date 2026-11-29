@@ -14,6 +14,7 @@
   "
   aria-label="{{ section.settings.heading_top | append: ' ' | append: section.settings.heading_bottom | escape }}"
 >
+  <div class="nz-container">
   <div class="snitch-cats__header">
     <h2 class="snitch-stack-heading">
       <span class="snitch-stack-heading__light">{{ section.settings.heading_top }}</span>
@@ -74,52 +75,53 @@
       </a>
     </div>
   {%- endif -%}
+  </div>
 </section>
 
 {% stylesheet %}
-  /* Shared Snitch two-weight heading (also used by other homepage sections) */
+  /* Shared two-weight section heading (fluid: 20/24px phones -> 36px wide screens) */
   .snitch-stack-heading {
     margin: 0;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    font-family: var(--snitch-font);
-    font-size: 36px;
-    line-height: 36px;
-    letter-spacing: normal;
+    font-family: var(--nz-font);
+    line-height: var(--nz-lh-heading);
+    letter-spacing: var(--nz-ls-tight);
     text-transform: uppercase;
-    color: #000000;
+    color: var(--nz-ink);
   }
 
   .snitch-stack-heading__light {
-    font-weight: 300;
+    font-size: var(--nz-fs-h2-light);
+    font-weight: var(--nz-fw-light);
   }
 
   .snitch-stack-heading__bold {
-    font-weight: 700;
+    font-size: var(--nz-fs-h2);
+    font-weight: var(--nz-fw-bold);
   }
 
   .snitch-cats {
     padding-block: var(--cats-pt) var(--cats-pb);
     background: #ffffff;
-    color: #000000;
-  }
-
-  .snitch-cats__header {
-    padding-inline-start: 52px;
+    color: var(--nz-ink);
   }
 
   .snitch-cats__rule {
     display: block;
-    width: 309px;
+    width: clamp(120px, 18vw, 240px);
     height: 3px;
-    margin: 16px 0 0 52px;
-    background: var(--snitch-coral);
+    margin-top: 14px;
+    background: var(--nz-red);
   }
 
   .snitch-cats__track {
+    --cats-gap: 12px;
+    --cats-per-view: 5;
     display: flex;
-    margin-top: 19px;
+    gap: var(--cats-gap);
+    margin-top: clamp(16px, 2vw, 24px);
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
@@ -131,47 +133,56 @@
   }
 
   .snitch-cats__tile {
-    flex: 0 0 20%;
-    aspect-ratio: 289 / 335;
+    flex: 0 0 calc((100% - (var(--cats-per-view) - 1) * var(--cats-gap)) / var(--cats-per-view));
+    aspect-ratio: 4 / 5;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 44px 14px 36px;
-    background: var(--snitch-tile);
-    border: 4px solid #ffffff;
-    color: #000000;
+    padding: clamp(14px, 2.4vw, 36px) 12px clamp(12px, 2vw, 28px);
+    background: var(--nz-cream);
+    border: 1px solid #efe5da;
+    color: var(--nz-ink);
     text-decoration: none;
     scroll-snap-align: start;
     overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .snitch-cats__tile:hover {
+    border-color: var(--nz-gold);
+    box-shadow: 0 6px 18px rgb(122 35 31 / 0.08);
   }
 
   .snitch-cats__title-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 18px;
-    min-height: 28px;
+    gap: 6px 10px;
+    min-height: 24px;
   }
 
   .snitch-cats__title {
-    font-family: var(--snitch-font);
-    font-size: 20px;
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.01em;
+    font-family: var(--nz-font);
+    font-size: var(--nz-fs-h3);
+    font-weight: var(--nz-fw-medium);
+    line-height: var(--nz-lh-h3);
+    letter-spacing: 0.02em;
     text-transform: uppercase;
-    white-space: nowrap;
+    text-align: center;
   }
 
   .snitch-cats__badge {
-    padding: 7px 18px;
-    border: 1px solid var(--snitch-coral);
+    padding: 4px 9px;
+    border: 1px solid var(--nz-red);
     border-radius: 999px;
-    font-family: var(--snitch-font);
-    font-size: 9px;
-    font-weight: 500;
+    background: var(--nz-red-tint);
+    font-family: var(--nz-font);
+    font-size: var(--nz-fs-xs);
+    font-weight: var(--nz-fw-bold);
     line-height: 1;
-    color: var(--snitch-coral);
+    letter-spacing: 0.06em;
+    color: var(--nz-red);
     white-space: nowrap;
   }
 
@@ -182,12 +193,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-top: 14px;
+    margin-top: 10px;
   }
 
   .snitch-cats__img {
     display: block;
-    max-width: 78%;
+    max-width: 82%;
     max-height: 100%;
     width: auto;
     height: auto;
@@ -201,91 +212,48 @@
   }
 
   .snitch-cats__footer {
-    margin-top: 16px;
-    padding-inline-start: 112px;
+    margin-top: clamp(16px, 2vw, 24px);
   }
 
   .snitch-cats__shop-all {
-    font-family: var(--snitch-font);
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 24px;
-    color: #000000;
+    font-family: var(--nz-font);
+    font-size: var(--nz-fs-label);
+    font-weight: var(--nz-fw-bold);
+    line-height: var(--nz-lh-body);
+    letter-spacing: var(--nz-ls-caps);
+    color: var(--nz-red);
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
 
   .snitch-cats__shop-all:hover {
-    opacity: 0.6;
+    color: var(--nz-red-dark);
   }
 
+  /* Laptop: 4 per view */
+  @media screen and (max-width: 1199px) {
+    .snitch-cats__track { --cats-per-view: 4.4; }
+  }
+
+  /* Tablet: swipeable row */
+  @media screen and (max-width: 989px) {
+    .snitch-cats__track { --cats-per-view: 3.3; --cats-gap: 10px; }
+  }
+
+  /* Phone */
   @media screen and (max-width: 749px) {
-    .snitch-stack-heading {
-      font-size: 24px;
-      line-height: 26px;
-    }
-
-    .snitch-stack-heading__light {
-      font-size: 20px;
-      line-height: 29px;
-    }
-
-    .snitch-cats__header {
-      padding-inline-start: 12px;
+    .snitch-cats__track {
+      --cats-per-view: 2.4;
+      --cats-gap: 8px;
+      margin-inline: calc(var(--nz-gutter) * -1);
+      padding-inline: var(--nz-gutter);
+      scroll-padding-inline: var(--nz-gutter);
     }
 
     .snitch-cats__rule {
-      width: 100%;
-      margin: 16px 0 0;
-    }
-
-    .snitch-cats__track {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      margin-top: 1px;
-      overflow: visible;
-    }
-
-    .snitch-cats__tile {
-      aspect-ratio: 130 / 146;
-      padding: 16px 6px 12px;
-      background: #ffffff;
-      border: 0;
-      box-shadow: inset 0 0 0 0.5px #e3e3e3;
-    }
-
-    .snitch-cats__title-row {
-      gap: 6px;
-      min-height: 14px;
-    }
-
-    .snitch-cats__title {
-      font-size: 10px;
-      letter-spacing: 0;
-    }
-
-    .snitch-cats__badge {
-      padding: 3px 6px;
-      font-size: 6px;
-    }
-
-    .snitch-cats__media {
-      margin-top: 8px;
-    }
-
-    .snitch-cats__img {
-      max-width: 82%;
-    }
-
-    .snitch-cats__footer {
-      margin-top: 24px;
-      padding: 0;
-      text-align: center;
-    }
-
-    .snitch-cats__shop-all {
-      font-size: 14px;
-      line-height: 21px;
+      width: 96px;
+      margin-top: 10px;
     }
   }
 {% endstylesheet %}

@@ -17,7 +17,7 @@
       <h2 class="visually-hidden">{{ section.settings.heading }}</h2>
     {%- endif -%}
 
-    <div class="snitch-looks__viewport" data-snitch-carousel>
+    <div class="snitch-looks__viewport nz-container" data-snitch-carousel>
       <div class="snitch-looks__track" data-carousel-track>
         {%- for block in looks -%}
           {%- liquid
@@ -82,7 +82,8 @@
       const step = (dir) => {
         const card = track.firstElementChild;
         if (!card) return;
-        const width = card.getBoundingClientRect().width + 1;
+        const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+        const width = card.getBoundingClientRect().width + gap;
         const max = track.scrollWidth - track.clientWidth - 2;
         // Loop around at the ends, like Snitch
         if (dir > 0 && track.scrollLeft >= max) return track.scrollTo({ left: 0, behavior: 'smooth' });
@@ -107,8 +108,10 @@
   }
 
   .snitch-looks__track {
+    --looks-gap: 12px;
+    --looks-per-view: 3;
     display: flex;
-    gap: 1px;
+    gap: var(--looks-gap);
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
@@ -121,8 +124,8 @@
 
   .snitch-looks__card {
     position: relative;
-    flex: 0 0 calc((100% - 2px) / 3);
-    aspect-ratio: 479 / 630;
+    flex: 0 0 calc((100% - (var(--looks-per-view) - 1) * var(--looks-gap)) / var(--looks-per-view));
+    aspect-ratio: 3 / 4;
     overflow: hidden;
     background: #e9e6e1;
     color: #ffffff;
@@ -148,21 +151,23 @@
     transform: scale(1.03);
   }
 
-  /* Soft band behind the copy so white type reads on light saree photography */
+  /* Brand-tinted band behind the copy + a maroon fade at the foot of the card */
   .snitch-looks__card::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent 24%, rgb(0 0 0 / 0.16) 36%, rgb(0 0 0 / 0.16) 48%, transparent 62%);
+    background:
+      linear-gradient(180deg, transparent 24%, rgb(59 20 18 / 0.18) 36%, rgb(59 20 18 / 0.18) 50%, transparent 62%),
+      linear-gradient(0deg, rgb(59 20 18 / 0.55) 0%, transparent 22%);
     pointer-events: none;
   }
 
   .snitch-looks__copy {
     position: absolute;
     z-index: 1;
-    top: 36.5%;
-    left: 20px;
-    right: 22px;
+    top: 34%;
+    left: clamp(16px, 1.6vw, 24px);
+    right: clamp(16px, 1.6vw, 24px);
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -173,10 +178,10 @@
   .snitch-looks__title {
     display: block;
     width: min-content;
-    font-family: var(--snitch-font);
-    font-size: 40px;
-    font-weight: 500;
-    line-height: 36px;
+    font-family: var(--nz-font);
+    font-size: var(--nz-fs-display);
+    font-weight: var(--nz-fw-medium);
+    line-height: var(--nz-lh-display);
     letter-spacing: -0.02em;
     text-transform: uppercase;
     color: #ffffff;
@@ -184,12 +189,15 @@
 
   .snitch-looks__sub {
     display: block;
-    max-width: 10em;
+    max-width: 11em;
     margin-bottom: 2px;
-    font-family: var(--snitch-font);
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 18px;
+    padding-top: 8px;
+    border-top: 2px solid var(--nz-gold);
+    font-family: var(--nz-font);
+    font-size: var(--nz-fs-small);
+    font-weight: var(--nz-fw-regular);
+    line-height: var(--nz-lh-small);
+    letter-spacing: var(--nz-ls-caps);
     text-align: right;
     text-transform: uppercase;
     color: #ffffff;
@@ -198,60 +206,58 @@
   .snitch-looks__arrow {
     position: absolute;
     z-index: 2;
-    top: 40%;
+    top: 50%;
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     translate: 0 -50%;
-    color: #ffffff;
-    background: transparent;
+    color: var(--nz-red);
+    background: #ffffff;
     border: 0;
+    border-radius: 50%;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
     cursor: pointer;
-    filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.5));
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   .snitch-looks__arrow:hover {
-    opacity: 0.7;
+    color: #ffffff;
+    background: var(--nz-red);
   }
 
   .snitch-looks__arrow--prev {
-    left: 6px;
+    left: -20px;
   }
 
   .snitch-looks__arrow--next {
-    right: 6px;
+    right: -20px;
   }
 
+  /* Tablet: two cards per view */
+  @media screen and (max-width: 989px) {
+    .snitch-looks__track { --looks-per-view: 2; --looks-gap: 10px; }
+    .snitch-looks__arrow--prev { left: -12px; }
+    .snitch-looks__arrow--next { right: -12px; }
+  }
+
+  /* Phone: one card with a peek of the next, swipe to browse */
   @media screen and (max-width: 749px) {
-    .snitch-looks__card {
-      flex-basis: 100%;
-      aspect-ratio: 390 / 573;
+    .snitch-looks__track {
+      --looks-per-view: 1.15;
+      --looks-gap: 8px;
+      margin-inline: calc(var(--nz-gutter) * -1);
+      padding-inline: var(--nz-gutter);
+      scroll-padding-inline: var(--nz-gutter);
     }
 
     .snitch-looks__copy {
-      top: 13%;
-      left: 16px;
-      right: 16px;
-    }
-
-    .snitch-looks__title {
-      font-size: 34px;
-      line-height: 30px;
-    }
-
-    .snitch-looks__sub {
-      font-size: 13px;
-      line-height: 15px;
-    }
-
-    .snitch-looks__card::after {
-      background: linear-gradient(180deg, rgb(0 0 0 / 0.06) 6%, rgb(0 0 0 / 0.16) 15%, rgb(0 0 0 / 0.16) 26%, transparent 40%);
+      top: 12%;
     }
 
     .snitch-looks__arrow {
-      top: 50%;
+      display: none;
     }
   }
 {% endstylesheet %}

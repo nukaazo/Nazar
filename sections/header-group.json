@@ -6,44 +6,100 @@
  * or related systems. Please exercise caution as any changes
  * made to this file may be overwritten.
  * ------------------------------------------------------------
- */
-{
+ */{
   "type": "header",
   "name": "t:names.header",
   "sections": {
     "offer_countdown_bar": {
       "type": "offer-countdown-bar",
       "blocks": {
-        "offer_b2g1": {
+        "deal_monday": {
           "type": "offer",
           "settings": {
-            "text": "Buy 2 Get 1 Free",
+            "text": "Flash Sale: <strong>Buy 2 Get 1</strong> Free",
+            "day": "monday",
             "link": "shopify://collections/all"
           }
         },
-        "offer_shipping": {
+        "deal_tuesday": {
           "type": "offer",
           "settings": {
-            "text": "Free Express Shipping Across India",
+            "text": "Silk Tuesday: <strong>Flat 20% Off</strong> on Banarasi &amp; Kanjeevaram",
+            "day": "tuesday",
+            "link": "shopify://collections/all"
+          }
+        },
+        "deal_wednesday": {
+          "type": "offer",
+          "settings": {
+            "text": "Organza Day: <strong>Extra 10% Off</strong> on Organza Sarees",
+            "day": "wednesday",
+            "link": "shopify://collections/all"
+          }
+        },
+        "deal_thursday": {
+          "type": "offer",
+          "settings": {
+            "text": "Party Edit: <strong>Flat 25% Off</strong> on Sequin Sarees",
+            "day": "thursday",
+            "link": "shopify://collections/all"
+          }
+        },
+        "deal_friday": {
+          "type": "offer",
+          "settings": {
+            "text": "Festive Friday: <strong>Buy 2 Get 1</strong> Free",
+            "day": "friday",
+            "link": "shopify://collections/all"
+          }
+        },
+        "deal_saturday": {
+          "type": "offer",
+          "settings": {
+            "text": "Weekend Special: <strong>Free Express Shipping</strong> on All Orders",
+            "day": "saturday",
+            "link": "shopify://collections/all"
+          }
+        },
+        "deal_sunday": {
+          "type": "offer",
+          "settings": {
+            "text": "Bridal Sunday: <strong>Flat 15% Off</strong> on Bridal Sarees",
+            "day": "sunday",
+            "link": "shopify://collections/all"
+          }
+        },
+        "deal_every": {
+          "type": "offer",
+          "settings": {
+            "text": "Flash Sale: <strong>Buy 2 Get 1</strong> Free",
+            "day": "every",
             "link": "shopify://collections/all"
           }
         }
       },
       "block_order": [
-        "offer_b2g1",
-        "offer_shipping"
+        "deal_monday",
+        "deal_tuesday",
+        "deal_wednesday",
+        "deal_thursday",
+        "deal_friday",
+        "deal_saturday",
+        "deal_sunday",
+        "deal_every"
       ],
       "settings": {
-        "timer_mode": "first_visit",
+        "timer_mode": "midnight",
         "duration_minutes": 30,
         "after_expiry": "midnight",
         "timer_label": "Ends in",
         "midnight_label": "Ends tonight",
-        "campaign_id": "offer-1",
+        "campaign_id": "daily-deals",
         "rotate_speed": 5,
         "dismissible": false,
-        "background_color": "#0A0A0A",
-        "text_color": "#FFFFFF"
+        "background_color": "#A93731",
+        "text_color": "#FFFFFF",
+        "deal_label": "Today's deal"
       }
     },
     "header_section": {

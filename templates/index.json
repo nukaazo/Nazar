@@ -136,8 +136,8 @@
         "heading_bottom": "CATEGORY",
         "shop_all_label": "SHOP ALL",
         "shop_all_link": "shopify://collections/all",
-        "padding_top": 28,
-        "padding_bottom": 28
+        "padding_top": 40,
+        "padding_bottom": 48
       }
     },
     "promo_banner": {
@@ -147,7 +147,7 @@
         "alt": "Drape more, pay less — Buy 2 Get 1 Free on all sarees",
         "link": "shopify://collections/all",
         "padding_top": 0,
-        "padding_bottom": 32
+        "padding_bottom": 48
       }
     },
     "featured_looks": {
@@ -209,7 +209,7 @@
       "settings": {
         "heading": "Shop by occasion",
         "padding_top": 0,
-        "padding_bottom": 32
+        "padding_bottom": 48
       }
     },
     "saree_products": {
@@ -282,7 +282,7 @@
         "show_previews": true,
         "view_all_label": "VIEW ALL",
         "padding_top": 0,
-        "padding_bottom": 48
+        "padding_bottom": 64
       }
     },
     "price_tiles": {
@@ -318,7 +318,7 @@
       "settings": {
         "heading": "Shop by price",
         "padding_top": 0,
-        "padding_bottom": 52
+        "padding_bottom": 56
       }
     }
   },

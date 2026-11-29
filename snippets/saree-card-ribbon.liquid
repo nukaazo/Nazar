@@ -41,16 +41,16 @@
       overflow: hidden;
     }
 
-    /* Snitch ribbon: 140 x 19, #7C1515, 8px bold white, folded pink corner */
+    /* Offer ribbon: brand red strip with a gold folded corner; type from the xs token */
     .card-offer-ribbon {
       position: absolute;
       top: 0;
       left: 0;
       z-index: 4;
-      width: 140px;
-      max-width: calc(100% - 40px);
-      height: 19px;
-      background: var(--ribbon-bg, #7c1515);
+      min-width: 112px;
+      max-width: calc(100% - 48px);
+      height: 22px;
+      background: var(--ribbon-bg, #a93731);
       color: #ffffff;
       overflow: hidden;
       pointer-events: none;
@@ -63,7 +63,7 @@
       bottom: 0;
       width: 8px;
       height: 8px;
-      background: var(--ribbon-fold, #efd4ce);
+      background: var(--ribbon-fold, #d9a94e);
       clip-path: polygon(100% 0, 100% 100%, 0 100%);
     }
 
@@ -73,16 +73,17 @@
       height: 100%;
       display: grid;
       place-items: center;
-      padding: 2px 10px 0 6px;
+      padding: 1px 14px 0 10px;
     }
 
     .card-offer-ribbon__item {
       grid-area: 1 / 1;
       font-family: var(--snitch-font, var(--font-body--family));
-      font-size: 8px;
+      font-size: var(--nz-fs-xs, 10px);
       font-weight: 700;
       line-height: 1;
-      letter-spacing: 0;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       white-space: nowrap;
       opacity: 0;
       transform: translateY(4px);

@@ -40,14 +40,115 @@
       :root {
         --snitch-font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
         --snitch-black: #000000;
-        --snitch-coral: #e16e50;
-        --snitch-sale: #d33c3a;
-        --snitch-chip: #f3f3f3;
-        --snitch-tile: #f9f9f9;
-        --snitch-ribbon: #7c1515;
-        --snitch-ribbon-fold: #efd4ce;
-        --snitch-footer-bg: #f7eee8;
+
+        /* NAZAR brand palette */
+        --nz-red: #a93731;
+        --nz-red-dark: #7a231f;
+        --nz-red-tint: #fbeceb;
+        --nz-gold: #d9a94e;
+        --nz-gold-soft: #f6e6c4;
+        --nz-cream: #fbf6f0;
+        --nz-ink: #1a1a1a;
+        --nz-muted: #6b6b6b;
+        --nz-save: #1b7a43;
+        --nz-save-tint: #e6f4eb;
+        --nz-maroon: #3b1412;
+
+        /* Kept for existing components */
+        --snitch-coral: var(--nz-red);
+        --snitch-sale: var(--nz-red);
+        --snitch-chip: var(--nz-save-tint);
+        --snitch-tile: var(--nz-cream);
+        --snitch-ribbon: var(--nz-red);
+        --snitch-ribbon-fold: var(--nz-gold);
+        --snitch-footer-bg: var(--nz-maroon);
         --snitch-divider: rgb(0 0 0 / 0.1);
+
+        /* Layout: one gutter + max width shared by every homepage section */
+        --nz-gutter: 16px;
+        --nz-page-max: 1600px;
+        --nz-container: min(100% - (2 * var(--nz-gutter)), var(--nz-page-max));
+
+        /*
+          Type system — one family, four weights, fixed sizes per breakpoint.
+                               phone  tablet  laptop  desktop
+          display  (cards)       30     34      38      44    lh 0.95
+          h2       (sections)    24     28      32      36    lh 1.0
+          h2-light               20     24      30      36    lh 1.0
+          h3       (tile titles) 13     14      16      18    lh 1.2
+          label    (tabs, CTAs)  12     13      14      14    lh 1.5
+          body                   14     14      15      15    lh 1.5
+          small    (meta, chips) 12     12      13      13    lh 1.4
+          xs       (ribbons)     10     10      11      11    lh 1.2
+        */
+        --nz-font: var(--snitch-font);
+        --nz-fw-light: 300;
+        --nz-fw-regular: 400;
+        --nz-fw-medium: 500;
+        --nz-fw-bold: 700;
+
+        --nz-fs-display: 30px;
+        --nz-fs-h2: 24px;
+        --nz-fs-h2-light: 20px;
+        --nz-fs-h3: 13px;
+        --nz-fs-label: 12px;
+        --nz-fs-body: 14px;
+        --nz-fs-small: 12px;
+        --nz-fs-xs: 10px;
+
+        --nz-lh-display: 0.95;
+        --nz-lh-heading: 1;
+        --nz-lh-h3: 1.2;
+        --nz-lh-body: 1.5;
+        --nz-lh-small: 1.4;
+
+        --nz-ls-caps: 0.06em;
+        --nz-ls-tight: -0.01em;
+
+        /* Legacy aliases */
+        --nz-h-section: var(--nz-fs-h2);
+        --nz-h-section-light: var(--nz-fs-h2-light);
+        --nz-text-body: var(--nz-fs-body);
+      }
+
+      @media screen and (min-width: 750px) {
+        :root {
+          --nz-gutter: 24px;
+          --nz-fs-display: 34px;
+          --nz-fs-h2: 28px;
+          --nz-fs-h2-light: 24px;
+          --nz-fs-h3: 14px;
+          --nz-fs-label: 13px;
+        }
+      }
+
+      @media screen and (min-width: 990px) {
+        :root {
+          --nz-gutter: 32px;
+          --nz-fs-display: 38px;
+          --nz-fs-h2: 32px;
+          --nz-fs-h2-light: 30px;
+          --nz-fs-h3: 16px;
+          --nz-fs-label: 14px;
+          --nz-fs-body: 15px;
+          --nz-fs-small: 13px;
+          --nz-fs-xs: 11px;
+        }
+      }
+
+      @media screen and (min-width: 1200px) {
+        :root {
+          --nz-gutter: 48px;
+          --nz-fs-display: 44px;
+          --nz-fs-h2: 36px;
+          --nz-fs-h2-light: 36px;
+          --nz-fs-h3: 18px;
+        }
+      }
+
+      .nz-container {
+        width: var(--nz-container);
+        margin-inline: auto;
       }
 
       :root,

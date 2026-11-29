@@ -1,6 +1,10 @@
 {%- comment -%}
   Offer Countdown Bar: the top-most strip of the store.
 
+  Daily deals: every offer has a "Show on" day. The visitor's browser keeps only the offers
+  for today's weekday (plus "Every day" offers when no day-specific deal exists), so the bar
+  always shows the current day's deal. Pair it with the "Count down to midnight" timer.
+
   Timer modes:
   - first_visit: each browser gets a personal window (default 30 min) that starts on its
     first visit of the day. The window resets every calendar day (visitor's local time).
@@ -33,6 +37,12 @@
     aria-label="Offer"
   >
     <div class="offer-bar__inner">
+      {%- if section.settings.deal_label != blank -%}
+        <span class="offer-bar__tag">
+          <span class="offer-bar__tag-day" data-deal-day></span>
+          {{- section.settings.deal_label -}}
+        </span>
+      {%- endif -%}
       <div class="offer-bar__messages" aria-live="polite">
         {%- for block in offers -%}
           {%- liquid
@@ -44,6 +54,7 @@
           <{{ tag }}
             class="offer-bar__message"
             data-offer-index="{{ forloop.index0 }}"
+            data-offer-day="{{ block.settings.day | default: 'every' }}"
             {% if tag == 'a' %}
               href="{{ block.settings.link }}"
             {% endif %}
@@ -75,6 +86,27 @@
 
     <template data-midnight-label>{{ section.settings.midnight_label }}</template>
   </offer-countdown-bar>
+
+  <script>
+    /* Keep only today's deal(s) before the bar starts rotating, so there is no flash of other days. */
+    (() => {
+      const bar = document.currentScript.previousElementSibling;
+      if (!bar || bar.hasAttribute('data-design-mode')) return;
+      const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const today = days[new Date().getDay()];
+      const all = [...bar.querySelectorAll('[data-offer-day]')];
+      const todays = all.filter((m) => m.dataset.offerDay === today);
+      const keep = todays.length ? todays : all.filter((m) => m.dataset.offerDay === 'every');
+      if (!keep.length) return;
+      all.forEach((m) => { if (!keep.includes(m)) m.remove(); });
+      keep.forEach((m, i) => {
+        m.dataset.offerIndex = String(i);
+        if (i === 0) m.removeAttribute('aria-hidden'); else m.setAttribute('aria-hidden', 'true');
+      });
+      const dayEl = bar.querySelector('[data-deal-day]');
+      if (dayEl && todays.length) dayEl.textContent = today.charAt(0).toUpperCase() + today.slice(1) + ' · ';
+    })();
+  </script>
 {%- endif -%}
 
 {% stylesheet %}
@@ -87,11 +119,28 @@
     color: var(--offer-text);
     background: var(--offer-bg);
     font-family: var(--font-body--family);
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: clamp(0.75rem, 0.7rem + 0.25vw, 0.9375rem);
+    font-weight: 400;
+    letter-spacing: 0.01em;
     transition: opacity 0.3s ease;
+  }
+
+  .offer-bar strong {
+    font-weight: 700;
+  }
+
+  .offer-bar__tag {
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--nz-gold-soft, #f6e6c4);
+    color: var(--nz-red-dark, #7a231f);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .offer-bar[data-state='hidden'] {
@@ -107,8 +156,8 @@
     align-items: center;
     justify-content: center;
     gap: 14px;
-    min-height: 36px;
-    padding: 8px 44px;
+    min-height: 42px;
+    padding: 8px var(--nz-gutter, 44px);
   }
 
   .offer-bar__messages {
@@ -160,7 +209,10 @@
   }
 
   .offer-bar__clock {
-    font-weight: 600;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: rgb(0 0 0 / 0.18);
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.06em;
   }
@@ -193,8 +245,13 @@
     }
 
     .offer-bar__inner {
-      gap: 10px;
-      padding: 6px 36px;
+      gap: 8px;
+      min-height: 38px;
+      padding: 6px 12px;
+    }
+
+    .offer-bar__tag {
+      display: none;
     }
 
     .offer-bar__timer {
@@ -219,7 +276,7 @@
 {
   "name": "Offer countdown bar",
   "class": "offer-countdown-section",
-  "max_blocks": 4,
+  "max_blocks": 10,
   "settings": [
     {
       "type": "header",
@@ -258,6 +315,13 @@
       ],
       "default": "midnight",
       "visible_if": "{{ section.settings.timer_mode == 'first_visit' }}"
+    },
+    {
+      "type": "text",
+      "id": "deal_label",
+      "label": "Deal tag",
+      "info": "Small pill before the message. Today's weekday is added in front, e.g. MONDAY · TODAY'S DEAL. Leave empty to hide.",
+      "default": "Today's deal"
     },
     {
       "type": "text",
@@ -308,7 +372,7 @@
       "type": "color",
       "id": "background_color",
       "label": "Background",
-      "default": "#0A0A0A"
+      "default": "#A93731"
     },
     {
       "type": "color",
@@ -328,6 +392,23 @@
           "label": "Message",
           "info": "Keep it short, e.g. \"Buy 2 Get 1 Free\".",
           "default": "Buy 2 Get 1 Free"
+        },
+        {
+          "type": "select",
+          "id": "day",
+          "label": "Show on",
+          "info": "Day-specific deals replace \"Every day\" offers on their day.",
+          "options": [
+            { "value": "every", "label": "Every day" },
+            { "value": "monday", "label": "Monday" },
+            { "value": "tuesday", "label": "Tuesday" },
+            { "value": "wednesday", "label": "Wednesday" },
+            { "value": "thursday", "label": "Thursday" },
+            { "value": "friday", "label": "Friday" },
+            { "value": "saturday", "label": "Saturday" },
+            { "value": "sunday", "label": "Sunday" }
+          ],
+          "default": "every"
         },
         {
           "type": "url",

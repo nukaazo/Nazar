@@ -14,7 +14,7 @@
     aria-label="{{ section.settings.heading | default: 'Shop by price' | escape }}"
   >
     <h2 class="visually-hidden">{{ section.settings.heading | default: 'Shop by price' }}</h2>
-    <div class="snitch-price__row">
+    <div class="snitch-price__row nz-container">
       {%- for block in tiles -%}
         {%- liquid
           assign b = block.settings
@@ -73,12 +73,12 @@
   .snitch-price__row {
     display: flex;
     justify-content: center;
-    gap: 4px;
+    gap: 12px;
   }
 
   .snitch-price__tile {
     position: relative;
-    flex: 0 0 240px;
+    flex: 0 0 280px;
     aspect-ratio: 1;
     overflow: hidden;
     display: flex;
@@ -148,42 +148,38 @@
   }
 
   .snitch-price__title {
-    font-family: var(--snitch-font);
-    font-size: 20px;
-    font-weight: 300;
-    line-height: 18px;
-    letter-spacing: -0.01em;
+    font-family: var(--nz-font);
+    font-size: calc(var(--nz-fs-h3) * 1.15);
+    font-weight: var(--nz-fw-light);
+    line-height: var(--nz-lh-display);
+    letter-spacing: var(--nz-ls-tight);
     text-transform: uppercase;
     overflow-wrap: anywhere;
   }
 
   .snitch-price__amount {
-    font-family: var(--snitch-font);
-    font-size: 24px;
-    font-weight: 700;
-    line-height: 24px;
+    font-family: var(--nz-font);
+    font-size: calc(var(--nz-fs-h3) * 1.4);
+    font-weight: var(--nz-fw-bold);
+    line-height: 1;
     letter-spacing: -0.02em;
+    color: var(--nz-red);
+  }
+
+  @media screen and (max-width: 989px) {
+    .snitch-price__tile {
+      flex-basis: 240px;
+    }
   }
 
   @media screen and (max-width: 749px) {
     .snitch-price__row {
-      gap: 12px;
-      padding-inline: 12px;
+      gap: 8px;
     }
 
     .snitch-price__tile {
       flex: 1 1 0;
       min-width: 0;
-    }
-
-    .snitch-price__title {
-      font-size: 15px;
-      line-height: 14px;
-    }
-
-    .snitch-price__amount {
-      font-size: 18px;
-      line-height: 18px;
     }
   }
 {% endstylesheet %}

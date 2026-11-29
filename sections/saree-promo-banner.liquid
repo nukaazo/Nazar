@@ -13,7 +13,7 @@
   class="snitch-promo"
   style="--promo-pt: {{ section.settings.padding_top }}px; --promo-pb: {{ section.settings.padding_bottom }}px;"
 >
-  <a href="{{ link }}" class="snitch-promo__link" aria-label="{{ alt | escape }}">
+  <a href="{{ link }}" class="snitch-promo__link nz-container" aria-label="{{ alt | escape }}">
     {%- if section.settings.image != blank -%}
       <picture>
         {%- if section.settings.image_mobile != blank -%}
@@ -60,7 +60,6 @@
 
   .snitch-promo__link {
     display: block;
-    width: 100%;
     aspect-ratio: 1440 / 400;
     overflow: hidden;
     background: #111111;
