@@ -20,7 +20,7 @@
         <div class="express-checkout__card">
           <div class="express-checkout__card-head">
             <h2>1. Contact &amp; Delivery Address</h2>
-            <a href="{{ routes.all_products_collection_url }}?view=account&amp;return_to={{ routes.cart_url | append: '?view=checkout' | url_encode }}" id="CheckoutAuthHintLink" class="express-checkout__account-link">
+            <a href="{{ routes.account_login_url }}?return_url={{ routes.cart_url | append: '?view=checkout' | url_encode }}" id="CheckoutAuthHintLink" class="express-checkout__account-link">
               Sign in for Saved Addresses →
             </a>
           </div>
@@ -96,7 +96,7 @@
       <p id="ConfirmedSummaryText" class="express-checkout__confirm-text"></p>
       <div id="ConfirmedOrderMeta" class="express-checkout__confirm-box"></div>
       <div class="express-checkout__confirmed-actions">
-        <a href="{{ routes.all_products_collection_url }}?view=account#orders" class="button">View Order in Account →</a>
+        <a href="{{ routes.account_url }}" class="button">View Order in Account →</a>
         <a href="{{ routes.all_products_collection_url }}" class="express-checkout__secondary-btn">Continue Shopping</a>
       </div>
     </div>
@@ -131,7 +131,7 @@
         </form>
 
         <div class="express-checkout__modal-foot">
-          <a href="{{ routes.all_products_collection_url }}?view=account&amp;return_to={{ routes.cart_url | append: '?view=checkout' | url_encode }}" class="express-checkout__modal-alt">
+          <a href="{{ routes.account_login_url }}?return_url={{ routes.cart_url | append: '?view=checkout' | url_encode }}" class="express-checkout__modal-alt">
             Or open full Account Hub &rarr;
           </a>
         </div>
@@ -229,10 +229,10 @@
         const returnParam = encodeURIComponent('{{ routes.cart_url }}?view=checkout');
         if (user?.phone) {
           authLink.textContent = `Manage Addresses (+91 ${user.phone}) →`;
-          authLink.href = `{{ routes.all_products_collection_url }}?view=account&return_to=${returnParam}#addresses`;
+          authLink.href = `{{ routes.account_url }}/addresses`;
         } else {
           authLink.textContent = 'Sign in for Saved Addresses →';
-          authLink.href = `{{ routes.all_products_collection_url }}?view=account&return_to=${returnParam}`;
+          authLink.href = `{{ routes.account_login_url }}?return_url=${returnParam}`;
         }
       }
 

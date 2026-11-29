@@ -60,7 +60,7 @@
   {% if cart.empty? or force_empty %}
     {%- liquid
       assign nz_shop_url = settings.empty_cart_button_link | default: routes.all_products_collection_url
-      assign nz_login_url = routes.all_products_collection_url | append: '?view=account&return_to=' | append: routes.cart_url
+      assign nz_login_url = routes.account_login_url | append: '?return_url=' | append: routes.cart_url
     -%}
     <div class="nz-cart-empty" data-nz-cart-empty>
       <span class="nz-cart-empty__icon" aria-hidden="true">
