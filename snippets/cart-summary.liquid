@@ -252,6 +252,8 @@
   </div>
 </div>
 
+<div class="nz-cart-delivery" data-nazar-cart-delivery hidden></div>
+
 <div class="cart__ctas">
   <button
     type="submit"
@@ -609,5 +611,79 @@
     .cart-summary--extend {
       height: 100%;
     }
+  }
+
+  .nz-cart-delivery {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    margin-block: 10px 4px;
+    border: 1px solid #e4e4e4;
+    background: #ffffff;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #111111;
+  }
+
+  .nz-cart-delivery__row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .nz-cart-delivery__main {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .nz-cart-delivery__eyebrow {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1f6b3b;
+    margin-bottom: 2px;
+  }
+
+  .nz-cart-delivery__addr {
+    margin: 0;
+    color: #222222;
+    word-break: break-word;
+  }
+
+  .nz-cart-delivery__action {
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #111111;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .nz-cart-delivery__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .nz-cart-delivery__chip {
+    border: 1px solid #d4d4d4;
+    background: #fafafa;
+    color: #111111;
+    padding: 4px 9px;
+    font-size: 0.7rem;
+    cursor: pointer;
+  }
+
+  .nz-cart-delivery__chip.is-active {
+    background: #111111;
+    color: #ffffff;
+    border-color: #111111;
   }
 {% endstylesheet %}

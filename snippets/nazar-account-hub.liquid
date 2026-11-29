@@ -548,6 +548,7 @@
         .join('');
     };
 
+    let seenLoggedOutOnHub = false;
     const renderAccount = () => {
       const store = window.NazarStore;
       if (!store) return;
@@ -555,13 +556,14 @@
       const user = store.getUser();
       const isSignedIn = Boolean(user && (user.phone || user.customerId || user.source === 'shopify' || user.source === 'kwikpass'));
       if (!isSignedIn) {
+        seenLoggedOutOnHub = true;
         outView.hidden = false;
         outView.style.display = '';
         inView.hidden = true;
         inView.style.display = 'none';
         return;
       }
-      if (explicitReturnTo) {
+      if (seenLoggedOutOnHub && explicitReturnTo) {
         clearPostLoginReturn();
         window.location.replace(explicitReturnTo);
         return;

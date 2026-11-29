@@ -115,6 +115,74 @@ const getKwikPassSession = () => {
   return null;
 };
 
+const INDIA_STATE_NAMES = {
+  dl: 'Delhi', delhi: 'Delhi', 'new delhi': 'Delhi',
+  hr: 'Haryana', haryana: 'Haryana', gurugram: 'Haryana', gurgaon: 'Haryana', faridabad: 'Haryana',
+  up: 'Uttar Pradesh', 'uttar pradesh': 'Uttar Pradesh', noida: 'Uttar Pradesh', ghaziabad: 'Uttar Pradesh', lucknow: 'Uttar Pradesh',
+  mh: 'Maharashtra', maharashtra: 'Maharashtra', mumbai: 'Maharashtra', pune: 'Maharashtra', nagpur: 'Maharashtra', thane: 'Maharashtra',
+  ka: 'Karnataka', karnataka: 'Karnataka', bengaluru: 'Karnataka', bangalore: 'Karnataka', mysuru: 'Karnataka',
+  tn: 'Tamil Nadu', 'tamil nadu': 'Tamil Nadu', chennai: 'Tamil Nadu', coimbatore: 'Tamil Nadu',
+  ts: 'Telangana', tg: 'Telangana', telangana: 'Telangana', hyderabad: 'Telangana',
+  ap: 'Andhra Pradesh', 'andhra pradesh': 'Andhra Pradesh', vishakhapatnam: 'Andhra Pradesh', vijayawada: 'Andhra Pradesh',
+  gj: 'Gujarat', gujarat: 'Gujarat', ahmedabad: 'Gujarat', surat: 'Gujarat', vadodara: 'Gujarat',
+  rj: 'Rajasthan', rajasthan: 'Rajasthan', jaipur: 'Rajasthan', udaipur: 'Rajasthan', jodhpur: 'Rajasthan',
+  wb: 'West Bengal', 'west bengal': 'West Bengal', kolkata: 'West Bengal',
+  pb: 'Punjab', punjab: 'Punjab', ludhiana: 'Punjab', amritsar: 'Punjab', mohali: 'Punjab',
+  ch: 'Chandigarh', chandigarh: 'Chandigarh',
+  kl: 'Kerala', kerala: 'Kerala', kochi: 'Kerala', trivandrum: 'Kerala',
+  mp: 'Madhya Pradesh', 'madhya pradesh': 'Madhya Pradesh', bhopal: 'Madhya Pradesh', indore: 'Madhya Pradesh',
+  br: 'Bihar', bihar: 'Bihar', patna: 'Bihar',
+  or: 'Odisha', od: 'Odisha', odisha: 'Odisha', bhubaneswar: 'Odisha',
+  as: 'Assam', assam: 'Assam', guwahati: 'Assam',
+  jh: 'Jharkhand', jharkhand: 'Jharkhand', ranchi: 'Jharkhand',
+  uk: 'Uttarakhand', ut: 'Uttarakhand', uttarakhand: 'Uttarakhand', dehradun: 'Uttarakhand',
+  hp: 'Himachal Pradesh', 'himachal pradesh': 'Himachal Pradesh', shimla: 'Himachal Pradesh',
+  jk: 'Jammu and Kashmir', 'jammu and kashmir': 'Jammu and Kashmir', srinagar: 'Jammu and Kashmir',
+  ga: 'Goa', goa: 'Goa', panaji: 'Goa',
+  cg: 'Chhattisgarh', chhattisgarh: 'Chhattisgarh', raipur: 'Chhattisgarh',
+};
+
+const pinPrefixToProvince = (pin) => {
+  const n = Number(String(pin || '').slice(0, 2));
+  if (!n) return '';
+  if (n === 11) return 'Delhi';
+  if (n === 12 || n === 13) return 'Haryana';
+  if (n === 14 || n === 15) return 'Punjab';
+  if (n === 16) return 'Chandigarh';
+  if (n === 17) return 'Himachal Pradesh';
+  if (n === 18 || n === 19) return 'Jammu and Kashmir';
+  if (n >= 20 && n <= 28) return 'Uttar Pradesh';
+  if (n >= 30 && n <= 34) return 'Rajasthan';
+  if (n >= 36 && n <= 39) return 'Gujarat';
+  if (n >= 40 && n <= 44) return 'Maharashtra';
+  if (n >= 45 && n <= 48) return 'Madhya Pradesh';
+  if (n === 49) return 'Chhattisgarh';
+  if (n === 50) return 'Telangana';
+  if (n >= 51 && n <= 53) return 'Andhra Pradesh';
+  if (n >= 56 && n <= 59) return 'Karnataka';
+  if (n >= 60 && n <= 64) return 'Tamil Nadu';
+  if (n >= 67 && n <= 69) return 'Kerala';
+  if (n >= 70 && n <= 74) return 'West Bengal';
+  if (n >= 75 && n <= 77) return 'Odisha';
+  if (n === 78) return 'Assam';
+  if (n >= 80 && n <= 85) return 'Bihar';
+  return '';
+};
+
+const resolveIndiaCityState = (cityRaw, pincode) => {
+  const parts = String(cityRaw || '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const city = parts[0] || '';
+  const stateToken = (parts[1] || parts[0] || '').toLowerCase();
+  const province =
+    INDIA_STATE_NAMES[stateToken] ||
+    INDIA_STATE_NAMES[city.toLowerCase()] ||
+    pinPrefixToProvince(pincode);
+  return { city, province };
+};
+
 const readStore = (key, fallback = []) => {
   try {
     const raw = localStorage.getItem(key);
@@ -313,10 +381,51 @@ const NazarStore = {
     return true;
   },
 
-  /** Add, then go straight to Shopify checkout. */
+  buildCheckoutUrl({ address } = {}) {
+    try {
+      const user = this.getUser();
+      const addrs = this.getAddresses();
+      const addr = address || addrs.find((a) => a.isDefault) || addrs[0] || null;
+      const params = new URLSearchParams();
+
+      const email = String(user?.email || '').trim();
+      if (email && email.includes('@')) {
+        params.set('checkout[email]', email);
+      }
+
+      const rawName = String(addr?.name || (user?.name && user.name !== 'NAZAR Member' ? user.name : '') || '').trim();
+      if (rawName) {
+        const nameParts = rawName.split(/\s+/).filter(Boolean);
+        if (nameParts[0]) params.set('checkout[shipping_address][first_name]', nameParts[0]);
+        if (nameParts.length > 1) params.set('checkout[shipping_address][last_name]', nameParts.slice(1).join(' '));
+      }
+
+      const phoneDigits = String(addr?.phone || user?.phone || '').replace(/\D/g, '').slice(-10);
+      if (/^[6-9][0-9]{9}$/.test(phoneDigits)) {
+        params.set('checkout[shipping_address][phone]', `+91${phoneDigits}`);
+      }
+
+      if (addr) {
+        params.set('checkout[shipping_address][country]', 'India');
+        if (addr.address) params.set('checkout[shipping_address][address1]', String(addr.address).trim());
+        const pin = String(addr.pincode || '').replace(/\D/g, '').slice(0, 6);
+        if (pin) params.set('checkout[shipping_address][zip]', pin);
+        const { city, province } = resolveIndiaCityState(addr.city, pin);
+        if (city) params.set('checkout[shipping_address][city]', city);
+        if (province) params.set('checkout[shipping_address][province]', province);
+      }
+
+      const qs = params.toString();
+      return qs ? `/checkout?${qs}` : '/checkout';
+    } catch {
+      return '/checkout';
+    }
+  },
+
+  /** Add, then go straight to Shopify checkout with saved KwikPass contact/address prefill. */
   async buyNow(item) {
     const ok = await this.addToBag(item, { openToast: false });
-    if (ok) window.location.href = '/checkout';
+    if (ok) window.location.href = this.buildCheckoutUrl();
   },
 
   /** One-time move of the old browser-only bag into the real cart. */
@@ -605,6 +714,54 @@ const NazarStore = {
         drawerLbl.textContent = signedIn ? (user.phone ? `${user.name || 'Account'} (+91 ${user.phone})` : (user.name || 'My Account')) : 'Login / My Account';
       }
     });
+
+    const addrs = this.getAddresses();
+    const activeAddr = addrs.find((a) => a.isDefault) || addrs[0] || null;
+    document.querySelectorAll('[data-nazar-cart-delivery]').forEach((box) => {
+      box.hidden = false;
+      if (activeAddr) {
+        const chips =
+          addrs.length > 1
+            ? `<div class="nz-cart-delivery__chips">${addrs
+                .slice(0, 4)
+                .map(
+                  (a) =>
+                    `<button type="button" class="nz-cart-delivery__chip ${a.id === activeAddr.id ? 'is-active' : ''}" data-cart-pick-addr="${escapeHtml(a.id)}">${escapeHtml(a.label || 'Home')} · ${escapeHtml(a.pincode || '')}</button>`
+                )
+                .join('')}</div>`
+            : '';
+        box.innerHTML = `
+          <div class="nz-cart-delivery__row">
+            <div class="nz-cart-delivery__main">
+              <span class="nz-cart-delivery__eyebrow">Auto-filling checkout · ${escapeHtml(activeAddr.label || 'Saved Address')}</span>
+              <p class="nz-cart-delivery__addr">${escapeHtml(activeAddr.name || user?.name || '')}${activeAddr.address ? ` — ${escapeHtml(activeAddr.address)}` : ''}${activeAddr.city ? `, ${escapeHtml(activeAddr.city)}` : ''}${activeAddr.pincode ? ` ${escapeHtml(activeAddr.pincode)}` : ''}</p>
+            </div>
+            <a href="/pages/account?return_to=%2Fcart#addresses" class="nz-cart-delivery__action">Change</a>
+          </div>
+          ${chips}
+        `;
+      } else if (signedIn) {
+        box.innerHTML = `
+          <div class="nz-cart-delivery__row">
+            <div class="nz-cart-delivery__main">
+              <span class="nz-cart-delivery__eyebrow">Signed in${user?.phone ? ` (+91 ${escapeHtml(user.phone)})` : ''}</span>
+              <p class="nz-cart-delivery__addr">Save a delivery address once to auto-fill every checkout.</p>
+            </div>
+            <a href="/pages/account?return_to=%2Fcart#addresses" class="nz-cart-delivery__action">+ Add Address</a>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="nz-cart-delivery__row">
+            <div class="nz-cart-delivery__main">
+              <span class="nz-cart-delivery__eyebrow">Faster Checkout</span>
+              <p class="nz-cart-delivery__addr">Sign in with Mobile OTP to auto-fill your saved address.</p>
+            </div>
+            <a href="/pages/account?return_to=%2Fcart" class="nz-cart-delivery__action" data-nazar-login-link data-nazar-login-target="/cart">Sign In →</a>
+          </div>
+        `;
+      }
+    });
   },
 
   formatINR,
@@ -711,13 +868,58 @@ if (!window.__nazarGlobalStoreEvents) {
             const n = cart?.totalQuantity ?? detail?.itemCount;
             if (typeof n === 'number') NazarStore.setCartCount(n);
             else NazarStore.refreshCart();
+            NazarStore.syncUI();
           })
           .catch(() => NazarStore.refreshCart());
       });
     })
     .catch(() => {});
 
+  window.addEventListener('nazar:user-updated', () => NazarStore.syncUI());
+  window.addEventListener('nazar:addresses-updated', () => NazarStore.syncUI());
+
+  // Intercept cart form checkout submit so KwikPass profile & saved address pre-fill Shopify Checkout.
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.id !== 'cart-form' || event.defaultPrevented) return;
+    if (event.submitter && event.submitter.getAttribute('name') && event.submitter.getAttribute('name') !== 'checkout') return;
+    const targetUrl = NazarStore.buildCheckoutUrl();
+    if (targetUrl === '/checkout') return;
+    event.preventDefault();
+    const noteEl = document.querySelector('#cart-note, textarea[name="note"]');
+    if (noteEl && noteEl.value !== noteEl.defaultValue) {
+      fetch('/cart/update.js', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note: noteEl.value }),
+      })
+        .catch(() => {})
+        .finally(() => {
+          window.location.href = targetUrl;
+        });
+      return;
+    }
+    window.location.href = targetUrl;
+  });
+
   document.addEventListener('click', (event) => {
+    const pickAddr = event.target.closest('[data-cart-pick-addr]');
+    if (pickAddr) {
+      event.preventDefault();
+      NazarStore.setDefaultAddress(pickAddr.getAttribute('data-cart-pick-addr'));
+      NazarStore.syncUI();
+      return;
+    }
+
+    const checkoutLink = event.target.closest('a[href="/checkout"], a[href="/checkout/"]');
+    if (checkoutLink) {
+      const targetUrl = NazarStore.buildCheckoutUrl();
+      if (targetUrl !== '/checkout') {
+        event.preventDefault();
+        window.location.href = targetUrl;
+      }
+      return;
+    }
     const wishBtn = event.target.closest('[data-wishlist-toggle]');
     if (wishBtn) {
       event.preventDefault();
