@@ -270,6 +270,35 @@
 
 <script>
   (() => {
+    // Real Shopify customer session (e.g. logged in via GoKwik KwikPass). null when logged out.
+    const shopifyCustomer = {% if customer %}{
+      id: {{ customer.id | json }},
+      name: {{ customer.name | json }},
+      email: {{ customer.email | json }},
+      phone: {{ customer.phone | default: customer.default_address.phone | json }},
+    }{% else %}null{% endif %};
+
+    // Keep the theme's local user in step with the Shopify session.
+    const syncShopifyCustomer = (store) => {
+      const current = store.getUser();
+      if (shopifyCustomer) {
+        if (current?.source === 'shopify' && current.customerId === shopifyCustomer.id) return;
+        const phone = String(shopifyCustomer.phone || '').replace(/\D/g, '').slice(-10);
+        store.setUser({
+          source: 'shopify',
+          customerId: shopifyCustomer.id,
+          phone,
+          fullPhone: phone ? `+91 ${phone}` : '',
+          name: shopifyCustomer.name || current?.name || 'NAZAR Member',
+          email: shopifyCustomer.email || '',
+          loggedInAt: new Date().toISOString(),
+        });
+      } else if (current?.source === 'shopify') {
+        // Shopify session ended (logged out elsewhere): drop the stale local session.
+        store.logout();
+      }
+    };
+
     const outView = document.getElementById('AccSignedOutView');
     const inView = document.getElementById('AccSignedInView');
     const stepPhone = document.getElementById('AccLoginStepPhone');
@@ -538,8 +567,9 @@
     const renderAccount = () => {
       const store = window.NazarStore;
       if (!store) return;
+      syncShopifyCustomer(store);
       const user = store.getUser();
-      if (!user || !user.phone) {
+      if (!user || !(user.phone || user.source === 'shopify')) {
         outView.hidden = false;
         outView.style.display = '';
         inView.hidden = true;
@@ -561,8 +591,10 @@
 
       document.getElementById('AccAvatarInitials').textContent = initials;
       document.getElementById('AccHeaderGreeting').textContent = displayName;
-      document.getElementById('AccHeaderMeta').textContent = `+91 ${user.phone}${user.email ? ' · ' + user.email : ''}`;
-      document.getElementById('ProfPhone').value = `+91 ${user.phone}`;
+      document.getElementById('AccHeaderMeta').textContent = [user.phone ? `+91 ${user.phone}` : '', user.email || '']
+        .filter(Boolean)
+        .join(' · ');
+      document.getElementById('ProfPhone').value = user.phone ? `+91 ${user.phone}` : '';
       document.getElementById('ProfName').value = user.name || '';
       document.getElementById('ProfEmail').value = user.email || '';
 
@@ -637,6 +669,11 @@
       if (!ok) return;
       setPanelOpen(false);
       window.NazarStore?.logout();
+      if (shopifyCustomer) {
+        // End the real Shopify / KwikPass session too.
+        window.location.href = '{{ routes.account_logout_url }}';
+        return;
+      }
       stepOtp.hidden = true;
       stepPhone.hidden = false;
       renderAccount();

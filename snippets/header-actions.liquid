@@ -109,41 +109,18 @@
     <span class="header-wishlist-badge" data-wishlist-count hidden>0</span>
   </a>
 
-  {% if shop.customer_accounts_enabled and customer %}
-    {% liquid
-      assign account_actions_style = ''
-      if display_style == 'text' and section
-        assign actions_font = section.settings.actions_font | default: 'body'
-        assign font_obj = settings.type_heading_font
-        case actions_font
-          when 'body'
-            assign font_obj = settings.type_body_font
-          when 'subheading'
-            assign font_obj = settings.type_subheading_font
-          when 'accent'
-            assign font_obj = settings.type_accent_font
-        endcase
-        assign font_family = font_obj.family | append: ', ' | append: font_obj.fallback_families
-        assign font_family_safe = font_family | replace: '"', "'"
-        assign account_actions_style = '--header-actions-font-family: ' | append: font_family_safe | append: '; --header-actions-font-weight: ' | append: font_obj.weight | append: ';'
-      endif
-    %}
-    <div
-      class="account-button header-actions__action{% if display_style == 'text' %} account-button--text{% endif %} color-custom-popover"
-    >
-      <shopify-account
-        menu="{{ customer_account_menu }}"
-        {% if account_actions_style != blank %}
-          style="{{ account_actions_style }}"
-        {% endif %}
-      >
-        <div class="account-button__fallback"></div>
-      </shopify-account>
-    </div>
-  {% else %}
-    <a
-      href="{{ routes.account_login_url }}"
-      class="header-actions__action header-actions__account-trigger"
+  {%- liquid
+    assign nz_account_page_url = routes.all_products_collection_url | append: '?view=account'
+    assign nz_account_page_url_encoded = nz_account_page_url | url_encode
+    if customer
+      assign nz_account_href = nz_account_page_url
+    else
+      assign nz_account_href = routes.account_login_url | append: '?return_url=' | append: nz_account_page_url_encoded
+    endif
+  -%}
+  <a
+      href="{{ nz_account_href }}"
+      class="header-actions__action header-actions__account-trigger{% if customer %} is-signed-in{% endif %}"
       aria-label="Account & Orders"
       title="Account & Orders"
     >
@@ -152,7 +129,6 @@
       </span>
       <span class="header-account-dot" aria-hidden="true"></span>
     </a>
-  {% endif %}
 
   <span
     ref="liveRegion"

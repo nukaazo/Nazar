@@ -96,7 +96,7 @@
       <p id="ConfirmedSummaryText" class="express-checkout__confirm-text"></p>
       <div id="ConfirmedOrderMeta" class="express-checkout__confirm-box"></div>
       <div class="express-checkout__confirmed-actions">
-        <a href="{{ routes.account_url }}" class="button">View Order in Account →</a>
+        <a href="{{ routes.all_products_collection_url }}?view=account#orders" class="button">View Order in Account →</a>
         <a href="{{ routes.all_products_collection_url }}" class="express-checkout__secondary-btn">Continue Shopping</a>
       </div>
     </div>
@@ -227,9 +227,9 @@
       const authLink = document.getElementById('CheckoutAuthHintLink');
       if (authLink) {
         const returnParam = encodeURIComponent('{{ routes.cart_url }}?view=checkout');
-        if (user?.phone) {
+        if (user?.phone || {% if customer %}true{% else %}false{% endif %}) {
           authLink.textContent = `Manage Addresses (+91 ${user.phone}) →`;
-          authLink.href = `{{ routes.account_url }}/addresses`;
+          authLink.href = `{{ routes.all_products_collection_url }}?view=account#addresses`;
         } else {
           authLink.textContent = 'Sign in for Saved Addresses →';
           authLink.href = `{{ routes.account_login_url }}?return_url=${returnParam}`;
