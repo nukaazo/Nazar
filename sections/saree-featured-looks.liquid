@@ -61,8 +61,8 @@
 
 {% stylesheet %}
   .featured-looks {
-    background: #ebe7df;
-    color: #141414;
+    background: #ffffff;
+    color: #111111;
   }
 
   .featured-looks__container {
@@ -79,7 +79,7 @@
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #141414;
+    color: #111111;
   }
 
   .featured-looks__grid {
@@ -93,7 +93,7 @@
     display: block;
     aspect-ratio: 4 / 5;
     overflow: hidden;
-    background: #141414;
+    background: #111111;
     text-decoration: none;
   }
 
@@ -129,22 +129,21 @@
     z-index: 2;
     display: inline-flex;
     align-items: center;
-    padding: 0 0 4px;
-    border-bottom: 1.5px solid #ebe7df;
+    padding: 0;
     background: transparent;
-    color: #ebe7df;
+    color: #ffffff;
     font-family: var(--font-body--family);
-    font-size: clamp(0.875rem, 1.3vw, 1.125rem);
+    font-size: clamp(0.95rem, 1.45vw, 1.25rem);
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
     text-transform: uppercase;
     white-space: nowrap;
-    transition: color 0.25s ease, border-color 0.25s ease;
+    transition: opacity 0.25s ease;
   }
 
   .featured-looks__card:hover .featured-looks__btn {
-    color: #ffffff;
-    border-color: #ffffff;
+    opacity: 0.82;
   }
 
   @media screen and (max-width: 749px) {

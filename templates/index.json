@@ -14,7 +14,7 @@
         "slide_party": {
           "type": "slide",
           "settings": {
-            "fallback_image": "banner-party-saree.jpg",
+            "fallback_image": "bw-hero-1.jpg",
             "heading": "",
             "button_label": "",
             "button_link": "shopify://collections/all",
@@ -27,7 +27,7 @@
         "slide_bridal": {
           "type": "slide",
           "settings": {
-            "fallback_image": "banner-bridal-atelier.jpg",
+            "fallback_image": "bw-hero-2.jpg",
             "heading": "",
             "button_label": "",
             "button_link": "shopify://collections/all",
@@ -40,7 +40,7 @@
         "slide_festive": {
           "type": "slide",
           "settings": {
-            "fallback_image": "banner-organza-edit.jpg",
+            "fallback_image": "bw-hero-3.jpg",
             "heading": "",
             "button_label": "",
             "button_link": "shopify://collections/all",
@@ -53,7 +53,7 @@
         "slide_royal": {
           "type": "slide",
           "settings": {
-            "fallback_image": "banner-royal-heritage.jpg",
+            "fallback_image": "bw-hero-4.jpg",
             "heading": "",
             "button_label": "",
             "button_link": "shopify://collections/all",
@@ -74,7 +74,7 @@
         "height": "large",
         "autoplay": true,
         "speed": 5,
-        "show_arrows": true,
+        "show_arrows": false,
         "overlay": false,
         "aria_label": "Featured collections"
       }
@@ -142,7 +142,7 @@
     "promo_banner": {
       "type": "saree-promo-banner",
       "settings": {
-        "fallback_image": "banner-festive-offer.jpg",
+        "fallback_image": "bw-promo-1.jpg",
         "alt": "Buy 2 Get 1 Free on All Royal Sarees",
         "link": "shopify://collections/all",
         "padding_top": 8,

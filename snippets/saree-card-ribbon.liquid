@@ -8,8 +8,8 @@
     assign offer_1 = settings.card_ribbon_offer_1 | default: 'BUY 2 GET 1 FREE'
     assign offer_2 = settings.card_ribbon_offer_2 | default: 'Festive Sale'
     assign show_timer = settings.card_ribbon_show_timer
-    assign ribbon_bg = settings.card_ribbon_bg | default: '#65242C'
-    assign ribbon_fold = settings.card_ribbon_fold | default: '#4A171E'
+    assign ribbon_bg = settings.card_ribbon_bg | default: '#111111'
+    assign ribbon_fold = settings.card_ribbon_fold | default: '#444444'
   -%}
   <div
     class="card-offer-ribbon"
@@ -50,8 +50,8 @@
       min-width: 126px;
       max-width: calc(100% - 42px);
       height: 26px;
-      background: var(--ribbon-bg, #65242c);
-      color: #ebe7df;
+      background: var(--ribbon-bg, #111111);
+      color: #ffffff;
       display: grid;
       place-items: center;
       overflow: visible;
@@ -65,7 +65,7 @@
       top: 0;
       width: 0;
       height: 0;
-      border-top: 26px solid var(--ribbon-bg, #65242c);
+      border-top: 26px solid var(--ribbon-bg, #111111);
       border-right: 8px solid transparent;
     }
 
@@ -76,7 +76,7 @@
       bottom: -5px;
       width: 0;
       height: 0;
-      border-top: 5px solid var(--ribbon-fold, #4a171e);
+      border-top: 5px solid var(--ribbon-fold, #444444);
       border-right: 6px solid transparent;
     }
 

@@ -13,8 +13,10 @@ class RoyalSlideshow extends HTMLElement {
   #current = 0;
   /** @type {{ x: number, y: number } | null} */
   #pointerStart = null;
+  #didSwipe = false;
 
   connectedCallback() {
+    this.track = /** @type {HTMLElement | null} */ (this.querySelector('.hero-slider__track'));
     this.slides = /** @type {HTMLElement[]} */ (Array.from(this.querySelectorAll('[data-slide]')));
     this.tabs = /** @type {HTMLElement[]} */ (Array.from(this.querySelectorAll('[data-goto]')));
     this.counter = this.querySelector('[data-counter]');
@@ -65,6 +67,9 @@ class RoyalSlideshow extends HTMLElement {
     if (target === this.#current) return;
 
     this.#current = target;
+    if (this.track) {
+      this.track.style.transform = `translate3d(-${target * 100}%, 0, 0)`;
+    }
 
     this.slides.forEach((slide, i) => {
       const active = i === target;
@@ -118,6 +123,12 @@ class RoyalSlideshow extends HTMLElement {
 
   /** @param {MouseEvent} event */
   #onClick = (event) => {
+    if (this.#didSwipe) {
+      event.preventDefault();
+      this.#didSwipe = false;
+      return;
+    }
+
     const target = /** @type {HTMLElement} */ (event.target);
 
     if (target.closest('[data-next]')) return this.next();
@@ -147,7 +158,7 @@ class RoyalSlideshow extends HTMLElement {
 
   /** @param {PointerEvent} event */
   #onPointerDown = (event) => {
-    if (event.pointerType === 'mouse') return;
+    this.#didSwipe = false;
     this.#pointerStart = { x: event.clientX, y: event.clientY };
   };
 
@@ -159,6 +170,7 @@ class RoyalSlideshow extends HTMLElement {
     this.#pointerStart = null;
 
     if (Math.abs(dx) > SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy)) {
+      this.#didSwipe = true;
       dx < 0 ? this.next() : this.previous();
     }
   };

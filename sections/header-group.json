@@ -42,8 +42,8 @@
         "campaign_id": "offer-1",
         "rotate_speed": 5,
         "dismissible": false,
-        "background_color": "#65242C",
-        "text_color": "#EBE7DF"
+        "background_color": "#0A0A0A",
+        "text_color": "#FFFFFF"
       }
     },
     "header_section": {
@@ -100,9 +100,9 @@
         "divider_width": 1,
         "divider_size": "full-width",
         "border_width": 1,
-        "bottom_border_color": "#BAAC91",
-        "background_color_top": "#EBE7DF",
-        "text_color_top": "#141414",
+        "bottom_border_color": "#E5E5E5",
+        "background_color_top": "#FFFFFF",
+        "text_color_top": "#111111",
         "enable_transparent_header_home": false,
         "enable_transparent_header_product": false,
         "enable_transparent_header_collection": false,
