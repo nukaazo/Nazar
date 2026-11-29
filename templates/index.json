@@ -15,20 +15,7 @@
           "type": "slide",
           "settings": {
             "fallback_image": "hero-royal-silk.jpg",
-            "heading": "The Silk Edit",
-            "button_label": "Shop now",
-            "button_link": "shopify://collections/all",
-            "full_slide_link": true,
-            "content_position": "bottom-left",
-            "text_tone": "light",
-            "image_position": "object-position: center"
-          }
-        },
-        "slide_bridal": {
-          "type": "slide",
-          "settings": {
-            "fallback_image": "hero-bridal-saree.jpg",
-            "heading": "Bridal Collection",
+            "heading": "",
             "button_label": "Shop now",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
@@ -41,7 +28,20 @@
           "type": "slide",
           "settings": {
             "fallback_image": "hero-party-saree.jpg",
-            "heading": "Party Couture",
+            "heading": "",
+            "button_label": "Shop now",
+            "button_link": "shopify://collections/all",
+            "full_slide_link": true,
+            "content_position": "bottom-left",
+            "text_tone": "light",
+            "image_position": "object-position: center"
+          }
+        },
+        "slide_bridal": {
+          "type": "slide",
+          "settings": {
+            "fallback_image": "hero-bridal-saree.jpg",
+            "heading": "",
             "button_label": "Shop now",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
@@ -54,7 +54,20 @@
           "type": "slide",
           "settings": {
             "fallback_image": "hero-festive-organza.jpg",
-            "heading": "Festive Organza",
+            "heading": "",
+            "button_label": "Shop now",
+            "button_link": "shopify://collections/all",
+            "full_slide_link": true,
+            "content_position": "bottom-left",
+            "text_tone": "light",
+            "image_position": "object-position: center"
+          }
+        },
+        "slide_daily": {
+          "type": "slide",
+          "settings": {
+            "fallback_image": "hero-royal-heritage.jpg",
+            "heading": "",
             "button_label": "Shop now",
             "button_link": "shopify://collections/all",
             "full_slide_link": true,
@@ -66,9 +79,10 @@
       },
       "block_order": [
         "slide_silk",
-        "slide_bridal",
         "slide_party",
-        "slide_festive"
+        "slide_bridal",
+        "slide_festive",
+        "slide_daily"
       ],
       "settings": {
         "height": "large",
