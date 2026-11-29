@@ -374,8 +374,18 @@
     padding: 0;
     border: 0;
     background: none;
-    color: #111111;
+    color: #ffffff;
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
     cursor: pointer;
+  }
+
+  .pdp-rail-card__wish.product-card__wishlist-btn.is-saved {
+    color: var(--nz-heart, #e11d2e);
+  }
+
+  .pdp-rail-card__wish.product-card__wishlist-btn.is-saved svg {
+    fill: var(--nz-heart, #e11d2e);
+    stroke: var(--nz-heart, #e11d2e);
   }
 
   .pdp-rail-card__ribbon {

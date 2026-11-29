@@ -627,7 +627,14 @@
       renderAccount();
     });
 
-    document.getElementById('AccLogoutBtn')?.addEventListener('click', () => {
+    document.getElementById('AccLogoutBtn')?.addEventListener('click', async () => {
+      const ok = await askConfirm({
+        title: 'Sign out of your account?',
+        text: 'You can sign back in any time with your mobile number.',
+        yes: 'Sign out',
+        no: 'Stay signed in',
+      });
+      if (!ok) return;
       setPanelOpen(false);
       window.NazarStore?.logout();
       stepOtp.hidden = true;
@@ -2236,30 +2243,52 @@
     border-top: 1px solid #f0f0f0;
   }
 
-  /* Confirm dialog */
+  /* Confirm dialog — solid white card, centred, nothing from the page shows through */
   .nazar-acc__confirm {
-    width: min(420px, calc(100vw - 32px));
+    position: fixed;
+    inset: 0;
+    width: min(400px, calc(100vw - 32px));
+    max-width: none;
+    height: fit-content;
+    max-height: calc(100vh - 32px);
+    margin: auto;
     padding: 0;
     border: 0;
-    border-radius: 6px;
-    box-shadow: 0 20px 50px rgb(0 0 0 / 0.2);
+    border-radius: 8px;
+    background: #ffffff !important;
+    color: #111111;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .nazar-acc__confirm:not([open]) {
+    display: none;
   }
 
   .nazar-acc__confirm::backdrop {
-    background: rgb(0 0 0 / 0.45);
+    background: rgb(17 17 17 / 0.55);
+    backdrop-filter: none;
   }
 
   .nazar-acc__confirm-card {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 24px;
+    gap: 8px;
+    margin: 0;
+    padding: 24px 24px 20px;
+    background: #ffffff;
   }
 
   .nazar-acc__confirm-card h3 {
     margin: 0;
-    font-size: 18px;
-    font-weight: 600;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: #111111;
   }
 
   .nazar-acc__confirm-card p {
@@ -2270,19 +2299,165 @@
   }
 
   .nazar-acc__confirm-actions {
-    display: flex;
-    justify-content: flex-end;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
-    margin-top: 14px;
+    margin-top: 16px;
+  }
+
+  .nazar-acc__confirm-actions > * {
+    width: 100%;
+    min-height: 44px;
+    font-weight: 500;
   }
 
   @media screen and (max-width: 479px) {
-    .nazar-acc__confirm-actions {
-      flex-direction: column-reverse;
+    .nazar-acc__confirm {
+      inset: auto 0 0 0;
+      width: 100%;
+      max-height: 85vh;
+      margin: 0;
+      border-radius: 14px 14px 0 0;
     }
 
-    .nazar-acc__confirm-actions > * {
-      width: 100%;
+    .nazar-acc__confirm-card {
+      padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
+    }
+
+    .nazar-acc__confirm-actions {
+      grid-template-columns: 1fr;
+    }
+
+    .nazar-acc__confirm-actions > :last-child {
+      order: -1;
+    }
+  }
+
+  /* ===== Lighter type: fewer bold weights, mobile-friendly ===== */
+  .nazar-acc .nazar-acc__panel-head h2 {
+    font-size: 17px;
+    font-weight: 500;
+  }
+
+  .nazar-acc .nazar-acc__panel-head .nazar-acc__link-btn {
+    font-size: 13px;
+  }
+
+  .nazar-acc .nazar-acc__btn-outline {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .nz-order__id {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .nz-order__total {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .nz-order__status {
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .nz-order__item-info a,
+  .nz-order__item strong {
+    font-weight: 400;
+  }
+
+  .nz-order__info dd {
+    color: #333333;
+  }
+
+  .nazar-acc__addr-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: #8a8a8a;
+  }
+
+  .nazar-acc__addr-name {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .nazar-acc .nazar-acc__addr-card {
+    gap: 3px;
+  }
+
+  .nazar-acc .nazar-acc__addr-card.is-default {
+    border-color: #cfcfcf;
+  }
+
+  .nazar-acc .nazar-acc__addr-top {
+    padding-bottom: 6px;
+    border-bottom: 0;
+  }
+
+  .nazar-acc .nazar-acc__default-tag {
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: #f1f1f1;
+    color: #333333;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .nazar-acc .nazar-acc__addr-foot {
+    gap: 16px;
+    font-size: 13px;
+  }
+
+  .nazar-acc .nazar-acc__tab {
+    font-weight: 400;
+  }
+
+  .nazar-acc .nazar-acc__tab-count {
+    font-weight: 500;
+  }
+
+  @media screen and (max-width: 819px) {
+    .nazar-acc .nazar-acc__panel-head {
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .nazar-acc .nazar-acc__panel-head h2 {
+      font-size: 16px;
+    }
+
+    .nazar-acc__back {
+      font-weight: 400;
+    }
+
+    .nz-order__summary {
+      gap: 10px 12px;
+    }
+
+    .nz-order__id,
+    .nz-order__total {
+      font-size: 13px;
+    }
+
+    .nz-order__date {
+      font-size: 12px;
+    }
+
+    .nz-order__thumbs img,
+    .nz-order__more {
+      width: 36px;
+      height: 45px;
+    }
+
+    .nz-order__thumbs > * + * {
+      margin-left: -16px;
     }
   }
 {% endstylesheet %}
