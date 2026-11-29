@@ -1,0 +1,137 @@
+{%- doc -%}
+  Snitch-style product card for the collection PLP.
+  Tall image · wishlist heart (top-right) · status tag (top-left) · 1-line title ·
+  bold price + struck MRP + % OFF · colour squares · add-to-bag icon.
+
+  @param {product} product - Product to render
+  @param {number} [index] - Position in the grid (first row loads eagerly)
+  @param {number} [page] - Current paginate page
+{%- enddoc -%}
+
+{%- liquid
+  assign img = product.featured_media.preview_image
+  assign alt_img = nil
+  if product.media.size > 1
+    assign alt_img = product.media[1].preview_image
+  endif
+
+  assign loading = 'lazy'
+  if page == 1 and index < 4
+    assign loading = 'eager'
+  endif
+
+  assign on_sale = false
+  assign off_pct = 0
+  if product.compare_at_price > product.price
+    assign on_sale = true
+    assign off_pct = product.compare_at_price | minus: product.price | times: 100.0 | divided_by: product.compare_at_price | round
+  endif
+
+  assign is_new = false
+  for tag in product.tags
+    assign t = tag | downcase
+    if t == 'new' or t == 'new arrival' or t == 'new-in'
+      assign is_new = true
+      break
+    endif
+  endfor
+
+  assign color_option = nil
+  for option in product.options_with_values
+    assign oname = option.name | downcase
+    if oname == 'color' or oname == 'colour'
+      assign color_option = option
+      break
+    endif
+  endfor
+
+  assign price_num = product.price | divided_by: 100
+  assign compare_num = product.compare_at_price | divided_by: 100
+  assign img_url = img | image_url: width: 720
+-%}
+
+<li
+  class="plp-card"
+  id="plp-card-{{ product.id }}"
+  data-saree-item
+  data-slug="{{ product.handle | escape }}"
+  data-title="{{ product.title | escape }}"
+  data-price-num="{{ price_num }}"
+  data-compare-num="{{ compare_num }}"
+  {% if on_sale %}data-off="{{ off_pct }}% OFF"{% endif %}
+  data-image="{{ img_url }}"
+  data-url="{{ product.url }}"
+>
+  <a href="{{ product.url }}" class="plp-card__media" aria-label="{{ product.title | escape }}">
+    {%- if img -%}
+      {{
+        img
+        | image_url: width: 1080
+        | image_tag:
+          widths: '360, 540, 720, 900, 1080',
+          sizes: '(min-width: 1100px) 25vw, (min-width: 750px) 33vw, 50vw',
+          loading: loading,
+          alt: product.title,
+          class: 'plp-card__img'
+      }}
+      {%- if alt_img -%}
+        {{
+          alt_img
+          | image_url: width: 1080
+          | image_tag:
+            widths: '360, 540, 720, 900, 1080',
+            sizes: '(min-width: 1100px) 25vw, (min-width: 750px) 33vw, 50vw',
+            loading: 'lazy',
+            alt: '',
+            class: 'plp-card__img plp-card__img--alt'
+        }}
+      {%- endif -%}
+    {%- else -%}
+      {{ 'product-apparel-1' | placeholder_svg_tag: 'plp-card__placeholder' }}
+    {%- endif -%}
+
+    {%- if product.available == false -%}
+      <span class="plp-card__tag plp-card__tag--dark">Sold out</span>
+    {%- elsif on_sale -%}
+      <span class="plp-card__tag">{{ off_pct }}% Off</span>
+    {%- elsif is_new -%}
+      <span class="plp-card__tag plp-card__tag--dark">New</span>
+    {%- endif -%}
+  </a>
+
+  <button
+    type="button"
+    class="plp-card__wish"
+    data-wishlist-toggle="{{ product.handle | escape }}"
+    aria-label="Save {{ product.title | escape }} to wishlist"
+    aria-pressed="false"
+  >
+    {%- render 'plp-icon', name: 'heart' -%}
+  </button>
+
+  <div class="plp-card__info">
+    <div class="plp-card__text">
+      <h2 class="plp-card__title"><a href="{{ product.url }}">{{ product.title | escape }}</a></h2>
+      <div class="plp-card__price">
+        <span class="plp-card__sell">{{ product.price | money_without_trailing_zeros }}</span>
+        {%- if on_sale -%}
+          <s class="plp-card__mrp">{{ product.compare_at_price | money_without_trailing_zeros }}</s>
+          <span class="plp-card__off">{{ off_pct }}% OFF</span>
+        {%- endif -%}
+      </div>
+      {%- if color_option and color_option.values.size >= 2 -%}
+        <div class="plp-card__colors" aria-label="{{ color_option.values.size }} colours">
+          {%- for value in color_option.values limit: 3 -%}
+            <i style="background: {{ value.swatch.color | default: value.name | downcase | remove: ' ' }};" title="{{ value.name | escape }}"></i>
+          {%- endfor -%}
+          {%- if color_option.values.size > 3 -%}<span>+{{ color_option.values.size | minus: 3 }}</span>{%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+    {%- if product.available -%}
+      <button type="button" class="plp-card__bag" data-quick-bag-add="{{ product.handle | escape }}" aria-label="Add {{ product.title | escape }} to bag">
+        {%- render 'plp-icon', name: 'bag' -%}
+      </button>
+    {%- endif -%}
+  </div>
+</li>

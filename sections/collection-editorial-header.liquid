@@ -1,7 +1,6 @@
 {%- comment -%}
-  Collection Header: full-width campaign banner (per-collection artwork, shown with its
-  baked-in headline), followed by a slim title row (breadcrumb, title, style count) and
-  scrollable pills that link to sibling collections only — never the main navigation.
+  Collection banner: full-width campaign artwork at the top of every collection page
+  (Snitch-style PLP banner). Title, filters and grid live in sections/collection-plp.liquid.
 
   Banner resolution order:
     1. A "Collection banner" block whose collection (or handle) matches this page
@@ -11,23 +10,11 @@
 
 {%- liquid
   assign section_width = section.settings.section_width | default: 'page-width'
-  assign show_breadcrumbs = section.settings.show_breadcrumbs
-  assign show_count = section.settings.show_product_count
-  assign show_description = section.settings.show_description
-  assign show_pills = section.settings.show_category_pills
-  assign curated_collections = section.settings.collection_list
 
   assign display_title = collection.title
-  if collection.handle == 'all' and collection.title == 'Products' and section.settings.all_collection_title != blank
-    assign display_title = section.settings.all_collection_title
+  if collection.handle == 'all' and collection.title == 'Products'
+    assign display_title = 'The Saree Edit'
   endif
-
-  assign display_description = collection.description
-  if display_description == blank and section.settings.default_subtitle != blank
-    assign display_description = '<p>' | append: section.settings.default_subtitle | append: '</p>'
-  endif
-
-  assign display_count = collection.all_products_count | default: collection.products_count
 
   comment
     1. Matching per-collection banner block
@@ -89,16 +76,6 @@
     assign has_banner = true
   endif
 
-  assign real_collection_pills_count = 0
-  if curated_collections != blank
-    assign real_collection_pills_count = curated_collections.size
-  else
-    for col in collections limit: 12
-      if col.handle != 'all' and col.products_count > 0
-        assign real_collection_pills_count = real_collection_pills_count | plus: 1
-      endif
-    endfor
-  endif
 -%}
 
 <div class="section-background" style="background-color: {{ section.settings.background_color | default: 'var(--color-background)' }};"></div>
@@ -107,7 +84,7 @@
   style="
     --padding-block-start: {{ section.settings.padding-block-start }}px;
     --padding-block-end: {{ section.settings.padding-block-end }}px;
-    --cbh-ratio-desktop: {{ section.settings.banner_ratio | default: '5 / 2' }};
+    --cbh-ratio-desktop: {{ section.settings.banner_ratio | default: '3 / 1' }};
   "
   aria-label="{{ display_title | escape }}"
 >
@@ -151,79 +128,11 @@
     </div>
   {%- endif -%}
 
-  <div class="collection-banner-header__inner">
-    {%- if show_breadcrumbs -%}
-      <nav class="collection-banner-header__breadcrumbs" aria-label="Breadcrumb">
-        <a href="{{ routes.root_url }}">Home</a>
-        <span class="collection-banner-header__crumb-sep" aria-hidden="true">/</span>
-        {%- if collection.handle != 'all' -%}
-          <a href="{{ routes.all_products_collection_url }}">Sarees</a>
-          <span class="collection-banner-header__crumb-sep" aria-hidden="true">/</span>
-        {%- endif -%}
-        <span aria-current="page">{{ display_title | escape }}</span>
-      </nav>
-    {%- endif -%}
-
-    <div class="collection-banner-header__top">
-      <h1 class="collection-banner-header__title">{{ display_title | escape }}</h1>
-      {%- if show_count -%}
-        <span class="collection-banner-header__count">
-          {{ display_count }} {% if display_count == 1 %}Style{% else %}Styles{% endif %}
-        </span>
-      {%- endif -%}
-    </div>
-
-    {%- if show_description and display_description != blank -%}
-      <div class="collection-banner-header__description rte">
-        {{ display_description }}
-      </div>
-    {%- endif -%}
-
-    {%- if show_pills and real_collection_pills_count > 0 -%}
-      <nav class="collection-banner-header__pills-nav" aria-label="Shop by collection">
-        <div class="collection-banner-header__pills">
-          <a
-            href="{{ routes.all_products_collection_url }}"
-            class="collection-pill{% if collection.handle == 'all' %} is-active{% endif %}"
-            {% if collection.handle == 'all' %}aria-current="page"{% endif %}
-          >
-            {{ section.settings.all_pill_label | default: 'All Sarees' | escape }}
-          </a>
-
-          {%- if curated_collections != blank -%}
-            {%- for col in curated_collections -%}
-              {%- unless col.handle == 'all' -%}
-                <a
-                  href="{{ col.url }}"
-                  class="collection-pill{% if col.id == collection.id %} is-active{% endif %}"
-                  {% if col.id == collection.id %}aria-current="page"{% endif %}
-                >
-                  {{ col.title | escape }}
-                </a>
-              {%- endunless -%}
-            {%- endfor -%}
-          {%- else -%}
-            {%- for col in collections limit: 12 -%}
-              {%- if col.handle != 'all' and col.products_count > 0 -%}
-                <a
-                  href="{{ col.url }}"
-                  class="collection-pill{% if col.id == collection.id %} is-active{% endif %}"
-                  {% if col.id == collection.id %}aria-current="page"{% endif %}
-                >
-                  {{ col.title | escape }}
-                </a>
-              {%- endif -%}
-            {%- endfor -%}
-          {%- endif -%}
-        </div>
-      </nav>
-    {%- endif -%}
-  </div>
 </section>
 
 {% stylesheet %}
   .collection-banner-header {
-    padding-block: var(--padding-block-start, 0px) var(--padding-block-end, 12px);
+    padding-block: var(--padding-block-start, 0px) var(--padding-block-end, 0px);
   }
 
   /* Banner: edge to edge, like a campaign strip */
@@ -238,7 +147,7 @@
 
   @media screen and (min-width: 750px) {
     .collection-banner-header__banner {
-      aspect-ratio: var(--cbh-ratio-desktop, 5 / 2);
+      aspect-ratio: var(--cbh-ratio-desktop, 3 / 1);
     }
   }
 
@@ -257,165 +166,11 @@
     object-position: center;
   }
 
-  /* Title row */
-  .collection-banner-header__inner {
-    grid-column: 2;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding-top: 20px;
-  }
-
-  .section--full-width .collection-banner-header__inner {
-    grid-column: 1 / -1;
-    padding-inline: var(--page-margin, 24px);
-  }
-
-  @media screen and (min-width: 750px) {
-    .collection-banner-header__inner {
-      gap: 12px;
-      padding-top: 28px;
-    }
-  }
-
-  .collection-banner-header__breadcrumbs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: rgb(var(--color-foreground-rgb) / 0.5);
-  }
-
-  .collection-banner-header__breadcrumbs a {
-    color: inherit;
-    text-decoration: none;
-    transition: color 0.2s ease;
-  }
-
-  .collection-banner-header__breadcrumbs a:hover {
-    color: var(--color-foreground);
-  }
-
-  .collection-banner-header__breadcrumbs [aria-current='page'] {
-    color: var(--color-foreground);
-    font-weight: 500;
-  }
-
-  .collection-banner-header__crumb-sep {
-    opacity: 0.45;
-  }
-
-  .collection-banner-header__top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 12px;
-  }
-
-  .collection-banner-header__title {
-    margin: 0;
-    font-family: var(--font-heading--family);
-    font-size: clamp(1.25rem, 2.2vw, 1.75rem);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--color-foreground);
-  }
-
-  .collection-banner-header__count {
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    color: rgb(var(--color-foreground-rgb) / 0.55);
-    white-space: nowrap;
-  }
-
-  .collection-banner-header__description {
-    margin: 0;
-    max-width: 70ch;
-    font-size: 0.875rem;
-    line-height: 1.5;
-    color: rgb(var(--color-foreground-rgb) / 0.62);
-  }
-
-  .collection-banner-header__description p {
-    margin: 0;
-  }
-
-  /* Collection pills */
-  .collection-banner-header__pills-nav {
-    margin-top: 4px;
-    margin-inline: calc(var(--page-margin, 16px) * -1);
-    padding-inline: var(--page-margin, 16px);
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  .collection-banner-header__pills-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .collection-banner-header__pills {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-width: max-content;
-    padding-block: 2px;
-  }
-
-  @media screen and (min-width: 750px) {
-    .collection-banner-header__pills-nav {
-      margin-inline: 0;
-      padding-inline: 0;
-    }
-
-    .collection-banner-header__pills {
-      display: flex;
-      flex-wrap: wrap;
-      min-width: 0;
-    }
-  }
-
-  .collection-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 34px;
-    padding-inline: 16px;
-    font-family: var(--font-body--family);
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-    color: var(--color-foreground);
-    background-color: var(--color-background);
-    border: 1px solid rgb(var(--color-foreground-rgb) / 0.18);
-    border-radius: 999px;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-  }
-
-  .collection-pill:hover {
-    border-color: var(--color-foreground);
-  }
-
-  .collection-pill.is-active {
-    background-color: var(--color-foreground);
-    border-color: var(--color-foreground);
-    color: var(--color-background);
-  }
 {% endstylesheet %}
 
 {% schema %}
 {
-  "name": "Collection header",
+  "name": "Collection banner",
   "enabled_on": {
     "templates": ["collection"]
   },
@@ -459,63 +214,9 @@
       "options": [
         { "value": "2 / 1", "label": "2 : 1 (full artwork)" },
         { "value": "5 / 2", "label": "5 : 2" },
-        { "value": "3 / 1", "label": "3 : 1 (slim)" }
+        { "value": "3 / 1", "label": "3 : 1 (Snitch strip)" }
       ],
-      "default": "5 / 2"
-    },
-    {
-      "type": "header",
-      "content": "Title & pills"
-    },
-    {
-      "type": "text",
-      "id": "all_collection_title",
-      "label": "Title override for 'Products'",
-      "info": "Replaces the default Shopify 'Products' heading on /collections/all.",
-      "default": "The Saree Edit"
-    },
-    {
-      "type": "text",
-      "id": "default_subtitle",
-      "label": "Fallback subtitle",
-      "info": "Shown when the collection has no description.",
-      "default": "Handpicked Banarasi, Kanjeevaram, Organza & handloom sarees."
-    },
-    {
-      "type": "checkbox",
-      "id": "show_breadcrumbs",
-      "label": "Show breadcrumbs",
-      "default": true
-    },
-    {
-      "type": "checkbox",
-      "id": "show_product_count",
-      "label": "Show style count",
-      "default": true
-    },
-    {
-      "type": "checkbox",
-      "id": "show_description",
-      "label": "Show collection description",
-      "default": false
-    },
-    {
-      "type": "checkbox",
-      "id": "show_category_pills",
-      "label": "Show collection pills",
-      "default": true
-    },
-    {
-      "type": "text",
-      "id": "all_pill_label",
-      "label": "'All' pill label",
-      "default": "All Sarees"
-    },
-    {
-      "type": "collection_list",
-      "id": "collection_list",
-      "label": "Collection pills",
-      "info": "Leave empty to show the store's collections."
+      "default": "3 / 1"
     },
     {
       "type": "header",
@@ -560,7 +261,7 @@
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 12
+      "default": 0
     }
   ],
   "blocks": [
@@ -606,7 +307,7 @@
   ],
   "presets": [
     {
-      "name": "Collection header"
+      "name": "Collection banner"
     }
   ]
 }
