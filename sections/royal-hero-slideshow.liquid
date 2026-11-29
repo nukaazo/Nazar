@@ -196,17 +196,16 @@
 
   .hero-slider-shell {
     width: 100%;
-    max-width: calc(var(--page-content-width, 1440px) + (var(--page-margin, 40px) * 2));
-    margin-inline: auto;
-    padding-inline: var(--page-margin, 40px);
-    padding-top: 16px;
+    margin: 0;
+    padding: 0;
+    background: #65242c;
   }
 
   .hero-slider {
     --hs-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
     position: relative;
     overflow: hidden;
-    background: #111111;
+    background: #4a171e;
     width: 100%;
     aspect-ratio: 2 / 1;
     height: auto;
@@ -227,11 +226,6 @@
   }
 
   @media screen and (max-width: 749px) {
-    .hero-slider-shell {
-      padding-inline: 0;
-      padding-top: 0;
-    }
-
     .hero-slider--medium,
     .hero-slider--large,
     .hero-slider--full {
@@ -276,8 +270,8 @@
   }
 
   .hero-slider__placeholder {
-    background: #ececec;
-    fill: #c9c9c9;
+    background: #782b34;
+    fill: #c9beb4;
   }
 
   /* Light shade at the bottom only, so text stays readable without dulling the photo */
@@ -285,17 +279,17 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.42) 0%, rgb(0 0 0 / 0.12) 30%, transparent 55%);
+    background: linear-gradient(to top, rgb(54 15 20 / 0.48) 0%, rgb(54 15 20 / 0.14) 30%, transparent 55%);
   }
 
   .hero-slider__shade--bottom-left {
     background:
-      linear-gradient(90deg, rgb(0 0 0 / 0.38) 0%, rgb(0 0 0 / 0.12) 38%, transparent 65%),
-      linear-gradient(to top, rgb(0 0 0 / 0.4) 0%, transparent 48%);
+      linear-gradient(90deg, rgb(54 15 20 / 0.42) 0%, rgb(54 15 20 / 0.14) 38%, transparent 65%),
+      linear-gradient(to top, rgb(54 15 20 / 0.42) 0%, transparent 48%);
   }
 
   .hero-slider__slide--dark .hero-slider__shade {
-    background: linear-gradient(to top, rgb(255 255 255 / 0.5) 0%, transparent 45%);
+    background: linear-gradient(to top, rgb(235 231 223 / 0.5) 0%, transparent 45%);
   }
 
   /* ----------------------------------------------------------- content */
@@ -326,8 +320,8 @@
     align-items: center;
   }
 
-  .hero-slider__slide--light .hero-slider__content { color: #fff; }
-  .hero-slider__slide--dark .hero-slider__content  { color: #111; }
+  .hero-slider__slide--light .hero-slider__content { color: #ebe7df; }
+  .hero-slider__slide--dark .hero-slider__content  { color: #65242c; }
 
   .hero-slider__heading {
     margin: 0;
@@ -360,10 +354,10 @@
     transition: background-color 0.25s ease, color 0.25s ease;
   }
 
-  .hero-slider__slide--light .hero-slider__btn { background: #fff; color: #111; }
-  .hero-slider__slide--light .hero-slider__btn:hover { background: #111; color: #fff; }
-  .hero-slider__slide--dark .hero-slider__btn { background: #111; color: #fff; }
-  .hero-slider__slide--dark .hero-slider__btn:hover { background: #fff; color: #111; }
+  .hero-slider__slide--light .hero-slider__btn { background: #ebe7df; color: #65242c; }
+  .hero-slider__slide--light .hero-slider__btn:hover { background: #65242c; color: #ebe7df; }
+  .hero-slider__slide--dark .hero-slider__btn { background: #65242c; color: #ebe7df; }
+  .hero-slider__slide--dark .hero-slider__btn:hover { background: #ebe7df; color: #65242c; }
 
   /* Short fade-up on slide change */
   .hero-slider__slide [data-anim] {
@@ -392,10 +386,10 @@
     height: 38px;
     padding: 0;
     translate: 0 -50%;
-    color: #ffffff;
-    background: rgb(0 0 0 / 0.32);
+    color: #ebe7df;
+    background: rgb(54 15 20 / 0.45);
     backdrop-filter: blur(6px);
-    border: 1px solid rgb(255 255 255 / 0.22);
+    border: 1px solid rgb(235 231 223 / 0.28);
     border-radius: 50%;
     cursor: pointer;
     opacity: 0;
@@ -408,7 +402,7 @@
   }
 
   .hero-slider__arrow:hover {
-    background: rgb(0 0 0 / 0.65);
+    background: rgb(101 36 44 / 0.85);
   }
 
   .hero-slider__arrow--prev { left: 16px; }
@@ -453,11 +447,11 @@
   }
 
   .hero-slider__dot::before {
-    background: rgb(255 255 255 / 0.45);
+    background: rgb(235 231 223 / 0.4);
   }
 
   .hero-slider__dot-fill {
-    background: #fff;
+    background: #ebe7df;
     transform: scaleX(0);
     transform-origin: left;
   }

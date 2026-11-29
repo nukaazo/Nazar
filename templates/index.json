@@ -11,23 +11,10 @@
     "royal_hero": {
       "type": "royal-hero-slideshow",
       "blocks": {
-        "slide_silk": {
-          "type": "slide",
-          "settings": {
-            "fallback_image": "hero-royal-silk.jpg",
-            "heading": "",
-            "button_label": "",
-            "button_link": "shopify://collections/all",
-            "full_slide_link": true,
-            "content_position": "bottom-left",
-            "text_tone": "light",
-            "image_position": "object-position: center"
-          }
-        },
         "slide_party": {
           "type": "slide",
           "settings": {
-            "fallback_image": "hero-party-saree.jpg",
+            "fallback_image": "banner-party-saree.jpg",
             "heading": "",
             "button_label": "",
             "button_link": "shopify://collections/all",
@@ -40,7 +27,7 @@
         "slide_bridal": {
           "type": "slide",
           "settings": {
-            "fallback_image": "hero-bridal-saree.jpg",
+            "fallback_image": "banner-bridal-atelier.jpg",
             "heading": "",
             "button_label": "",
             "button_link": "shopify://collections/all",
@@ -53,7 +40,7 @@
         "slide_festive": {
           "type": "slide",
           "settings": {
-            "fallback_image": "hero-festive-organza.jpg",
+            "fallback_image": "banner-organza-edit.jpg",
             "heading": "",
             "button_label": "",
             "button_link": "shopify://collections/all",
@@ -63,10 +50,10 @@
             "image_position": "object-position: center"
           }
         },
-        "slide_daily": {
+        "slide_royal": {
           "type": "slide",
           "settings": {
-            "fallback_image": "hero-royal-heritage.jpg",
+            "fallback_image": "banner-royal-heritage.jpg",
             "heading": "",
             "button_label": "",
             "button_link": "shopify://collections/all",
@@ -78,11 +65,10 @@
         }
       },
       "block_order": [
-        "slide_silk",
         "slide_party",
         "slide_bridal",
         "slide_festive",
-        "slide_daily"
+        "slide_royal"
       ],
       "settings": {
         "height": "large",
@@ -145,9 +131,22 @@
         "cat_organza"
       ],
       "settings": {
-        "heading": "Shop by categories",
+        "heading_top": "SHOP BY",
+        "heading_bottom": "CATEGORY",
+        "shop_all_label": "SHOP ALL",
+        "shop_all_link": "shopify://collections/all",
         "padding_top": 40,
-        "padding_bottom": 36
+        "padding_bottom": 32
+      }
+    },
+    "promo_banner": {
+      "type": "saree-promo-banner",
+      "settings": {
+        "fallback_image": "banner-festive-offer.jpg",
+        "alt": "Buy 2 Get 1 Free on All Royal Sarees",
+        "link": "shopify://collections/all",
+        "padding_top": 8,
+        "padding_bottom": 20
       }
     },
     "featured_looks": {
@@ -193,18 +192,19 @@
         "look_daily"
       ],
       "settings": {
-        "heading": "Featured Looks",
-        "padding_top": 28,
+        "heading": "",
+        "padding_top": 12,
         "padding_bottom": 44
       }
     },
     "saree_products": {
       "type": "saree-homepage-products",
       "settings": {
-        "heading": "The Saree Edit",
+        "heading_top": "THE SAREE",
+        "heading_bottom": "EDIT",
         "collection": "all",
         "max_products": 8,
-        "padding_top": 28,
+        "padding_top": 24,
         "padding_bottom": 56
       }
     }
@@ -212,6 +212,7 @@
   "order": [
     "royal_hero",
     "saree_categories",
+    "promo_banner",
     "featured_looks",
     "saree_products"
   ]

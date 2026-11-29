@@ -8,8 +8,8 @@
     assign offer_1 = settings.card_ribbon_offer_1 | default: 'BUY 2 GET 1 FREE'
     assign offer_2 = settings.card_ribbon_offer_2 | default: 'Festive Sale'
     assign show_timer = settings.card_ribbon_show_timer
-    assign ribbon_bg = settings.card_ribbon_bg | default: '#6D1214'
-    assign ribbon_fold = settings.card_ribbon_fold | default: '#A14D4E'
+    assign ribbon_bg = settings.card_ribbon_bg | default: '#4A171E'
+    assign ribbon_fold = settings.card_ribbon_fold | default: '#782B34'
   -%}
   <div
     class="card-offer-ribbon"
@@ -46,10 +46,12 @@
       top: 0;
       left: 0;
       z-index: 4;
-      width: calc(100% + 6px);
-      height: 28px;
-      background: var(--ribbon-bg, #6d1214);
-      color: #ffffff;
+      width: fit-content;
+      min-width: 126px;
+      max-width: calc(100% - 42px);
+      height: 26px;
+      background: var(--ribbon-bg, #4a171e);
+      color: #ebe7df;
       display: grid;
       place-items: center;
       overflow: visible;
@@ -59,11 +61,22 @@
     .card-offer-ribbon::after {
       content: '';
       position: absolute;
-      right: 0;
-      bottom: -6px;
+      right: -8px;
+      top: 0;
       width: 0;
       height: 0;
-      border-top: 6px solid var(--ribbon-fold, #a14d4e);
+      border-top: 26px solid var(--ribbon-bg, #4a171e);
+      border-right: 8px solid transparent;
+    }
+
+    .card-offer-ribbon::before {
+      content: '';
+      position: absolute;
+      right: -6px;
+      bottom: -5px;
+      width: 0;
+      height: 0;
+      border-top: 5px solid var(--ribbon-fold, #782b34);
       border-right: 6px solid transparent;
     }
 
@@ -73,7 +86,7 @@
       height: 100%;
       display: grid;
       place-items: center;
-      padding: 0 10px;
+      padding: 0 12px 0 12px;
       overflow: hidden;
     }
 
@@ -82,11 +95,11 @@
       font-family: var(--font-body--family);
       font-size: 0.6875rem;
       font-weight: 500;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       line-height: 1;
       white-space: nowrap;
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(5px);
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
 
@@ -103,18 +116,30 @@
 
     @media screen and (max-width: 749px) {
       .card-offer-ribbon {
-        width: calc(100% + 4px);
-        height: 24px;
+        min-width: 106px;
+        max-width: calc(100% - 36px);
+        height: 22px;
       }
 
       .card-offer-ribbon::after {
+        right: -6px;
+        border-top-width: 22px;
+        border-right-width: 6px;
+      }
+
+      .card-offer-ribbon::before {
+        right: -4px;
         bottom: -4px;
         border-top-width: 4px;
         border-right-width: 4px;
       }
 
+      .card-offer-ribbon__track {
+        padding: 0 8px;
+      }
+
       .card-offer-ribbon__item {
-        font-size: 0.625rem;
+        font-size: 0.6rem;
       }
     }
   {% endstylesheet %}

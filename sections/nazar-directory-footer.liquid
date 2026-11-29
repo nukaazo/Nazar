@@ -1,0 +1,189 @@
+{%- comment -%}
+  NAZAR Directory Footer: Snitch-style multi-column discovery & SEO link directory
+  above the main footer, rendered in the burgundy & warm ivory theme palette.
+{%- endcomment -%}
+
+<section
+  class="nazar-dir-footer"
+  style="
+    padding-block-start: {{ section.settings.padding_top }}px;
+    padding-block-end: {{ section.settings.padding_bottom }}px;
+  "
+  aria-label="Saree directory"
+>
+  <div class="nazar-dir-footer__container">
+    <h2 class="nazar-dir-footer__lead">{{ section.settings.lead_title }}</h2>
+
+    <div class="nazar-dir-footer__group">
+      <h3 class="nazar-dir-footer__heading">TOP CATEGORIES</h3>
+      <ul class="nazar-dir-footer__grid" role="list">
+        <li><a href="{{ routes.all_products_collection_url }}">Banarasi Silk Sarees</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">Kanjeevaram Silks</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">Party Wear Sarees</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">Bridal Couture</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">Tissue &amp; Organza</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">Daily Handloom Linen</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">Sequin Georgette</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">Chanderi Sarees</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">Festive Drapes</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">Ready-to-Wear</a></li>
+      </ul>
+    </div>
+
+    <div class="nazar-dir-footer__group">
+      <h3 class="nazar-dir-footer__heading">POPULAR SEARCHES</h3>
+      <ul class="nazar-dir-footer__grid" role="list">
+        <li><a href="{{ routes.all_products_collection_url }}">crimson banarasi silk</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">black sequin party saree</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">emerald kanjeevaram</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">champagne tissue organza</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">bridal zari sarees</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">blush rose chanderi</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">oatmeal linen saree</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">cocktail night sarees</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">wedding reception drapes</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">handwoven heritage silk</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">pure katan silk saree</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">shimmer georgette saree</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">temple border saree</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">saree with blouse piece</a></li>
+        <li><a href="{{ routes.all_products_collection_url }}">lightweight festive saree</a></li>
+      </ul>
+    </div>
+
+    <div class="nazar-dir-footer__group">
+      <h3 class="nazar-dir-footer__heading">CUSTOMER CARE</h3>
+      <ul class="nazar-dir-footer__grid" role="list">
+        <li><a href="{{ routes.all_products_collection_url }}?view=wishlist">Saved Wishlist</a></li>
+        <li><a href="{{ routes.cart_url }}">Shopping Bag</a></li>
+        <li><a href="{{ routes.cart_url }}?view=checkout">Express COD Checkout</a></li>
+        <li><a href="/policies/shipping-policy">Shipping &amp; Delivery</a></li>
+        <li><a href="/policies/refund-policy">Returns &amp; Exchange</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{% stylesheet %}
+  .nazar-dir-footer {
+    background: #571d24;
+    color: #ebe7df;
+    border-top: 1px solid rgba(235, 231, 223, 0.14);
+  }
+
+  .nazar-dir-footer__container {
+    max-width: calc(var(--page-content-width, 1440px) + (var(--page-margin, 40px) * 2));
+    margin: 0 auto;
+    padding-inline: var(--page-margin, 40px);
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .nazar-dir-footer__lead {
+    margin: 0;
+    font-family: var(--font-body--family);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #ebe7df;
+  }
+
+  .nazar-dir-footer__group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .nazar-dir-footer__heading {
+    margin: 0;
+    font-family: var(--font-body--family);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ebe7df;
+  }
+
+  .nazar-dir-footer__grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nazar-dir-footer__grid a {
+    font-family: var(--font-body--family);
+    font-size: 0.78rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: rgba(235, 231, 223, 0.76);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .nazar-dir-footer__grid a:hover {
+    color: #ebe7df;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media screen and (max-width: 989px) {
+    .nazar-dir-footer__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media screen and (max-width: 549px) {
+    .nazar-dir-footer__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Directory footer",
+  "tag": "section",
+  "class": "nazar-directory-footer-section",
+  "enabled_on": {
+    "groups": ["footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "lead_title",
+      "label": "Heading",
+      "default": "More about shopping at NAZAR for sarees"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top padding",
+      "min": 20,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 44
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom padding",
+      "min": 20,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    }
+  ],
+  "presets": [
+    {
+      "name": "Directory footer"
+    }
+  ]
+}
+{% endschema %}

@@ -15,7 +15,13 @@
 >
   <div class="home-sarees__container">
     <div class="home-sarees__header">
-      <h2 class="home-sarees__heading">{{ section.settings.heading }}</h2>
+      <div class="home-sarees__heading-wrap">
+        <h2 class="snitch-heading">
+          <span class="snitch-heading__light">{{ section.settings.heading_top | default: 'THE SAREE' }}</span>
+          <span class="snitch-heading__bold">{{ section.settings.heading_bottom | default: 'EDIT' }}</span>
+        </h2>
+        <span class="snitch-heading__rule" aria-hidden="true"></span>
+      </div>
 
       <div class="home-sarees__tabs" role="tablist" aria-label="Filter sarees by category">
         <button type="button" class="home-sarees__tab is-active" data-filter="all" role="tab" aria-selected="true">All</button>
@@ -29,7 +35,7 @@
       <a href="{{ routes.all_products_collection_url }}" class="home-sarees__view-all">View All</a>
     </div>
 
-    <ul class="home-sarees__grid product-grid" role="list">
+    <ul class="home-sarees__grid" role="list">
       {%- assign featured_collection = section.settings.collection -%}
       {%- if featured_collection == blank -%}
         {%- assign featured_collection = collections['all'] -%}
@@ -147,8 +153,8 @@
 
 {% stylesheet %}
   .home-sarees {
-    background: #ffffff;
-    color: #111111;
+    background: #65242c;
+    color: #ebe7df;
   }
 
   .home-sarees__container {
@@ -160,22 +166,16 @@
   .home-sarees__header {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: 14px 24px;
-    margin-bottom: clamp(20px, 2.5vw, 28px);
-    padding-bottom: 12px;
-    border-bottom: 1px solid #ececec;
+    gap: 16px 24px;
+    margin-bottom: clamp(22px, 2.5vw, 30px);
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(235, 231, 223, 0.16);
   }
 
-  .home-sarees__heading {
-    margin: 0;
-    font-family: var(--font-body--family);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #111111;
+  .home-sarees__header .snitch-heading__rule {
+    background: #ebe7df;
   }
 
   .home-sarees__tabs {
@@ -186,10 +186,10 @@
   }
 
   .home-sarees__tab {
-    padding: 6px 14px;
-    border: 1px solid transparent;
+    padding: 7px 14px;
+    border: 1px solid rgba(235, 231, 223, 0.22);
     background: transparent;
-    color: #666666;
+    color: #c9beb4;
     font-family: var(--font-body--family);
     font-size: 0.72rem;
     font-weight: 500;
@@ -200,22 +200,24 @@
   }
 
   .home-sarees__tab:hover {
-    color: #111111;
+    color: #ebe7df;
+    border-color: rgba(235, 231, 223, 0.55);
   }
 
   .home-sarees__tab.is-active {
-    background: #111111;
-    color: #ffffff;
-    border-color: #111111;
+    background: #ebe7df;
+    color: #65242c;
+    border-color: #ebe7df;
+    font-weight: 600;
   }
 
   .home-sarees__view-all {
     font-family: var(--font-body--family);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #111111;
+    color: #ebe7df;
     text-decoration: underline;
     text-underline-offset: 4px;
   }
@@ -223,10 +225,15 @@
   .home-sarees__grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 28px 14px;
+    gap: 28px 16px;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .home-sarees__grid > li {
+    min-width: 0;
+    width: 100%;
   }
 
   @media screen and (max-width: 989px) {
@@ -235,7 +242,11 @@
       gap: 20px 10px;
     }
 
-    .home-sarees__tabs {
+    .home-sarees__header .snitch-heading__rule {
+    background: #ebe7df;
+  }
+
+  .home-sarees__tabs {
       order: 3;
       width: 100%;
       overflow-x: auto;
@@ -261,9 +272,15 @@
   "settings": [
     {
       "type": "text",
-      "id": "heading",
-      "label": "Heading",
-      "default": "The Saree Edit"
+      "id": "heading_top",
+      "label": "Heading line 1 (light)",
+      "default": "THE SAREE"
+    },
+    {
+      "type": "text",
+      "id": "heading_bottom",
+      "label": "Heading line 2 (bold)",
+      "default": "EDIT"
     },
     {
       "type": "collection",

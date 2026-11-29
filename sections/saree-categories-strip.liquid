@@ -1,6 +1,7 @@
 {%- comment -%}
-  Shop by Categories: minimal white-ground category row with uppercase title above
-  and isolated saree cutout below, modeled after clean editorial storefronts.
+  Shop by Category: exact Snitch two-weight stacked heading with coral underline,
+  5-column category row on warm cream cards blending cleanly over the burgundy canvas,
+  and centered SHOP ALL link below.
 {%- endcomment -%}
 
 <section
@@ -9,12 +10,16 @@
     padding-block-start: {{ section.settings.padding_top }}px;
     padding-block-end: {{ section.settings.padding_bottom }}px;
   "
-  aria-label="{{ section.settings.heading | default: 'Shop by categories' | escape }}"
+  aria-label="Shop by category"
 >
   <div class="saree-cats__container">
-    {%- if section.settings.heading != blank -%}
-      <h2 class="saree-cats__heading">{{ section.settings.heading }}</h2>
-    {%- endif -%}
+    <div class="saree-cats__header">
+      <h2 class="snitch-heading">
+        <span class="snitch-heading__light">{{ section.settings.heading_top | default: 'SHOP BY' }}</span>
+        <span class="snitch-heading__bold">{{ section.settings.heading_bottom | default: 'CATEGORY' }}</span>
+      </h2>
+      <span class="snitch-heading__rule" aria-hidden="true"></span>
+    </div>
 
     <div class="saree-cats__grid">
       {%- for block in section.blocks -%}
@@ -52,13 +57,24 @@
         </a>
       {%- endfor -%}
     </div>
+
+    {%- if section.settings.shop_all_label != blank -%}
+      <div class="saree-cats__footer">
+        <a
+          href="{{ section.settings.shop_all_link | default: routes.all_products_collection_url }}"
+          class="saree-cats__shop-all"
+        >
+          {{ section.settings.shop_all_label }}
+        </a>
+      </div>
+    {%- endif -%}
   </div>
 </section>
 
 {% stylesheet %}
   .saree-cats {
-    background: #ffffff;
-    color: #111111;
+    background: #65242c;
+    color: #ebe7df;
   }
 
   .saree-cats__container {
@@ -67,21 +83,44 @@
     padding-inline: var(--page-margin, 40px);
   }
 
-  .saree-cats__heading {
-    margin: 0 0 clamp(20px, 2.5vw, 30px);
-    text-align: center;
+  .saree-cats__header {
+    margin-bottom: clamp(24px, 3vw, 34px);
+  }
+
+  .snitch-heading {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     font-family: var(--font-body--family);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: #111111;
+    color: #ebe7df;
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+  }
+
+  .snitch-heading__light {
+    font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+    font-weight: 300;
+  }
+
+  .snitch-heading__bold {
+    font-size: clamp(1.5rem, 2.5vw, 2.125rem);
+    font-weight: 700;
+  }
+
+  .snitch-heading__rule {
+    display: block;
+    width: clamp(140px, 16vw, 200px);
+    height: 3px;
+    margin-top: 10px;
+    background: #ebe7df;
   }
 
   .saree-cats__grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: clamp(12px, 1.8vw, 24px);
+    gap: clamp(12px, 1.8vw, 22px);
     align-items: start;
   }
 
@@ -91,17 +130,17 @@
     align-items: center;
     text-align: center;
     text-decoration: none;
-    color: #111111;
-    gap: 8px;
+    color: #ebe7df;
+    gap: 10px;
   }
 
   .saree-cats__title {
     font-family: var(--font-body--family);
     font-size: 0.8125rem;
     font-weight: 500;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #111111;
+    color: #ebe7df;
     transition: opacity 0.2s ease;
   }
 
@@ -111,7 +150,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #ffffff;
+    background: #ebe7df;
+    border-radius: 4px;
     overflow: hidden;
   }
 
@@ -128,7 +168,29 @@
   }
 
   .saree-cats__item:hover .saree-cats__title {
-    opacity: 0.65;
+    opacity: 0.72;
+  }
+
+  .saree-cats__footer {
+    margin-top: clamp(22px, 2.5vw, 32px);
+    text-align: center;
+  }
+
+  .saree-cats__shop-all {
+    display: inline-block;
+    font-family: var(--font-body--family);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #ebe7df;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    transition: opacity 0.2s ease;
+  }
+
+  .saree-cats__shop-all:hover {
+    opacity: 0.75;
   }
 
   @media screen and (max-width: 989px) {
@@ -138,7 +200,7 @@
       scroll-snap-type: x mandatory;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
-      gap: 14px;
+      gap: 12px;
       padding-bottom: 4px;
     }
 
@@ -168,9 +230,26 @@
   "settings": [
     {
       "type": "text",
-      "id": "heading",
-      "label": "Heading",
-      "default": "Shop by categories"
+      "id": "heading_top",
+      "label": "Heading line 1 (light)",
+      "default": "SHOP BY"
+    },
+    {
+      "type": "text",
+      "id": "heading_bottom",
+      "label": "Heading line 2 (bold)",
+      "default": "CATEGORY"
+    },
+    {
+      "type": "text",
+      "id": "shop_all_label",
+      "label": "Bottom link label",
+      "default": "SHOP ALL"
+    },
+    {
+      "type": "url",
+      "id": "shop_all_link",
+      "label": "Bottom link URL"
     },
     {
       "type": "range",
@@ -190,7 +269,7 @@
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 36
+      "default": 32
     }
   ],
   "blocks": [

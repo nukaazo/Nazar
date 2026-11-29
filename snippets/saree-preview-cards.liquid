@@ -155,7 +155,7 @@
   .saree-preview-card__gallery {
     position: relative;
     aspect-ratio: 4 / 5;
-    background-color: #f7f6f4;
+    background-color: #782b34;
     overflow: visible;
     width: 100%;
   }
@@ -200,43 +200,40 @@
   }
 
   .saree-preview-card__badge-dark {
-    background-color: #111111;
-    color: #ffffff;
+    background-color: #4a171e;
+    color: #ebe7df;
   }
 
   .product-card__wishlist-btn {
     position: absolute;
-    top: 38px;
-    right: 8px;
+    top: 10px;
+    right: 10px;
     z-index: 3;
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     display: grid;
     place-items: center;
     padding: 0;
     border-radius: 50%;
-    border: 1px solid rgba(17, 17, 17, 0.12);
-    background: rgba(255, 255, 255, 0.92);
-    color: #111111;
+    border: 0;
+    background: transparent;
+    color: #ebe7df;
+    filter: drop-shadow(0 1px 4px rgba(20, 20, 20, 0.55));
     cursor: pointer;
-    backdrop-filter: blur(8px);
-    transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.15s ease, color 0.2s ease;
   }
 
   .product-card__wishlist-btn:hover {
-    transform: scale(1.06);
-    border-color: #111111;
+    transform: scale(1.1);
   }
 
   .product-card__wishlist-btn.is-saved {
-    background: #fdf2f2;
-    border-color: #8c2d2d;
-    color: #8c2d2d;
+    color: #fa3a34;
   }
 
   .product-card__wishlist-btn.is-saved svg {
-    fill: #8c2d2d;
-    stroke: #8c2d2d;
+    fill: #fa3a34;
+    stroke: #fa3a34;
   }
 
   .saree-preview-card__quick-btn {
@@ -247,25 +244,25 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 32px;
-    padding: 0 12px;
+    height: 30px;
+    padding: 0 11px;
     border-radius: 999px;
-    border: 1px solid rgba(17, 17, 17, 0.14);
-    background: rgba(255, 255, 255, 0.95);
-    color: #111111;
-    font-size: 0.7rem;
+    border: 1px solid rgba(235, 231, 223, 0.35);
+    background: rgba(235, 231, 223, 0.94);
+    color: #65242c;
+    font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     cursor: pointer;
     transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
   }
 
   .saree-preview-card__quick-btn:hover {
-    background: #111111;
-    color: #ffffff;
-    border-color: #111111;
+    background: #65242c;
+    color: #ebe7df;
+    border-color: #ebe7df;
   }
 
   @media (hover: hover) and (min-width: 750px) {
@@ -318,7 +315,7 @@
     display: block;
     width: 100%;
     text-decoration: none;
-    color: var(--color-foreground);
+    color: #ebe7df;
   }
 
   .saree-preview-card__title {
@@ -327,14 +324,24 @@
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
+    font-family: var(--font-body--family);
     font-size: 0.875rem;
     font-weight: 500;
     line-height: 1.35;
+    color: #ebe7df;
   }
 
   .saree-preview-card__price-row {
+    font-family: var(--font-body--family);
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
+    color: #ebe7df;
+  }
+
+  .saree-preview-card__price-row .compare-at-price {
+    color: #c9beb4;
+    font-weight: 400;
+    text-decoration-color: rgba(235, 231, 223, 0.45);
   }
 
   .price-drop-pill {

@@ -11,6 +11,14 @@
   "type": "footer",
   "name": "t:names.footer",
   "sections": {
+    "nazar_directory_footer": {
+      "type": "nazar-directory-footer",
+      "settings": {
+        "lead_title": "More about shopping at NAZAR for sarees",
+        "padding_top": 44,
+        "padding_bottom": 40
+      }
+    },
     "footer_m9NzUG": {
       "type": "footer",
       "blocks": {
@@ -197,9 +205,9 @@
             "input_style": "custom",
             "border_width": 1,
             "border_radius": 0,
-            "input_background_color": "{{ settings.color_palette.background }}",
-            "input_text_color": "{{ settings.color_palette.foreground }}",
-            "input_border_color": "#d4d4d4",
+            "input_background_color": "#782B34",
+            "input_text_color": "#EBE7DF",
+            "input_border_color": "rgba(235, 231, 223, 0.35)",
             "input_type_preset": "paragraph",
             "style_class": "button-unstyled",
             "display_type": "arrow",
@@ -224,8 +232,8 @@
       "settings": {
         "section_width": "page-width",
         "gap": 32,
-        "background_color": "{{ settings.color_palette.background }}",
-        "padding-block-start": 48,
+        "background_color": "#65242C",
+        "padding-block-start": 44,
         "padding-block-end": 40
       }
     },
@@ -271,14 +279,15 @@
         "section_width": "page-width",
         "gap": 24,
         "divider_thickness": 1,
-        "divider_color": "{{ settings.color_palette.color2 }}",
-        "background_color": "{{ settings.color_palette.background }}",
+        "divider_color": "#782B34",
+        "background_color": "#65242C",
         "padding-block-start": 20,
-        "padding-block-end": 48
+        "padding-block-end": 44
       }
     }
   },
   "order": [
+    "nazar_directory_footer",
     "footer_m9NzUG",
     "footer_utilities_jLGE8U"
   ]
