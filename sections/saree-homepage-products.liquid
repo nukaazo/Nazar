@@ -1,10 +1,8 @@
 {%- comment -%}
-  Trending — Snitch's homepage product wall.
-  - "TRENDING" in Helvetica Bold 36/36px (24/26px on phones), 16px inset.
-  - Underlined category tabs: active Bold 14px with a 2px black bar, others Light 14px.
-  - Edge-to-edge grid: 5 columns with 4px gutters on desktop, 2 on phones.
-  Shows real products from the chosen collection; tops up with curated preview sarees
-  while the catalogue is still small.
+  Trending — homepage product wall using the theme's own saree card
+  (the same card as the collection page: photo, wishlist heart, + Bag pill,
+  title, price and price-drop pill). Category tabs filter the grid, and more
+  products load automatically as shoppers scroll.
 {%- endcomment -%}
 
 {%- liquid
@@ -17,8 +15,9 @@
     assign real_count = featured_collection.products_count
   endif
   assign tabs = section.blocks | where: 'type', 'tab'
-  assign detail_base_url = routes.all_products_collection_url | append: '?view=saree-detail&saree='
 -%}
+
+{% render 'price-styles' %}
 
 <section
   class="snitch-trending"
@@ -50,52 +49,8 @@
     {%- endif -%}
 
     {%- capture preview_cards -%}
-      {%- if section.settings.show_previews and real_count < 10 -%}
-        {%- liquid
-          assign img1 = 'preview-saree-1.jpg' | asset_url
-          assign img2 = 'preview-saree-2.jpg' | asset_url
-          assign img3 = 'preview-saree-3.jpg' | asset_url
-          assign img4 = 'preview-saree-4.jpg' | asset_url
-          assign img5 = 'preview-saree-5.jpg' | asset_url
-          assign img6 = 'preview-saree-6.jpg' | asset_url
-        -%}
-        {%- capture preview_rows -%}
-          crimson-banarasi-katan-silk-saree|Crimson Banarasi Katan Silk Saree|{{ img1 }}|{{ img3 }}|14999|19999|silk,banarasi,bridal|Crimson Red|100% Pure Katan Silk;;
-          ivory-champagne-tissue-organza-saree|Ivory Champagne Tissue Organza Saree|{{ img2 }}|{{ img5 }}|8999|11999|organza,festive|Champagne Ivory|Pure Silk Tissue Organza;;
-          emerald-kanjeevaram-temple-silk-saree|Emerald Kanjeevaram Temple Silk Saree|{{ img3 }}|{{ img1 }}|18999|24999|silk,bridal|Emerald Green|Pure Mulberry Kanjeevaram Silk;;
-          midnight-noir-sequin-georgette-saree|Midnight Noir Sequin Georgette Saree|{{ img4 }}|{{ img2 }}|7499|9999|festive,ready-to-wear|Midnight Black|Pure Viscose Georgette;;
-          blush-rose-chanderi-organza-saree|Blush Rose Chanderi Organza Saree|{{ img5 }}|{{ img2 }}|6999|8999|organza,festive|Blush Rose|Chanderi Silk Organza;;
-          oatmeal-handloom-linen-silk-saree|Oatmeal Handloom Linen Silk Saree|{{ img6 }}|{{ img4 }}|5499|6999|handloom|Oatmeal Beige|60% Linen / 40% Tussar Silk;;
-          sindoori-bridal-zari-silk-saree|Sindoori Bridal Zari Silk Saree|{{ img1 }}|{{ img5 }}|22999|28999|bridal,silk,banarasi|Sindoori Red|Pure Bridal Katan Silk;;
-          royal-lotus-tissue-drape-saree|Royal Lotus Tissue Drape Saree|{{ img2 }}|{{ img6 }}|9499|12499|organza,festive,ready-to-wear|Soft Champagne|Handloom Silk Tissue;;
-          onyx-zari-border-georgette-saree|Onyx Zari Border Georgette Saree|{{ img4 }}|{{ img6 }}|6499|6499|festive,ready-to-wear|Onyx Black|Viscose Georgette with Zari Border;;
-          sand-tussar-handloom-saree|Sand Tussar Handloom Saree|{{ img6 }}|{{ img2 }}|4999|7499|handloom,silk|Sand Beige|Handloom Tussar Silk
-        {%- endcapture -%}
-        {%- assign rows = preview_rows | strip | split: ';;' -%}
-        {%- assign needed = 10 | minus: real_count -%}
-        {%- for raw in rows limit: needed -%}
-          {%- assign f = raw | strip | split: '|' -%}
-          {%- liquid
-            assign eager = false
-            if forloop.index <= 5 and real_count == 0
-              assign eager = true
-            endif
-            assign p_url = detail_base_url | append: f[0]
-          -%}
-          {% render 'snitch-product-card',
-            slug: f[0],
-            title: f[1],
-            url: p_url,
-            image: f[2],
-            image_alt: f[3],
-            price_num: f[4],
-            compare_num: f[5],
-            cats: f[6],
-            color: f[7],
-            fabric: f[8],
-            eager: eager
-          %}
-        {%- endfor -%}
+      {%- if section.settings.show_previews and real_count < 8 -%}
+        {% render 'saree-preview-cards', first_real_product: featured_collection.products.first %}
       {%- endif -%}
     {%- endcapture -%}
 
@@ -104,12 +59,110 @@
         <ul class="snitch-trending__grid" role="list" data-trending-grid>
           {%- for product in featured_collection.products -%}
             {%- liquid
-              assign eager = false
-              if paginate.current_page == 1 and forloop.index <= 5
-                assign eager = true
+              assign p_img_primary = product.featured_media.preview_image
+              assign p_img_secondary = product.media[1].preview_image
+              assign p_price_num = product.price | divided_by: 100
+              assign p_compare_num = product.compare_at_price | divided_by: 100
+              assign p_img_url = p_img_primary | image_url: width: 720
+              assign p_keys = product.tags | join: '|' | append: '|' | append: product.type | downcase
+              assign p_pct = 0
+              if product.compare_at_price > product.price
+                assign p_pct = product.compare_at_price | minus: product.price | times: 100 | divided_by: product.compare_at_price
+              endif
+              assign loading = 'lazy'
+              if paginate.current_page == 1 and forloop.index <= 4
+                assign loading = 'eager'
               endif
             -%}
-            {% render 'snitch-product-card', product: product, eager: eager %}
+            <li
+              class="product-grid__item"
+              data-saree-item
+              data-filter-keys="{{ p_keys | escape }}"
+              data-slug="{{ product.handle | escape }}"
+              data-title="{{ product.title | escape }}"
+              data-price-num="{{ p_price_num }}"
+              data-compare-num="{{ p_compare_num }}"
+              data-image="{{ p_img_url }}"
+              data-url="{{ product.url | escape }}"
+              data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+            >
+              <div class="product-card saree-preview-card">
+                <div class="product-card__content product-grid__card">
+                  <div class="card-gallery saree-preview-card__gallery">
+                    {% render 'saree-card-ribbon' %}
+                    <a href="{{ product.url }}" class="saree-preview-card__link" aria-label="{{ product.title | escape }}">
+                      <div class="saree-preview-card__media">
+                        {%- if p_img_primary != blank -%}
+                          {{
+                            p_img_primary
+                            | image_url: width: 900
+                            | image_tag:
+                              widths: '400, 600, 900',
+                              sizes: '(max-width: 749px) 50vw, (max-width: 989px) 33vw, 25vw',
+                              loading: loading,
+                              class: 'saree-preview-card__img saree-preview-card__img--primary',
+                              alt: product.title
+                          }}
+                        {%- else -%}
+                          {{ 'product-1' | placeholder_svg_tag: 'saree-preview-card__img saree-preview-card__img--primary' }}
+                        {%- endif -%}
+                        {%- if p_img_secondary != blank -%}
+                          {{
+                            p_img_secondary
+                            | image_url: width: 900
+                            | image_tag:
+                              widths: '400, 600, 900',
+                              sizes: '(max-width: 749px) 50vw, (max-width: 989px) 33vw, 25vw',
+                              loading: 'lazy',
+                              class: 'saree-preview-card__img saree-preview-card__img--secondary',
+                              alt: ''
+                          }}
+                        {%- endif -%}
+                      </div>
+                    </a>
+
+                    <button
+                      type="button"
+                      class="product-card__wishlist-btn"
+                      data-wishlist-toggle="{{ product.handle | escape }}"
+                      aria-label="Save {{ product.title | escape }} to wishlist"
+                      aria-pressed="false"
+                    >
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                      </svg>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="saree-preview-card__quick-btn"
+                      data-quick-bag-add="{{ product.handle | escape }}"
+                      aria-label="Add {{ product.title | escape }} to bag"
+                    >
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
+                      </svg>
+                      <span>Bag</span>
+                    </button>
+                  </div>
+
+                  <div class="saree-preview-card__body">
+                    <a href="{{ product.url }}" class="saree-preview-card__title-link">
+                      <span class="saree-preview-card__title">{{ product.title }}</span>
+                    </a>
+                    {% render 'price', product_resource: product, show_sale_price_first: true %}
+                    {%- if p_pct > 0 -%}
+                      <span class="price-drop-pill">
+                        <span>{{ p_pct }}% Price Drop</span>
+                        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M8 3v10M4 9l4 4 4-4"/>
+                        </svg>
+                      </span>
+                    {%- endif -%}
+                  </div>
+                </div>
+              </div>
+            </li>
           {%- endfor -%}
           {%- if paginate.current_page == 1 -%}
             {{ preview_cards }}
@@ -145,10 +198,10 @@
     let activeFilter = 'all';
 
     const applyFilter = () => {
-      const items = [...grid.querySelectorAll('.snitch-card-item')];
+      const items = [...grid.querySelectorAll(':scope > li')];
       let shown = 0;
       items.forEach((item) => {
-        const keys = (item.dataset.filterKeys || '').split(/[,|]/).map(norm);
+        const keys = (item.dataset.filterKeys || item.dataset.previewCategories || '').split(/[,|]/).map(norm);
         const show = activeFilter === 'all' || keys.includes(activeFilter);
         item.hidden = !show;
         if (show) shown += 1;
@@ -183,7 +236,7 @@
         const res = await fetch(url.toString());
         if (!res.ok) throw new Error(res.status);
         const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-        doc.querySelectorAll('[data-trending-grid] > .snitch-card-item').forEach((item) => grid.append(item));
+        doc.querySelectorAll('[data-trending-grid] > li').forEach((item) => grid.append(item));
         const next = doc.querySelector('[data-next-url]');
         if (next) {
           loader.dataset.nextUrl = next.dataset.nextUrl;
@@ -280,8 +333,8 @@
   /* 5 columns desktop, 4 laptop, 3 tablet, 2 phone */
   .snitch-trending__grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 36px 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 36px 16px;
     margin: 12px 0 0;
     padding: 0;
     list-style: none;
@@ -318,195 +371,44 @@
     color: var(--nz-muted);
   }
 
-  /* ----------------------------------------------------------- card */
+  /* ------------------------------------------------ theme saree card */
 
-  .snitch-card-item {
+  .snitch-trending__grid > li {
     min-width: 0;
-  }
-
-  .snitch-card__media {
-    position: relative;
-    aspect-ratio: 3 / 4;
-    overflow: hidden;
-    background: #f5f5f5;
-  }
-
-  .snitch-card__link {
-    position: absolute;
-    inset: 0;
-    display: block;
-  }
-
-  .snitch-card__img {
-    position: absolute;
-    inset: 0;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center top;
-    transition: opacity 0.45s ease;
   }
 
-  .snitch-card__img--placeholder {
-    fill: #9a9a9a;
-  }
-
-  .snitch-card__img--secondary {
-    opacity: 0;
-  }
-
-  @media (hover: hover) {
-    .snitch-card__media:hover .snitch-card__img--secondary {
-      opacity: 1;
-    }
-  }
-
-  .snitch-card__wish {
-    position: absolute;
-    z-index: 5;
-    top: 6px;
-    right: 6px;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    color: var(--nz-ink);
-    background: none;
-    border: 0;
-    cursor: pointer;
-  }
-
-  .snitch-card__wish svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .snitch-card__wish.is-saved svg {
-    fill: var(--nz-sale);
-    stroke: var(--nz-sale);
-  }
-
-  .snitch-card__body {
-    padding: 8px 0 0;
-  }
-
-  .snitch-card__title {
-    display: block;
-    overflow: hidden;
+  .snitch-trending .saree-preview-card__title {
     font-family: var(--nz-font);
     font-size: var(--nz-fs-body);
-    font-weight: var(--nz-fw-light);
-    line-height: var(--nz-lh-body);
-    color: var(--nz-ink);
-    text-decoration: none;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    font-weight: var(--nz-fw-medium);
   }
 
-  .snitch-card__price-row {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
-    min-height: 24px;
-    margin-top: 4px;
-    padding-inline-end: 26px;
-  }
-
-  .snitch-card__price {
+  .snitch-trending .saree-preview-card__body .price-display,
+  .snitch-trending .saree-preview-card__price-row {
     font-family: var(--nz-font);
     font-size: var(--nz-fs-body);
-    font-weight: var(--nz-fw-bold);
-    line-height: var(--nz-lh-small);
-    color: var(--nz-ink);
   }
 
-  .snitch-card__price--sale {
-    color: var(--nz-sale);
-  }
-
-  .snitch-card__mrp {
-    font-family: var(--nz-font);
-    font-size: var(--nz-fs-small);
-    font-weight: var(--nz-fw-regular);
-    line-height: var(--nz-lh-small);
-    color: var(--nz-ink);
-    text-decoration-thickness: 1px;
-  }
-
-  /* Snitch discount chip: grey block, plain lowercase "25% off" */
-  .snitch-card__off {
-    padding: 2px 6px;
-    background: var(--nz-chip);
-    font-family: var(--nz-font);
-    font-size: var(--nz-fs-small);
-    font-weight: var(--nz-fw-regular);
-    line-height: var(--nz-lh-small);
-    color: var(--nz-ink);
-    white-space: nowrap;
-  }
-
-  .snitch-card__add {
-    position: absolute;
-    top: 50%;
-    right: -4px;
-    translate: 0 -50%;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    color: var(--nz-ink);
-    background: none;
-    border: 0;
-    cursor: pointer;
-  }
-
-  .snitch-card__add svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  .snitch-card__add:hover {
-    opacity: 0.6;
-  }
-
-  .snitch-card__swatches {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    margin-top: 8px;
-  }
-
-  .snitch-card__swatch {
-    width: 8px;
-    height: 8px;
-    box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.2);
-  }
-
-  .snitch-card__swatch-more {
-    margin-inline-start: 2px;
-    font-family: var(--nz-font);
-    font-size: var(--nz-fs-xs);
-    color: var(--nz-ink);
+  .snitch-trending .card-offer-ribbon {
+    z-index: 4;
   }
 
   @media screen and (max-width: 1199px) {
     .snitch-trending__grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 32px 12px;
+      gap: 32px 14px;
     }
   }
 
   @media screen and (max-width: 989px) {
     .snitch-trending__grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 28px 10px;
+      gap: 28px 12px;
     }
   }
 
+  /* Phones: two even columns, compact controls so nothing crowds the photo */
   @media screen and (max-width: 749px) {
     .snitch-trending__tabs {
       gap: 24px;
@@ -517,35 +419,52 @@
 
     .snitch-trending__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px 8px;
+      gap: 24px 10px;
     }
 
-    .snitch-card__title {
+    .snitch-trending .saree-preview-card .product-grid__card {
+      gap: 6px;
+    }
+
+    .snitch-trending .saree-preview-card__title {
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .snitch-trending .saree-preview-card__body {
+      gap: 4px;
+    }
+
+    .snitch-trending .saree-preview-card__body .price-display,
+    .snitch-trending .saree-preview-card__price-row {
       font-size: 13px;
     }
 
-    .snitch-card__price-row {
-      gap: 3px 6px;
-      padding-inline-end: 22px;
-    }
-
-    .snitch-card__price {
-      font-size: 13px;
-    }
-
-    .snitch-card__mrp,
-    .snitch-card__off {
+    .snitch-trending .saree-preview-card__price-row .compare-at-price {
       font-size: 11px;
-      font-weight: var(--nz-fw-light);
     }
 
-    .snitch-card__off {
-      padding: 1px 4px;
+    .snitch-trending .price-drop-pill {
+      padding: 3px 7px;
+      font-size: 10px;
     }
 
-    .snitch-card__wish {
-      top: 4px;
-      right: 4px;
+    .snitch-trending .price-drop-pill svg {
+      width: 10px;
+      height: 10px;
+    }
+
+    .snitch-trending .product-card__wishlist-btn {
+      top: 6px;
+      right: 6px;
+    }
+
+    .snitch-trending .saree-preview-card__quick-btn {
+      right: 6px;
+      bottom: 6px;
+      height: 26px;
+      padding: 0 9px;
+      font-size: 10px;
     }
   }
 {% endstylesheet %}
@@ -588,7 +507,7 @@
       "type": "checkbox",
       "id": "show_previews",
       "label": "Fill with preview sarees",
-      "info": "Tops the grid up to 10 cards with sample sarees while the catalogue has fewer than 10 products.",
+      "info": "Shows the sample saree cards while the catalogue has fewer than 8 products.",
       "default": true
     },
     {

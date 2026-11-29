@@ -171,7 +171,9 @@
         "shop_all_label": "SHOP ALL",
         "shop_all_link": "shopify://collections/all",
         "padding_top": 40,
-        "padding_bottom": 40
+        "padding_bottom": 40,
+        "autoplay": true,
+        "autoplay_speed": 3
       }
     },
     "promo_banner": {

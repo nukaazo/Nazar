@@ -1,8 +1,9 @@
 {%- comment -%}
-  Shop by Category — Snitch layout.
-  Desktop/laptop/tablet: open carousel, no tile background or border; uppercase title
-  over a product cut-out. Phones: 3-column grid with hairline dividers; a "Shop all"
-  cell fills any gap in the last row.
+  Shop by Category — Snitch layout: open carousel (no tile background or border),
+  uppercase title over a product cut-out, SHOP ALL link underneath.
+  The carousel auto-advances one category every few seconds and loops seamlessly;
+  it pauses on hover, touch, keyboard focus and when off-screen, and stays still
+  for visitors who prefer reduced motion.
 {%- endcomment -%}
 
 <section
@@ -22,7 +23,7 @@
   </div>
   <span class="snitch-cats__rule" aria-hidden="true"></span>
 
-  <div class="snitch-cats__track" role="list">
+  <div class="snitch-cats__track" role="list" data-cats-track data-autoplay="{{ section.settings.autoplay }}" data-speed="{{ section.settings.autoplay_speed }}">
     {%- for block in section.blocks -%}
       {%- liquid
         assign b = block.settings
@@ -63,31 +64,10 @@
       </a>
     {%- endfor -%}
 
-    {%- liquid
-      assign remainder = section.blocks.size | modulo: 3
-      assign fillers = 0
-      if remainder > 0
-        assign fillers = 3 | minus: remainder
-      endif
-    -%}
-    {%- for i in (1..fillers) -%}
-      {%- if forloop.first -%}
-        <a
-          href="{{ section.settings.shop_all_link | default: routes.all_products_collection_url }}"
-          class="snitch-cats__tile snitch-cats__tile--filler snitch-cats__tile--all"
-          role="listitem"
-        >
-          <span class="snitch-cats__title">{{ section.settings.shop_all_label | default: 'Shop all' }}</span>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
-      {%- else -%}
-        <span class="snitch-cats__tile snitch-cats__tile--filler" aria-hidden="true"></span>
-      {%- endif -%}
-    {%- endfor -%}
   </div>
 
   {%- if section.settings.shop_all_label != blank -%}
-    <div class="snitch-cats__footer{% if fillers > 0 %} snitch-cats__footer--has-tile{% endif %}">
+    <div class="snitch-cats__footer">
       <a
         href="{{ section.settings.shop_all_link | default: routes.all_products_collection_url }}"
         class="snitch-cats__shop-all"
@@ -98,6 +78,81 @@
   {%- endif -%}
   </div>
 </section>
+
+<script>
+  (() => {
+    const root = document.currentScript?.previousElementSibling;
+    const track = root?.querySelector('[data-cats-track]');
+    if (!track || track.dataset.autoplay !== 'true') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const originals = [...track.children];
+    if (originals.length < 2) return;
+
+    /* Clone the set once so the strip can loop without a visible jump */
+    originals.forEach((tile) => {
+      const clone = tile.cloneNode(true);
+      clone.setAttribute('aria-hidden', 'true');
+      clone.setAttribute('tabindex', '-1');
+      [...clone.attributes].forEach((attr) => {
+        if (attr.name.startsWith('data-shopify')) clone.removeAttribute(attr.name);
+      });
+      clone.querySelectorAll('img').forEach((img) => img.setAttribute('loading', 'lazy'));
+      track.append(clone);
+    });
+
+    const setWidth = () => track.children[originals.length].offsetLeft - originals[0].offsetLeft;
+    const stepSize = () => {
+      const a = originals[0].getBoundingClientRect();
+      const b = originals[1].getBoundingClientRect();
+      return b.left - a.left;
+    };
+
+    const wrap = () => {
+      const width = setWidth();
+      if (track.scrollLeft >= width - 2) {
+        track.style.scrollBehavior = 'auto';
+        track.style.scrollSnapType = 'none';
+        track.scrollLeft -= width;
+        requestAnimationFrame(() => {
+          track.style.scrollBehavior = '';
+          track.style.scrollSnapType = '';
+        });
+      }
+    };
+
+    let timer = null;
+    let paused = false;
+    let visible = true;
+    const delay = Math.max(2, Number(track.dataset.speed) || 3) * 1000;
+
+    const advance = () => {
+      if (paused || !visible || document.hidden) return;
+      wrap();
+      track.scrollBy({ left: stepSize(), behavior: 'smooth' });
+    };
+    const start = () => { if (!timer) timer = setInterval(advance, delay); };
+    const stop = () => { clearInterval(timer); timer = null; };
+
+    let resumeTimer;
+    const pause = () => { paused = true; clearTimeout(resumeTimer); };
+    const resume = (after = 0) => {
+      clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => { paused = false; }, after);
+    };
+
+    track.addEventListener('pointerenter', pause);
+    track.addEventListener('pointerleave', () => resume(600));
+    track.addEventListener('touchstart', pause, { passive: true });
+    track.addEventListener('touchend', () => resume(3500), { passive: true });
+    track.addEventListener('focusin', pause);
+    track.addEventListener('focusout', () => resume(600));
+    track.addEventListener('scroll', () => { clearTimeout(track._wrapT); track._wrapT = setTimeout(wrap, 160); }, { passive: true });
+
+    new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; }, { threshold: 0.2 }).observe(track);
+    start();
+  })();
+</script>
 
 {% stylesheet %}
   /* Shared two-weight section heading: "SHOP BY" light over "CATEGORY" bold */
@@ -164,10 +219,6 @@
     color: var(--nz-ink);
     text-decoration: none;
     scroll-snap-align: start;
-  }
-
-  .snitch-cats__tile--filler {
-    display: none;
   }
 
   .snitch-cats__title-row {
@@ -252,67 +303,33 @@
     .snitch-cats__track { --cats-per-view: 3.3; --cats-gap: 12px; }
   }
 
-  /* Phones: 3-column grid with hairline dividers (Snitch mobile) */
+  /* Phones: same carousel, 2.4 categories in view */
   @media screen and (max-width: 749px) {
     .snitch-cats__rule {
-      width: auto;
-      margin: 14px calc(var(--nz-gutter) * -1) 0;
+      width: 160px;
+      margin-top: 12px;
     }
 
     .snitch-cats__track {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1px;
-      margin: 0 calc(var(--nz-gutter) * -1);
-      overflow: visible;
-      background: var(--nz-line);
-      border-bottom: 1px solid var(--nz-line);
-    }
-
-    .snitch-cats__tile {
-      aspect-ratio: 130 / 146;
-      justify-content: flex-start;
-      padding: 16px 6px 10px;
-      background: #ffffff;
-    }
-
-    .snitch-cats__tile--filler {
-      display: flex;
-    }
-
-    .snitch-cats__tile--all {
-      justify-content: center;
-      gap: 10px;
-    }
-
-    .snitch-cats__title-row {
-      min-height: 15px;
-      gap: 4px;
-    }
-
-    .snitch-cats__badge {
-      padding: 3px 6px;
-      font-size: 8px;
+      --cats-per-view: 2.4;
+      --cats-gap: 12px;
+      margin-top: 20px;
+      margin-inline: calc(var(--nz-gutter) * -1);
+      padding-inline: var(--nz-gutter);
+      scroll-padding-inline: var(--nz-gutter);
     }
 
     .snitch-cats__media {
-      flex: 1 1 auto;
-      aspect-ratio: auto;
-      min-height: 0;
-      margin-top: 8px;
+      margin-top: 10px;
     }
 
-    .snitch-cats__img {
-      max-width: 80%;
+    .snitch-cats__badge {
+      padding: 3px 8px;
+      font-size: 8px;
     }
 
     .snitch-cats__footer {
-      margin-top: 20px;
-      text-align: center;
-    }
-
-    .snitch-cats__footer--has-tile {
-      display: none;
+      margin-top: 18px;
     }
   }
 {% endstylesheet %}
@@ -346,6 +363,22 @@
       "type": "url",
       "id": "shop_all_link",
       "label": "Bottom link URL"
+    },
+    {
+      "type": "checkbox",
+      "id": "autoplay",
+      "label": "Auto-scroll categories",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "autoplay_speed",
+      "label": "Time per step",
+      "min": 2,
+      "max": 8,
+      "step": 1,
+      "unit": "s",
+      "default": 3
     },
     {
       "type": "range",
