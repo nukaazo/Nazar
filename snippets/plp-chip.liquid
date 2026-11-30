@@ -69,11 +69,29 @@
 -%}
 
 {%- if href != blank and label != blank -%}
-  {%- assign is_on = false -%}
-  {%- if active_chip_id != blank and block.id == active_chip_id -%}{%- assign is_on = true -%}{%- endif -%}
+  {%- liquid
+    assign is_on = false
+    if active_chip_id != blank and block.id == active_chip_id
+      assign is_on = true
+    endif
+
+    assign chip_keys = ''
+    if chip_handle != blank
+      assign chip_keys = chip_keys | append: '|' | append: chip_handle
+    endif
+    if block.settings.tag != blank
+      assign tag_key = block.settings.tag | strip | handleize
+      assign chip_keys = chip_keys | append: '|' | append: tag_key
+    endif
+    if block.settings.collection != blank
+      assign chip_keys = chip_keys | append: '|' | append: block.settings.collection.handle
+    endif
+    assign chip_keys = chip_keys | remove_first: '|'
+  -%}
   <a
     href="{{ href }}"
     class="plp__tab{% if block.settings.highlight %} plp__tab--offer{% endif %}{% if is_on %} is-active{% endif %}"
+    {% if chip_keys != blank %}data-chip-keys="{{ chip_keys | escape }}"{% endif %}
     {% if is_on %}aria-current="page"{% endif %}
     {{ block.shopify_attributes }}
   >

@@ -62,11 +62,10 @@
     if chip_handle != blank and collections[chip_handle].id != blank
       assign chip_col = collections[chip_handle]
     endif
-    if chip_col != nil
-      if collection.id == chip_col.id
-        assign chip_on = true
-      endif
-    else
+    if chip_col != nil and collection.id == chip_col.id
+      assign chip_on = true
+    endif
+    unless chip_on
     case block.type
       when 'chip_collection'
         if block.settings.collection != blank and block.settings.collection.id == collection.id
@@ -91,11 +90,11 @@
           assign chip_on = true
         endif
     endcase
-    endif
+    endunless
     if chip_on
       assign active_chip_id = block.id
       assign active_chip_label = block.settings.label
-      if chip_col != nil
+      if chip_col != nil and collection.id == chip_col.id
         assign active_chip_label = chip_col.title
       endif
       break
@@ -515,7 +514,7 @@
       }
     {% endif -%}
 
-    if (activeCat && grid) {
+    if (activeCat) {
       const meta = catMeta[activeCat];
       if (meta) {
         const titleEl = root.querySelector('.plp__title');
@@ -532,26 +531,87 @@
 
       root.querySelectorAll('.plp__tab').forEach((tab) => {
         const href = tab.getAttribute('href') || '';
-        const matches = href.includes(`category=${activeCat}`) || (rawCat && href.includes(`category=${rawCat}`));
+        const chipKeys = (tab.dataset.chipKeys || '').split('|').filter(Boolean);
+        const matchesHref = href.includes(`category=${activeCat}`) || (rawCat && href.includes(`category=${rawCat}`));
+        const matchesKey = chipKeys.some((k) => {
+          const normKey = catAliases[k] || k;
+          return normKey === activeCat || k === activeCat || (rawCat && (k === rawCat || normKey === rawCat));
+        });
+        const matches = matchesHref || matchesKey;
         tab.classList.toggle('is-active', matches);
         if (matches) tab.setAttribute('aria-current', 'page');
         else tab.removeAttribute('aria-current');
       });
 
-      let visibleCount = 0;
-      const filterNorm = (v) => v.trim().toLowerCase();
-      grid.querySelectorAll(':scope > li[data-saree-item]').forEach((item) => {
-        const keys = (item.dataset.filterKeys || '').split('|').map(filterNorm);
-        const match = keys.includes(activeCat) || (rawCat && keys.includes(rawCat));
-        item.hidden = !match;
-        if (!match) item.style.display = 'none';
-        else visibleCount += 1;
-      });
+      if (grid) {
+        let visibleCount = 0;
+        const filterNorm = (v) => v.trim().toLowerCase();
+        grid.querySelectorAll(':scope > li[data-saree-item]').forEach((item) => {
+          const keys = (item.dataset.filterKeys || '').split('|').map(filterNorm);
+          const match = keys.includes(activeCat) || (rawCat && keys.includes(rawCat));
+          item.hidden = !match;
+          if (!match) item.style.display = 'none';
+          else visibleCount += 1;
+        });
 
-      const moreEl = root.querySelector('.plp__more');
-      if (moreEl && !moreEl.dataset.plpNext) {
-        moreEl.textContent = `Showing ${visibleCount} curated style${visibleCount === 1 ? '' : 's'}`;
+        const moreEl = root.querySelector('.plp__more');
+        if (moreEl && !moreEl.dataset.plpNext) {
+          moreEl.textContent = `Showing ${visibleCount} curated style${visibleCount === 1 ? '' : 's'}`;
+        }
       }
+    }
+
+    // Auto-scroll the top collection/filter tabs so the selected tab sits centered in view
+    const tabsNav = root.querySelector('.plp__tabs');
+    let tabsUserScrolled = false;
+    const markTabsUserScrolled = () => { tabsUserScrolled = true; };
+    if (tabsNav) {
+      ['pointerdown', 'touchstart', 'wheel'].forEach((evt) => {
+        tabsNav.addEventListener(evt, markTabsUserScrolled, { passive: true, once: true });
+      });
+    }
+
+    const centerActiveTab = ({ smooth = false, force = false } = {}) => {
+      if (!tabsNav || (tabsUserScrolled && !force)) return;
+      const activeTab = tabsNav.querySelector('.plp__tab.is-active');
+      if (!activeTab) return;
+      const maxScroll = Math.max(0, tabsNav.scrollWidth - tabsNav.clientWidth);
+      if (maxScroll <= 0) return;
+
+      const tabsRect = tabsNav.getBoundingClientRect();
+      const tabRect = activeTab.getBoundingClientRect();
+      if (tabsRect.width <= 0 || tabRect.width <= 0) return;
+
+      const delta = (tabRect.left + tabRect.width / 2) - (tabsRect.left + tabsRect.width / 2);
+      const isRtl = getComputedStyle(tabsNav).direction === 'rtl';
+      const rawTarget = tabsNav.scrollLeft + delta;
+      const targetLeft = isRtl
+        ? Math.min(0, Math.max(-maxScroll, rawTarget))
+        : Math.max(0, Math.min(maxScroll, rawTarget));
+
+      if (Math.abs(targetLeft - tabsNav.scrollLeft) < 1) return;
+      if (smooth && typeof tabsNav.scrollTo === 'function') {
+        tabsNav.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      } else {
+        tabsNav.scrollLeft = targetLeft;
+      }
+    };
+
+    if (tabsNav) {
+      centerActiveTab();
+      requestAnimationFrame(() => centerActiveTab());
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => centerActiveTab());
+      }
+      if (document.readyState !== 'complete') {
+        window.addEventListener('load', () => centerActiveTab(), { once: true });
+      }
+      window.addEventListener('pageshow', (e) => {
+        if (e.persisted) {
+          tabsUserScrolled = false;
+          centerActiveTab({ force: true });
+        }
+      });
     }
 
     const close = () => {
@@ -614,12 +674,22 @@
     };
     setStickyTop();
     setTitleH();
+    let lastTabsWidth = tabsNav ? tabsNav.clientWidth : 0;
+    const syncTabsOnResize = () => {
+      if (!tabsNav) return;
+      const nextWidth = tabsNav.clientWidth;
+      if (Math.abs(nextWidth - lastTabsWidth) > 1) {
+        lastTabsWidth = nextWidth;
+        centerActiveTab();
+      }
+    };
     window.addEventListener('scroll', setStickyTop, { passive: true });
-    window.addEventListener('resize', () => { setStickyTop(); setTitleH(); });
+    window.addEventListener('resize', () => { setStickyTop(); setTitleH(); syncTabsOnResize(); });
     if ('ResizeObserver' in window) {
-      const ro = new ResizeObserver(() => { setStickyTop(); setTitleH(); });
+      const ro = new ResizeObserver(() => { setStickyTop(); setTitleH(); syncTabsOnResize(); });
       if (header) ro.observe(header);
       if (titlebar) ro.observe(titlebar);
+      if (tabsNav) ro.observe(tabsNav);
     }
 
 

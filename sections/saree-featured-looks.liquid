@@ -98,13 +98,13 @@
 
         {%- if looks.size > 1 -%}
           <button type="button" class="nz-looks__nav nz-looks__nav--prev" data-carousel-prev aria-label="Previous">
-            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </button>
           <button type="button" class="nz-looks__nav nz-looks__nav--next" data-carousel-next aria-label="Next">
-            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-              <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </button>
         {%- endif -%}
@@ -119,6 +119,15 @@
       const track = viewport?.querySelector('[data-carousel-track]');
       if (!track) return;
 
+      const prevBtn = viewport.querySelector('[data-carousel-prev]');
+      const nextBtn = viewport.querySelector('[data-carousel-next]');
+
+      const syncNav = () => {
+        const hasOverflow = track.scrollWidth > track.clientWidth + 2;
+        if (prevBtn) prevBtn.hidden = !hasOverflow;
+        if (nextBtn) nextBtn.hidden = !hasOverflow;
+      };
+
       const step = (dir) => {
         const card = track.firstElementChild;
         if (!card) return;
@@ -130,8 +139,15 @@
         track.scrollBy({ left: dir * width, behavior: 'smooth' });
       };
 
-      viewport.querySelector('[data-carousel-prev]')?.addEventListener('click', () => step(-1));
-      viewport.querySelector('[data-carousel-next]')?.addEventListener('click', () => step(1));
+      prevBtn?.addEventListener('click', () => step(-1));
+      nextBtn?.addEventListener('click', () => step(1));
+
+      syncNav();
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(syncNav).observe(track);
+      } else {
+        window.addEventListener('resize', syncNav);
+      }
     })();
   </script>
 {%- endif -%}
@@ -344,27 +360,44 @@
     padding: 0;
     translate: 0 -50%;
     color: var(--nz-ink, #111111);
-    background: #ffffff;
-    border: 1px solid #e5e5e5;
-    border-radius: 0;
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.1);
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px) saturate(150%);
+    -webkit-backdrop-filter: blur(10px) saturate(150%);
+    border: 1px solid rgba(17, 17, 17, 0.08);
+    border-radius: 50%;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
     cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    opacity: 0.94;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .nz-looks__nav[hidden] {
+    display: none;
   }
 
   .nz-looks__nav:hover {
+    opacity: 1;
     color: #ffffff;
     background: #111111;
     border-color: #111111;
+    transform: scale(1.06);
   }
 
-  .nz-looks__nav--prev { left: -20px; }
-  .nz-looks__nav--next { right: -20px; }
+  .nz-looks__nav:active {
+    transform: scale(0.96);
+  }
+
+  .nz-looks__nav:focus-visible {
+    border-radius: 50%;
+  }
+
+  .nz-looks__nav--prev { left: 16px; }
+  .nz-looks__nav--next { right: 16px; }
 
   @media screen and (max-width: 989px) {
     .nz-looks__track { --looks-per-view: 2.15; --looks-gap: 10px; }
-    .nz-looks__nav--prev { left: 8px; }
-    .nz-looks__nav--next { right: 8px; }
+    .nz-looks__nav--prev { left: 10px; }
+    .nz-looks__nav--next { right: 10px; }
   }
 
   @media screen and (max-width: 749px) {
