@@ -1,74 +1,114 @@
 {%- comment -%}
-  Shop by occasion — Snitch's 3-up editorial carousel.
-  Desktop: three 479 × 630 portrait cards (1px gutters) with a two-line heading on the left
-  and a short right-aligned tagline, thin edge chevrons to page through more cards.
-  Phones: one 390 × 573 card per view, swipeable.
+  Shop by occasion — Zara-inspired 3-up editorial lookbook banner strip.
+  Desktop: crisp 3:4 full-bleed portrait cards with clean top editorial numbering,
+  bottom-aligned Bodoni Moda title, tracked uppercase descriptor, and micro-CTA
+  over a gentle lower scrim so the model and saree drape remain unobstructed.
 {%- endcomment -%}
 
 {%- assign looks = section.blocks | where: 'type', 'look' -%}
 
 {%- if looks.size > 0 -%}
   <section
-    class="snitch-looks"
+    class="nz-looks"
     style="--looks-pt: {{ section.settings.padding_top }}px; --looks-pb: {{ section.settings.padding_bottom }}px;"
     aria-label="{{ section.settings.heading | default: 'Shop by occasion' | escape }}"
   >
-    {%- if section.settings.heading != blank -%}
-      <h2 class="visually-hidden">{{ section.settings.heading }}</h2>
-    {%- endif -%}
-
-    <div class="snitch-looks__viewport nz-container" data-snitch-carousel>
-      <div class="snitch-looks__track" data-carousel-track>
-        {%- for block in looks -%}
-          {%- liquid
-            assign b = block.settings
-            assign href = b.link | default: routes.all_products_collection_url
-          -%}
-          <a href="{{ href }}" class="snitch-looks__card" {{ block.shopify_attributes }}>
-            {%- if b.image != blank -%}
-              {{
-                b.image
-                | image_url: width: 1200
-                | image_tag:
-                  widths: '400, 600, 800, 1000, 1200',
-                  sizes: '(max-width: 749px) 100vw, 34vw',
-                  loading: 'lazy',
-                  class: 'snitch-looks__img',
-                  alt: b.label
-              }}
-            {%- elsif b.fallback_image != blank -%}
-              <img
-                src="{{ b.fallback_image | asset_url }}"
-                alt="{{ b.label | escape }}"
-                width="896"
-                height="1200"
-                loading="lazy"
-                class="snitch-looks__img"
-              >
-            {%- else -%}
-              {{ 'collection-1' | placeholder_svg_tag: 'snitch-looks__img snitch-looks__img--placeholder' }}
+    <div class="nz-container">
+      {%- if section.settings.show_header -%}
+        <div class="nz-looks__header">
+          <div class="nz-looks__header-text">
+            {%- if section.settings.eyebrow != blank -%}
+              <p class="nz-looks__eyebrow">{{ section.settings.eyebrow }}</p>
             {%- endif -%}
-
-            {%- if b.label != blank or b.subtitle != blank -%}
-              <span class="snitch-looks__copy">
-                <span class="snitch-looks__title">{{ b.label }}</span>
-                {%- if b.subtitle != blank -%}
-                  <span class="snitch-looks__sub">{{ b.subtitle }}</span>
-                {%- endif -%}
-              </span>
-            {%- endif -%}
-          </a>
-        {%- endfor -%}
-      </div>
-
-      {%- if looks.size > 1 -%}
-        <button type="button" class="snitch-looks__arrow snitch-looks__arrow--prev" data-carousel-prev aria-label="Previous">
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <button type="button" class="snitch-looks__arrow snitch-looks__arrow--next" data-carousel-next aria-label="Next">
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+            <h2 class="nz-looks__heading">{{ section.settings.heading | default: 'The Occasion Edit' }}</h2>
+          </div>
+          {%- if section.settings.view_all_label != blank -%}
+            <a href="{{ section.settings.view_all_link | default: routes.all_products_collection_url }}" class="nz-looks__view-all">
+              <span>{{ section.settings.view_all_label }}</span>
+              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
+              </svg>
+            </a>
+          {%- endif -%}
+        </div>
+      {%- elsif section.settings.heading != blank -%}
+        <h2 class="visually-hidden">{{ section.settings.heading }}</h2>
       {%- endif -%}
+
+      <div class="nz-looks__viewport" data-snitch-carousel>
+        <div class="nz-looks__track" data-carousel-track>
+          {%- for block in looks -%}
+            {%- liquid
+              assign b = block.settings
+              assign href = b.link | default: routes.all_products_collection_url
+              assign idx_num = forloop.index
+              if forloop.index < 10
+                assign idx_num = '0' | append: forloop.index
+              endif
+            -%}
+            <a href="{{ href }}" class="nz-looks__card" {{ block.shopify_attributes }}>
+              {%- if b.image != blank -%}
+                {{
+                  b.image
+                  | image_url: width: 1200
+                  | image_tag:
+                    widths: '400, 600, 800, 1000, 1200',
+                    sizes: '(max-width: 749px) 86vw, 33vw',
+                    loading: 'lazy',
+                    class: 'nz-looks__img',
+                    alt: b.label
+                }}
+              {%- elsif b.fallback_image != blank -%}
+                <img
+                  src="{{ b.fallback_image | asset_url }}"
+                  alt="{{ b.label | escape }}"
+                  width="896"
+                  height="1200"
+                  loading="lazy"
+                  class="nz-looks__img"
+                >
+              {%- else -%}
+                {{ 'collection-1' | placeholder_svg_tag: 'nz-looks__img nz-looks__img--placeholder' }}
+              {%- endif -%}
+
+              <span class="nz-looks__index" aria-hidden="true">{{ idx_num }}</span>
+
+              {%- if b.label != blank or b.subtitle != blank -%}
+                <span class="nz-looks__copy">
+                  <span class="nz-looks__copy-main">
+                    {%- if b.kicker != blank -%}
+                      <span class="nz-looks__kicker">{{ b.kicker }}</span>
+                    {%- endif -%}
+                    <span class="nz-looks__title">{{ b.label }}</span>
+                    {%- if b.subtitle != blank -%}
+                      <span class="nz-looks__sub">{{ b.subtitle }}</span>
+                    {%- endif -%}
+                  </span>
+                  <span class="nz-looks__arrow-cta" aria-hidden="true">
+                    <span>Explore</span>
+                    <svg viewBox="0 0 16 16" width="12" height="12">
+                      <path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
+                    </svg>
+                  </span>
+                </span>
+              {%- endif -%}
+            </a>
+          {%- endfor -%}
+        </div>
+
+        {%- if looks.size > 1 -%}
+          <button type="button" class="nz-looks__nav nz-looks__nav--prev" data-carousel-prev aria-label="Previous">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+            </svg>
+          </button>
+          <button type="button" class="nz-looks__nav nz-looks__nav--next" data-carousel-next aria-label="Next">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+            </svg>
+          </button>
+        {%- endif -%}
+      </div>
     </div>
   </section>
 
@@ -85,7 +125,6 @@
         const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
         const width = card.getBoundingClientRect().width + gap;
         const max = track.scrollWidth - track.clientWidth - 2;
-        // Loop around at the ends, like Snitch
         if (dir > 0 && track.scrollLeft >= max) return track.scrollTo({ left: 0, behavior: 'smooth' });
         if (dir < 0 && track.scrollLeft <= 2) return track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
         track.scrollBy({ left: dir * width, behavior: 'smooth' });
@@ -98,16 +137,66 @@
 {%- endif -%}
 
 {% stylesheet %}
-  .snitch-looks {
+  .nz-looks {
     padding-block: var(--looks-pt) var(--looks-pb);
     background: #ffffff;
   }
 
-  .snitch-looks__viewport {
+  .nz-looks__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--nz-line, #e5e5e5);
+  }
+
+  .nz-looks__eyebrow {
+    margin: 0 0 6px;
+    font-family: var(--nz-font);
+    font-size: 10.5px;
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--nz-muted, #6b6b6b);
+  }
+
+  .nz-looks__heading {
+    margin: 0;
+    font-family: var(--nz-font-display);
+    font-size: clamp(1.75rem, 1.35rem + 1.1vw, 2.5rem);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    color: var(--nz-ink, #111111);
+  }
+
+  .nz-looks__view-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--nz-font);
+    font-size: 11px;
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--nz-ink, #111111);
+    text-decoration: none;
+    white-space: nowrap;
+    padding-bottom: 4px;
+    border-bottom: 1px solid currentColor;
+  }
+
+  .nz-looks__view-all:hover {
+    opacity: 0.65;
+  }
+
+  .nz-looks__viewport {
     position: relative;
   }
 
-  .snitch-looks__track {
+  .nz-looks__track {
     --looks-gap: 12px;
     --looks-per-view: 3;
     display: flex;
@@ -118,89 +207,133 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  .snitch-looks__track::-webkit-scrollbar {
+  .nz-looks__track::-webkit-scrollbar {
     display: none;
   }
 
-  .snitch-looks__card {
+  .nz-looks__card {
     position: relative;
     flex: 0 0 calc((100% - (var(--looks-per-view) - 1) * var(--looks-gap)) / var(--looks-per-view));
     aspect-ratio: 3 / 4;
     overflow: hidden;
-    background: #e9e6e1;
+    background: #eae6df;
     color: #ffffff;
     text-decoration: none;
     scroll-snap-align: start;
   }
 
-  .snitch-looks__img {
+  .nz-looks__img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center top;
-    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    object-position: center 12%;
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .snitch-looks__img--placeholder {
+  .nz-looks__img--placeholder {
     fill: #9a9a9a;
   }
 
-  .snitch-looks__card:hover .snitch-looks__img {
-    transform: scale(1.03);
+  .nz-looks__card:hover .nz-looks__img {
+    transform: scale(1.035);
   }
 
-  /* Soft band behind the copy so white type reads on light photography */
-  .snitch-looks__card::after {
+  /* Lower editorial scrim keeps upper saree & face untouched */
+  .nz-looks__card::after {
     content: '';
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(180deg, transparent 24%, rgb(0 0 0 / 0.16) 36%, rgb(0 0 0 / 0.16) 50%, transparent 62%);
+      linear-gradient(to top, rgb(10 10 10 / 0.82) 0%, rgb(10 10 10 / 0.4) 26%, transparent 54%),
+      linear-gradient(to bottom, rgb(10 10 10 / 0.18) 0%, transparent 18%);
     pointer-events: none;
   }
 
-  .snitch-looks__copy {
+  .nz-looks__index {
     position: absolute;
     z-index: 1;
-    top: 34%;
-    left: clamp(16px, 1.6vw, 24px);
-    right: clamp(16px, 1.6vw, 24px);
+    top: 16px;
+    left: 18px;
+    font-family: var(--nz-font);
+    font-size: 10px;
+    font-weight: var(--nz-fw-medium);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.22em;
+    color: rgb(255 255 255 / 0.85);
+  }
+
+  .nz-looks__copy {
+    position: absolute;
+    z-index: 1;
+    left: clamp(18px, 1.8vw, 26px);
+    right: clamp(18px, 1.8vw, 26px);
+    bottom: clamp(18px, 2vw, 26px);
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 16px;
-    text-shadow: 0 1px 12px rgb(0 0 0 / 0.28);
+    gap: 12px;
   }
 
-  .snitch-looks__title {
-    display: block;
-    width: min-content;
+  .nz-looks__copy-main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .nz-looks__kicker {
     font-family: var(--nz-font);
-    font-size: var(--nz-fs-display);
+    font-size: 9.5px;
     font-weight: var(--nz-fw-medium);
-    line-height: var(--nz-lh-display);
-    letter-spacing: -0.02em;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: #ffffff;
+    color: rgb(255 255 255 / 0.78);
   }
 
-  .snitch-looks__sub {
+  .nz-looks__title {
     display: block;
-    max-width: 11em;
-    margin-bottom: 2px;
-    font-family: var(--nz-font);
-    font-size: var(--nz-fs-small);
-    font-weight: var(--nz-fw-regular);
-    line-height: var(--nz-lh-small);
-    letter-spacing: var(--nz-ls-caps);
-    text-align: right;
-    text-transform: uppercase;
+    font-family: var(--nz-font-display);
+    font-size: clamp(1.5rem, 1.25rem + 0.7vw, 2rem);
+    font-weight: 400;
+    line-height: 1.06;
+    letter-spacing: -0.015em;
     color: #ffffff;
   }
 
-  .snitch-looks__arrow {
+  .nz-looks__sub {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--nz-font);
+    font-size: 12px;
+    font-weight: var(--nz-fw-light);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    color: rgb(255 255 255 / 0.84);
+  }
+
+  .nz-looks__arrow-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    padding-bottom: 3px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.65);
+    font-family: var(--nz-font);
+    font-size: 10px;
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #ffffff;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+  }
+
+  .nz-looks__card:hover .nz-looks__arrow-cta {
+    transform: translateX(3px);
+    border-color: #ffffff;
+  }
+
+  .nz-looks__nav {
     position: absolute;
     z-index: 2;
     top: 50%;
@@ -210,50 +343,45 @@
     height: 40px;
     padding: 0;
     translate: 0 -50%;
-    color: var(--nz-ink);
+    color: var(--nz-ink, #111111);
     background: #ffffff;
-    border: 0;
-    border-radius: 50%;
-    box-shadow: 0 4px 14px rgb(0 0 0 / 0.15);
+    border: 1px solid #e5e5e5;
+    border-radius: 0;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.1);
     cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
   }
 
-  .snitch-looks__arrow:hover {
+  .nz-looks__nav:hover {
     color: #ffffff;
-    background: var(--nz-ink);
+    background: #111111;
+    border-color: #111111;
   }
 
-  .snitch-looks__arrow--prev {
-    left: -20px;
-  }
+  .nz-looks__nav--prev { left: -20px; }
+  .nz-looks__nav--next { right: -20px; }
 
-  .snitch-looks__arrow--next {
-    right: -20px;
-  }
-
-  /* Tablet: two cards per view */
   @media screen and (max-width: 989px) {
-    .snitch-looks__track { --looks-per-view: 2; --looks-gap: 10px; }
-    .snitch-looks__arrow--prev { left: -12px; }
-    .snitch-looks__arrow--next { right: -12px; }
+    .nz-looks__track { --looks-per-view: 2.15; --looks-gap: 10px; }
+    .nz-looks__nav--prev { left: 8px; }
+    .nz-looks__nav--next { right: 8px; }
   }
 
-  /* Phone: one card with a peek of the next, swipe to browse */
   @media screen and (max-width: 749px) {
-    .snitch-looks__track {
-      --looks-per-view: 1.15;
-      --looks-gap: 8px;
+    .nz-looks__header {
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+    }
+
+    .nz-looks__track {
+      --looks-per-view: 1.18;
+      --looks-gap: 10px;
       margin-inline: calc(var(--nz-gutter) * -1);
       padding-inline: var(--nz-gutter);
       scroll-padding-inline: var(--nz-gutter);
     }
 
-    .snitch-looks__copy {
-      top: 12%;
-    }
-
-    .snitch-looks__arrow {
+    .nz-looks__nav {
       display: none;
     }
   }
@@ -267,11 +395,33 @@
   "max_blocks": 12,
   "settings": [
     {
+      "type": "checkbox",
+      "id": "show_header",
+      "label": "Show editorial section header",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Header eyebrow",
+      "default": "THE OCCASION EDIT"
+    },
+    {
       "type": "text",
       "id": "heading",
-      "label": "Accessible heading",
-      "info": "Read by screen readers only; the cards carry the visible text.",
-      "default": "Shop by occasion"
+      "label": "Heading",
+      "default": "Drapes for Every Chapter"
+    },
+    {
+      "type": "text",
+      "id": "view_all_label",
+      "label": "Right link label",
+      "default": "Discover All"
+    },
+    {
+      "type": "url",
+      "id": "view_all_link",
+      "label": "Right link URL"
     },
     {
       "type": "range",
@@ -281,7 +431,7 @@
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 0
+      "default": 8
     },
     {
       "type": "range",
@@ -291,7 +441,7 @@
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 32
+      "default": 56
     }
   ],
   "blocks": [
@@ -303,7 +453,7 @@
           "type": "image_picker",
           "id": "image",
           "label": "Image",
-          "info": "Portrait, 958 × 1260 px or larger."
+          "info": "Portrait, 900 × 1200 px (3:4)."
         },
         {
           "type": "text",
@@ -312,16 +462,21 @@
         },
         {
           "type": "text",
+          "id": "kicker",
+          "label": "Category kicker",
+          "info": "Small uppercase line above title, e.g. HERITAGE BRIDAL."
+        },
+        {
+          "type": "text",
           "id": "label",
           "label": "Heading",
-          "info": "Each word sits on its own line, e.g. BRIDAL EDIT.",
           "default": "Bridal Edit"
         },
         {
           "type": "text",
           "id": "subtitle",
           "label": "Tagline",
-          "default": "For the big day"
+          "default": "Handwoven zari for the aisle"
         },
         {
           "type": "url",

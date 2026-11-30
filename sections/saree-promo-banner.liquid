@@ -1,121 +1,250 @@
 {%- comment -%}
-  Promo campaign banner between Shop by Category and the occasion carousel.
-  Shown whole at the artwork's own 2 : 1 shape inside the page gutters, so baked-in
-  offer text is never cropped. An optional separate phone image can be supplied.
+  Editorial Campaign Banner — shown whole at its exact 2:1 desktop and 3:4
+  mobile shape inside the page gutters so baked-in Zara typography and offers
+  are never cropped. Optional live text fields remain available if needed.
 {%- endcomment -%}
 
 {%- liquid
   assign link = section.settings.link | default: routes.all_products_collection_url
-  assign alt = section.settings.alt | default: 'NAZAR saree offer'
+  assign alt = section.settings.alt | default: section.settings.heading | strip_html | default: 'NAZAR Royal Trousseau Capsule — Buy 2 Get 1 Complimentary'
+  assign tone = section.settings.text_tone | default: 'light'
+  assign has_copy = false
+  if section.settings.eyebrow != blank or section.settings.heading != blank or section.settings.subheading != blank or section.settings.button_label != blank
+    assign has_copy = true
+  endif
 -%}
 
 <section
-  class="snitch-promo"
-  style="--promo-pt: {{ section.settings.padding_top }}px; --promo-pb: {{ section.settings.padding_bottom }}px;"
+  class="nz-campaign nz-campaign--{{ tone }}"
+  style="--cmp-pt: {{ section.settings.padding_top }}px; --cmp-pb: {{ section.settings.padding_bottom }}px; --cmp-bg: {{ section.settings.panel_bg | default: '#141312' }};"
+  aria-label="{{ alt | escape }}"
 >
-  <a href="{{ link }}" class="snitch-promo__link nz-container" aria-label="{{ alt | escape }}">
-    {%- if section.settings.image != blank -%}
-      <picture>
-        {%- if section.settings.image_mobile != blank -%}
-          <source
-            media="(max-width: 749px)"
-            srcset="
-              {{ section.settings.image_mobile | image_url: width: 750 }} 750w,
-              {{ section.settings.image_mobile | image_url: width: 1100 }} 1100w
-            "
-            sizes="100vw"
-          >
+  <div class="nz-container">
+    <div class="nz-campaign__frame">
+      <a href="{{ link }}" class="nz-campaign__cover-link" aria-label="{{ alt | escape }}"></a>
+
+      <div class="nz-campaign__media">
+        {%- if section.settings.image != blank -%}
+          <picture>
+            {%- if section.settings.image_mobile != blank -%}
+              <source
+                media="(max-width: 749px)"
+                srcset="
+                  {{ section.settings.image_mobile | image_url: width: 750 }} 750w,
+                  {{ section.settings.image_mobile | image_url: width: 1100 }} 1100w
+                "
+                sizes="100vw"
+              >
+            {%- endif -%}
+            {{
+              section.settings.image
+              | image_url: width: 2880
+              | image_tag:
+                widths: '750, 1100, 1440, 1920, 2880',
+                sizes: '(min-width: 1440px) 1440px, 100vw',
+                loading: 'lazy',
+                class: 'nz-campaign__img',
+                alt: alt
+            }}
+          </picture>
+        {%- elsif section.settings.fallback_image != blank -%}
+          <picture>
+            {%- if section.settings.fallback_image_mobile != blank -%}
+              <source media="(max-width: 749px)" srcset="{{ section.settings.fallback_image_mobile | asset_url }}">
+            {%- endif -%}
+            <img
+              src="{{ section.settings.fallback_image | asset_url }}"
+              alt="{{ alt | escape }}"
+              width="2400"
+              height="1200"
+              loading="lazy"
+              class="nz-campaign__img"
+            >
+          </picture>
+        {%- else -%}
+          {{ 'hero-apparel-1' | placeholder_svg_tag: 'nz-campaign__img nz-campaign__img--placeholder' }}
         {%- endif -%}
-        {{
-          section.settings.image
-          | image_url: width: 2880
-          | image_tag:
-            widths: '750, 1100, 1440, 1920, 2880',
-            sizes: '100vw',
-            loading: 'lazy',
-            class: 'snitch-promo__img',
-            alt: alt
-        }}
-      </picture>
-    {%- elsif section.settings.fallback_image != blank -%}
-      <img
-        src="{{ section.settings.fallback_image | asset_url }}"
-        alt="{{ alt | escape }}"
-        width="2400"
-        height="1200"
-        loading="lazy"
-        class="snitch-promo__img"
-      >
-    {%- else -%}
-      {{ 'hero-apparel-1' | placeholder_svg_tag: 'snitch-promo__img snitch-promo__img--placeholder' }}
-    {%- endif -%}
-  </a>
+
+        {%- if section.settings.overlay and has_copy -%}
+          <div class="nz-campaign__scrim" aria-hidden="true"></div>
+        {%- endif -%}
+      </div>
+
+      {%- if has_copy -%}
+        <div class="nz-campaign__body">
+          <div class="nz-campaign__copy">
+            {%- if section.settings.eyebrow != blank -%}
+              <p class="nz-campaign__eyebrow">{{ section.settings.eyebrow }}</p>
+            {%- endif -%}
+            {%- if section.settings.heading != blank -%}
+              <h2 class="nz-campaign__heading">{{ section.settings.heading }}</h2>
+            {%- endif -%}
+            {%- if section.settings.subheading != blank -%}
+              <p class="nz-campaign__sub">{{ section.settings.subheading }}</p>
+            {%- endif -%}
+            {%- if section.settings.button_label != blank -%}
+              <span class="nz-campaign__cta" aria-hidden="true">{{ section.settings.button_label }}</span>
+            {%- endif -%}
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
 </section>
 
 {% stylesheet %}
-  .snitch-promo {
-    padding-block: var(--promo-pt) var(--promo-pb);
+  .nz-campaign {
+    padding-block: var(--cmp-pt) var(--cmp-pb);
     background: #ffffff;
   }
 
-  .snitch-promo__link {
-    display: block;
-    aspect-ratio: 2 / 1;
+  .nz-campaign__frame {
+    position: relative;
     overflow: hidden;
-    background: #111111;
+    background: var(--cmp-bg, #141312);
+    aspect-ratio: 2 / 1;
   }
 
-  .snitch-promo__link picture {
+  .nz-campaign__cover-link {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+
+  .nz-campaign__media,
+  .nz-campaign__media picture {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
   }
 
-  .snitch-promo__img {
+  .nz-campaign__img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: center;
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .snitch-promo__img--placeholder {
+  .nz-campaign__frame:hover .nz-campaign__img {
+    transform: scale(1.018);
+  }
+
+  .nz-campaign__img--placeholder {
     background: #f5f5f5;
     fill: #737373;
   }
 
+  .nz-campaign__scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgb(14 13 12 / 0.6) 0%, transparent 60%);
+  }
 
+  .nz-campaign__body {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: clamp(28px, 4vw, 60px) clamp(24px, 5vw, 72px);
+    pointer-events: none;
+  }
+
+  .nz-campaign__copy { max-width: min(490px, 46%); color: #ffffff; }
+  .nz-campaign--dark .nz-campaign__copy { color: #111111; }
+
+  .nz-campaign__eyebrow {
+    margin: 0 0 12px;
+    font-family: var(--nz-font);
+    font-size: 11px;
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+  }
+
+  .nz-campaign__heading {
+    margin: 0;
+    font-family: var(--nz-font-display);
+    font-size: clamp(2rem, 1.3rem + 2vw, 3.5rem);
+    font-weight: 400;
+    line-height: 1.04;
+    color: inherit;
+  }
+
+  .nz-campaign__sub {
+    margin: 14px 0 0;
+    font-family: var(--nz-font);
+    font-size: 15px;
+    font-weight: var(--nz-fw-light);
+    line-height: 1.5;
+  }
+
+  .nz-campaign__cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 24px;
+    padding: 0 24px;
+    background: #ffffff;
+    color: #000000;
+    font-family: var(--nz-font);
+    font-size: 11px;
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  @media screen and (max-width: 749px) {
+    .nz-campaign__frame {
+      aspect-ratio: 3 / 4;
+    }
+
+    .nz-campaign__copy {
+      max-width: 100%;
+    }
+  }
 {% endstylesheet %}
 
 {% schema %}
 {
-  "name": "Promo campaign banner",
+  "name": "Editorial campaign banner",
   "tag": "section",
   "class": "saree-promo-banner-section",
   "settings": [
     {
       "type": "image_picker",
       "id": "image",
-      "label": "Banner image",
-      "info": "2400 × 1200 px (2 : 1)."
+      "label": "Desktop banner image",
+      "info": "2400 × 1200 px (2:1) banner artwork."
     },
     {
       "type": "image_picker",
       "id": "image_mobile",
-      "label": "Phone banner image",
-      "info": "Optional. Same 2 : 1 shape, with larger text for small screens."
+      "label": "Mobile banner image",
+      "info": "900 × 1200 px (3:4) portrait artwork."
     },
     {
       "type": "text",
       "id": "fallback_image",
       "label": "Theme asset fallback image",
-      "default": "bw-promo-1.jpg"
+      "default": "zara-promo-capsule.webp"
+    },
+    {
+      "type": "text",
+      "id": "fallback_image_mobile",
+      "label": "Theme asset fallback image (phone)",
+      "default": "zara-promo-capsule-mobile.webp"
     },
     {
       "type": "text",
       "id": "alt",
       "label": "Accessible description",
-      "info": "Describe any offer text baked into the image."
+      "info": "Describe any baked-in editorial text on this banner."
     },
     {
       "type": "url",
@@ -123,11 +252,57 @@
       "label": "Link"
     },
     {
+      "type": "header",
+      "content": "Optional overlay text (leave blank when text is in the image)"
+    },
+    {
+      "type": "checkbox",
+      "id": "overlay",
+      "label": "Show contrast scrim behind overlay text",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "heading",
+      "label": "Heading"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Description"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button label"
+    },
+    {
+      "type": "select",
+      "id": "text_tone",
+      "label": "Overlay text colour",
+      "options": [
+        { "value": "light", "label": "White" },
+        { "value": "dark", "label": "Charcoal" }
+      ],
+      "default": "light"
+    },
+    {
+      "type": "color",
+      "id": "panel_bg",
+      "label": "Backdrop colour",
+      "default": "#141312"
+    },
+    {
       "type": "range",
       "id": "padding_top",
       "label": "Top padding",
       "min": 0,
-      "max": 64,
+      "max": 80,
       "step": 4,
       "unit": "px",
       "default": 0
@@ -137,15 +312,15 @@
       "id": "padding_bottom",
       "label": "Bottom padding",
       "min": 0,
-      "max": 64,
+      "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 32
+      "default": 48
     }
   ],
   "presets": [
     {
-      "name": "Promo campaign banner"
+      "name": "Editorial campaign banner"
     }
   ]
 }

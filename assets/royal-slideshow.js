@@ -1,10 +1,12 @@
 /**
  * <royal-slideshow>
  *
- * Fading hero carousel. Autoplay timing is driven by the CSS progress animation on the active
- * tab (`.hero-slider__dot-fill`): when it ends, the slideshow advances. Pausing therefore only
- * needs `animation-play-state: paused` (via [data-paused]), and the progress bar always matches
- * the real timing.
+ * Zara-inspired editorial hero carousel.
+ * Autoplay timing is driven by the CSS progress animation on the active tab
+ * (`.hero-slider__dot-fill`): when it ends, the slideshow advances. Pausing
+ * uses `animation-play-state: paused` via [data-paused], keeping the bar
+ * perfectly synchronized with the slide timer and updating the active tone
+ * (`light` | `dark`) and chapter counter.
  */
 
 const SWIPE_THRESHOLD = 50;
@@ -20,7 +22,11 @@ class RoyalSlideshow extends HTMLElement {
     this.slides = /** @type {HTMLElement[]} */ (Array.from(this.querySelectorAll('[data-slide]')));
     this.tabs = /** @type {HTMLElement[]} */ (Array.from(this.querySelectorAll('[data-goto]')));
     this.counter = this.querySelector('[data-counter]');
+    this.chapter = this.querySelector('[data-chapter]');
 
+    if (this.slides.length === 0) return;
+
+    this.#syncHud(0);
     if (this.slides.length < 2) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -34,7 +40,6 @@ class RoyalSlideshow extends HTMLElement {
     this.addEventListener('pointerup', this.#onPointerUp);
     this.addEventListener('pointercancel', () => (this.#pointerStart = null));
 
-    // Pause while the visitor is reading or interacting.
     this.addEventListener('mouseenter', () => this.#setPaused('hover', true));
     this.addEventListener('mouseleave', () => this.#setPaused('hover', false));
     this.addEventListener('focusin', () => this.#setPaused('focus', true));
@@ -43,7 +48,6 @@ class RoyalSlideshow extends HTMLElement {
     });
     document.addEventListener('visibilitychange', this.#onVisibilityChange);
 
-    // Theme editor
     this.addEventListener('shopify:block:select', this.#onBlockSelect);
     this.addEventListener('shopify:block:deselect', () => this.#setPaused('editor', false));
   }
@@ -89,7 +93,21 @@ class RoyalSlideshow extends HTMLElement {
       tab.setAttribute('aria-selected', String(active));
     });
 
-    if (this.counter) this.counter.textContent = String(target + 1).padStart(2, '0');
+    this.#syncHud(target);
+  }
+
+  /** @param {number} index */
+  #syncHud(index) {
+    const activeSlide = this.slides[index];
+    if (!activeSlide) return;
+
+    this.dataset.activeTone = activeSlide.dataset.tone || 'light';
+    if (this.counter) {
+      this.counter.textContent = String(index + 1).padStart(2, '0');
+    }
+    if (this.chapter) {
+      this.chapter.textContent = activeSlide.dataset.chapter || '';
+    }
   }
 
   /* ------------------------------------------------------------ pausing */

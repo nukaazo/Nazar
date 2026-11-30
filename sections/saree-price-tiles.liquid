@@ -1,201 +1,297 @@
 {%- comment -%}
-  Shop by price — Snitch's pair of small square tiles under the occasion carousel.
-  Desktop: 240 × 240 tiles, centred, 4px apart. Phones: two tiles across, 12px gutters.
-  Each tile pairs light uppercase copy and a bold price with a model photo
-  that fades into a matching studio-tone background.
+  Twin Capsule Banners — Zara-inspired two-column architectural editorial banners
+  spanning the full container width (`nz-container`). Pairs clean studio model
+  photography on one side with crisp editorial typography, price callout, and
+  sharp CTA on the matching stone/obsidian panel.
 {%- endcomment -%}
 
 {%- assign tiles = section.blocks | where: 'type', 'tile' -%}
 
 {%- if tiles.size > 0 -%}
   <section
-    class="snitch-price"
-    style="--price-pt: {{ section.settings.padding_top }}px; --price-pb: {{ section.settings.padding_bottom }}px;"
-    aria-label="{{ section.settings.heading | default: 'Shop by price' | escape }}"
+    class="nz-capsules"
+    style="--cap-pt: {{ section.settings.padding_top }}px; --cap-pb: {{ section.settings.padding_bottom }}px;"
+    aria-label="{{ section.settings.heading | default: 'Curated Capsules' | escape }}"
   >
-    <h2 class="visually-hidden">{{ section.settings.heading | default: 'Shop by price' }}</h2>
-    <div class="snitch-price__row nz-container">
-      {%- for block in tiles -%}
-        {%- liquid
-          assign b = block.settings
-          assign href = b.link | default: routes.all_products_collection_url
-        -%}
-        <a
-          href="{{ href }}"
-          class="snitch-price__tile snitch-price__tile--text-{{ b.text_side }}"
-          style="--tile-bg: {{ b.background }};"
-          {{ block.shopify_attributes }}
-        >
-          <span class="snitch-price__media">
-            {%- if b.image != blank -%}
-              {{
-                b.image
-                | image_url: width: 480
-                | image_tag:
-                  widths: '200, 320, 480',
-                  sizes: '(max-width: 749px) 30vw, 180px',
-                  loading: 'lazy',
-                  class: 'snitch-price__img',
-                  alt: ''
-              }}
-            {%- elsif b.fallback_image != blank -%}
-              <img
-                src="{{ b.fallback_image | asset_url }}"
-                alt=""
-                width="896"
-                height="1200"
-                loading="lazy"
-                class="snitch-price__img"
-              >
+    <div class="nz-container">
+      {%- if section.settings.show_header -%}
+        <div class="nz-capsules__header">
+          <div>
+            {%- if section.settings.eyebrow != blank -%}
+              <p class="nz-capsules__eyebrow">{{ section.settings.eyebrow }}</p>
             {%- endif -%}
-          </span>
+            <h2 class="nz-capsules__heading">{{ section.settings.heading | default: 'Curated Capsules' }}</h2>
+          </div>
+        </div>
+      {%- else -%}
+        <h2 class="visually-hidden">{{ section.settings.heading | default: 'Curated Capsules' }}</h2>
+      {%- endif -%}
 
-          <span class="snitch-price__copy">
-            {%- if b.title != blank -%}
-              <span class="snitch-price__title">{{ b.title }}</span>
-            {%- endif -%}
-            {%- if b.price != blank -%}
-              <span class="snitch-price__amount">{{ b.price }}</span>
-            {%- endif -%}
-          </span>
-        </a>
-      {%- endfor -%}
+      <div class="nz-capsules__grid">
+        {%- for block in tiles -%}
+          {%- liquid
+            assign b = block.settings
+            assign href = b.link | default: routes.all_products_collection_url
+            assign tone = b.text_tone | default: 'dark'
+          -%}
+          <a
+            href="{{ href }}"
+            class="nz-capsules__card nz-capsules__card--{{ b.text_side }} nz-capsules__card--tone-{{ tone }}"
+            style="--cap-bg: {{ b.background }};"
+            {{ block.shopify_attributes }}
+          >
+            <span class="nz-capsules__media">
+              {%- if b.image != blank -%}
+                {{
+                  b.image
+                  | image_url: width: 960
+                  | image_tag:
+                    widths: '400, 640, 960',
+                    sizes: '(max-width: 749px) 60vw, 440px',
+                    loading: 'lazy',
+                    class: 'nz-capsules__img',
+                    alt: b.title
+                }}
+              {%- elsif b.fallback_image != blank -%}
+                <img
+                  src="{{ b.fallback_image | asset_url }}"
+                  alt="{{ b.title | escape }}"
+                  width="896"
+                  height="1200"
+                  loading="lazy"
+                  class="nz-capsules__img"
+                >
+              {%- else -%}
+                {{ 'collection-2' | placeholder_svg_tag: 'nz-capsules__img' }}
+              {%- endif -%}
+            </span>
+
+            <span class="nz-capsules__copy">
+              {%- if b.kicker != blank -%}
+                <span class="nz-capsules__kicker">{{ b.kicker }}</span>
+              {%- endif -%}
+              {%- if b.title != blank -%}
+                <span class="nz-capsules__title">{{ b.title }}</span>
+              {%- endif -%}
+              {%- if b.price != blank -%}
+                <span class="nz-capsules__price">{{ b.price }}</span>
+              {%- endif -%}
+              {%- if b.cta_label != blank -%}
+                <span class="nz-capsules__cta">
+                  <span>{{ b.cta_label }}</span>
+                  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                    <path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
+                  </svg>
+                </span>
+              {%- endif -%}
+            </span>
+          </a>
+        {%- endfor -%}
+      </div>
     </div>
   </section>
 {%- endif -%}
 
 {% stylesheet %}
-  .snitch-price {
-    padding-block: var(--price-pt) var(--price-pb);
+  .nz-capsules {
+    padding-block: var(--cap-pt) var(--cap-pb);
     background: #ffffff;
   }
 
-  .snitch-price__row {
-    display: flex;
-    justify-content: center;
-    gap: 12px;
+  .nz-capsules__header {
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--nz-line, #e5e5e5);
   }
 
-  .snitch-price__tile {
+  .nz-capsules__eyebrow {
+    margin: 0 0 6px;
+    font-family: var(--nz-font);
+    font-size: 10.5px;
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--nz-muted, #6b6b6b);
+  }
+
+  .nz-capsules__heading {
+    margin: 0;
+    font-family: var(--nz-font-display);
+    font-size: clamp(1.65rem, 1.3rem + 0.9vw, 2.25rem);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    color: var(--nz-ink, #111111);
+  }
+
+  .nz-capsules__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .nz-capsules__card {
     position: relative;
-    flex: 0 0 280px;
-    aspect-ratio: 1;
-    overflow: hidden;
     display: flex;
     align-items: center;
-    background: var(--tile-bg, #efebe4);
-    color: #000000;
+    min-height: clamp(280px, 26vw, 390px);
+    overflow: hidden;
+    background: var(--cap-bg, #eeeae2);
     text-decoration: none;
   }
 
-  .snitch-price__media {
+  .nz-capsules__card--tone-dark  { color: #111111; }
+  .nz-capsules__card--tone-light { color: #ffffff; }
+
+  .nz-capsules__media {
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 62%;
+    width: 54%;
   }
 
-  .snitch-price__tile--text-left .snitch-price__media {
-    right: 0;
-  }
+  .nz-capsules__card--text-left .nz-capsules__media  { right: 0; }
+  .nz-capsules__card--text-right .nz-capsules__media { left: 0; }
 
-  .snitch-price__tile--text-right .snitch-price__media {
-    left: 0;
-  }
-
-  .snitch-price__img {
+  .nz-capsules__img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 18%;
-    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    object-position: center 12%;
+    transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .snitch-price__tile:hover .snitch-price__img {
-    transform: scale(1.05);
+  .nz-capsules__card:hover .nz-capsules__img {
+    transform: scale(1.04);
   }
 
-  /* Blend the photo's inner edge into the tile colour */
-  .snitch-price__media::after {
+  /* Smooth editorial fade into panel colour */
+  .nz-capsules__media::after {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
   }
 
-  .snitch-price__tile--text-left .snitch-price__media::after {
-    background: linear-gradient(90deg, var(--tile-bg, #efebe4) 0%, transparent 34%);
+  .nz-capsules__card--text-left .nz-capsules__media::after {
+    background: linear-gradient(90deg, var(--cap-bg, #eeeae2) 0%, transparent 32%);
   }
 
-  .snitch-price__tile--text-right .snitch-price__media::after {
-    background: linear-gradient(270deg, var(--tile-bg, #efebe4) 0%, transparent 34%);
+  .nz-capsules__card--text-right .nz-capsules__media::after {
+    background: linear-gradient(270deg, var(--cap-bg, #eeeae2) 0%, transparent 32%);
   }
 
-  .snitch-price__copy {
+  .nz-capsules__copy {
     position: relative;
     z-index: 1;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    width: 44%;
-    padding-inline: 10px;
+    align-items: flex-start;
+    width: 54%;
+    padding: clamp(24px, 3vw, 44px);
   }
 
-  .snitch-price__tile--text-right .snitch-price__copy {
+  .nz-capsules__card--text-right .nz-capsules__copy {
     margin-inline-start: auto;
-    padding-inline: 4px 12px;
+    align-items: flex-start;
   }
 
-  .snitch-price__title {
+  .nz-capsules__kicker {
     font-family: var(--nz-font);
-    font-size: calc(var(--nz-fs-h3) * 1.15);
-    font-weight: var(--nz-fw-light);
-    line-height: var(--nz-lh-display);
-    letter-spacing: var(--nz-ls-tight);
+    font-size: 10px;
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.24em;
     text-transform: uppercase;
-    overflow-wrap: anywhere;
+    opacity: 0.72;
   }
 
-  .snitch-price__amount {
+  .nz-capsules__title {
+    margin-top: 10px;
+    font-family: var(--nz-font-display);
+    font-size: clamp(1.55rem, 1.15rem + 1.2vw, 2.35rem);
+    font-weight: 400;
+    line-height: 1.06;
+    letter-spacing: -0.015em;
+  }
+
+  .nz-capsules__price {
+    margin-top: 10px;
     font-family: var(--nz-font);
-    font-size: calc(var(--nz-fs-h3) * 1.4);
-    font-weight: var(--nz-fw-bold);
-    line-height: 1;
-    letter-spacing: -0.02em;
-    color: var(--nz-ink);
+    font-size: clamp(0.875rem, 0.8rem + 0.25vw, 1.0625rem);
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
-  @media screen and (max-width: 989px) {
-    .snitch-price__tile {
-      flex-basis: 240px;
-    }
+  .nz-capsules__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 22px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid currentColor;
+    font-family: var(--nz-font);
+    font-size: 10.5px;
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    transition: transform 0.25s ease;
+  }
+
+  .nz-capsules__card:hover .nz-capsules__cta {
+    transform: translateX(3px);
   }
 
   @media screen and (max-width: 749px) {
-    .snitch-price__row {
-      gap: 8px;
+    .nz-capsules__grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
     }
 
-    .snitch-price__tile {
-      flex: 1 1 0;
-      min-width: 0;
+    .nz-capsules__card {
+      min-height: 230px;
+    }
+
+    .nz-capsules__media {
+      width: 50%;
+    }
+
+    .nz-capsules__copy {
+      width: 56%;
+      padding: 20px 18px;
+    }
+
+    .nz-capsules__cta {
+      margin-top: 16px;
     }
   }
 {% endstylesheet %}
 
 {% schema %}
 {
-  "name": "Shop by price tiles",
+  "name": "Twin capsule banners",
   "tag": "section",
   "class": "saree-price-tiles-section",
   "max_blocks": 4,
   "settings": [
     {
+      "type": "checkbox",
+      "id": "show_header",
+      "label": "Show section header",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Header eyebrow",
+      "default": "CURATED BY ARCHIVE & VALUE"
+    },
+    {
       "type": "text",
       "id": "heading",
-      "label": "Accessible heading",
-      "default": "Shop by price"
+      "label": "Heading",
+      "default": "Signature Capsules"
     },
     {
       "type": "range",
@@ -215,19 +311,19 @@
       "max": 80,
       "step": 4,
       "unit": "px",
-      "default": 52
+      "default": 56
     }
   ],
   "blocks": [
     {
       "type": "tile",
-      "name": "Tile",
+      "name": "Banner tile",
       "settings": [
         {
           "type": "image_picker",
           "id": "image",
           "label": "Image",
-          "info": "Portrait model shot on a plain studio backdrop."
+          "info": "Portrait studio model shot."
         },
         {
           "type": "text",
@@ -236,14 +332,27 @@
         },
         {
           "type": "text",
+          "id": "kicker",
+          "label": "Eyebrow kicker",
+          "default": "EVERYDAY ARCHIVE"
+        },
+        {
+          "type": "text",
           "id": "title",
-          "label": "Text",
-          "default": "Organza sarees"
+          "label": "Heading",
+          "default": "Handloom & Linen"
         },
         {
           "type": "text",
           "id": "price",
-          "label": "Price line"
+          "label": "Price or highlight line",
+          "default": "Under ₹2,999"
+        },
+        {
+          "type": "text",
+          "id": "cta_label",
+          "label": "Link label",
+          "default": "Shop Archive"
         },
         {
           "type": "select",
@@ -256,10 +365,19 @@
           "default": "left"
         },
         {
+          "type": "select",
+          "id": "text_tone",
+          "label": "Text colour",
+          "options": [
+            { "value": "dark", "label": "Charcoal (light tile)" },
+            { "value": "light", "label": "White (dark tile)" }
+          ],
+          "default": "dark"
+        },
+        {
           "type": "color",
           "id": "background",
           "label": "Tile colour",
-          "info": "Match the photo's backdrop.",
           "default": "#EFEBE4"
         },
         {
@@ -272,7 +390,7 @@
   ],
   "presets": [
     {
-      "name": "Shop by price tiles",
+      "name": "Twin capsule banners",
       "blocks": [{ "type": "tile" }, { "type": "tile", "settings": { "text_side": "right" } }]
     }
   ]

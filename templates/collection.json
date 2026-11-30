@@ -12,7 +12,7 @@
       "type": "collection-plp",
       "settings": {
         "use_asset_fallback": true,
-        "banner_ratio": "25 / 4",
+        "banner_ratio": "15 / 4",
         "columns_desktop": "5",
         "products_per_page": 25,
         "all_collection_title": "Discover All Sarees",

@@ -1,11 +1,7 @@
 {%- comment -%}
-  Collection banner: full-width campaign artwork at the top of every collection page
-  (Snitch-style PLP banner). Title, filters and grid live in sections/collection-plp.liquid.
-
-  Banner resolution order:
-    1. A "Collection banner" block whose collection (or handle) matches this page
-    2. The section's default banner image
-    3. A theme asset matched to the collection's handle/title (bridal, party, organza…)
+  Collection banner: full-width campaign artwork at the top of every collection page.
+  Uses dedicated 15:4 desktop strip banners and 2:1 mobile banners with crisp
+  baked-in Zara typography so text never gets cropped on either viewport.
 {%- endcomment -%}
 
 {%- liquid
@@ -16,9 +12,6 @@
     assign display_title = 'The Saree Edit'
   endif
 
-  comment
-    1. Matching per-collection banner block
-  endcomment
   assign banner_block = nil
   for block in section.blocks
     if block.type == 'collection_banner'
@@ -52,22 +45,31 @@
     endif
   endif
 
-  comment
-    3. Theme-asset fallback matched to the type of collection
-  endcomment
   assign fallback_asset = blank
+  assign fallback_asset_mobile = blank
   if banner_image == nil and section.settings.use_asset_fallback
     assign match_key = collection.handle | append: ' ' | append: collection.title | downcase
-    if match_key contains 'bridal' or match_key contains 'wedding'
-      assign fallback_asset = 'hero-bridal-saree.jpg'
-    elsif match_key contains 'party' or match_key contains 'cocktail'
-      assign fallback_asset = 'hero-party-saree.jpg'
+    if match_key contains 'buy-2' or match_key contains 'offer'
+      assign fallback_asset = 'zara-col-b2g1.webp'
+      assign fallback_asset_mobile = 'zara-promo-capsule.webp'
+    elsif match_key contains 'bridal' or match_key contains 'wedding'
+      assign fallback_asset = 'zara-col-bridal.webp'
+      assign fallback_asset_mobile = 'zara-hero-bridal.webp'
+    elsif match_key contains 'party' or match_key contains 'cocktail' or match_key contains 'georgette'
+      assign fallback_asset = 'zara-col-party.webp'
+      assign fallback_asset_mobile = 'zara-hero-party.webp'
     elsif match_key contains 'organza' or match_key contains 'festive'
-      assign fallback_asset = 'hero-festive-organza.jpg'
-    elsif match_key contains 'banarasi' or match_key contains 'heritage' or match_key contains 'handloom'
-      assign fallback_asset = 'hero-royal-heritage.jpg'
+      assign fallback_asset = 'zara-col-organza.webp'
+      assign fallback_asset_mobile = 'zara-hero-organza.webp'
+    elsif match_key contains 'handloom' or match_key contains 'daily' or match_key contains 'everyday' or match_key contains 'linen'
+      assign fallback_asset = 'zara-col-handloom.webp'
+      assign fallback_asset_mobile = 'zara-hero-handloom.webp'
+    elsif match_key contains 'banarasi' or match_key contains 'kanjeevaram' or match_key contains 'silk'
+      assign fallback_asset = 'zara-col-banarasi.webp'
+      assign fallback_asset_mobile = 'zara-hero-banarasi.webp'
     else
-      assign fallback_asset = 'hero-royal-silk.jpg'
+      assign fallback_asset = 'zara-col-all.webp'
+      assign fallback_asset_mobile = 'zara-hero-banarasi.webp'
     endif
   endif
 
@@ -75,7 +77,6 @@
   if banner_image != nil or fallback_asset != blank
     assign has_banner = true
   endif
-
 -%}
 
 <section
@@ -83,7 +84,7 @@
   style="
     --padding-block-start: {{ section.settings.padding-block-start }}px;
     --padding-block-end: {{ section.settings.padding-block-end }}px;
-    --cbh-ratio-desktop: {{ section.settings.banner_ratio | default: '3 / 1' }};
+    --cbh-ratio-desktop: {{ section.settings.banner_ratio | default: '15 / 4' }};
   "
   aria-label="{{ display_title | escape }}"
 >
@@ -114,19 +115,23 @@
           }}
         </picture>
       {%- else -%}
-        <img
-          src="{{ fallback_asset | asset_url }}"
-          alt="{{ banner_alt | escape }}"
-          width="2400"
-          height="1200"
-          fetchpriority="high"
-          class="collection-banner-header__img"
-        >
+        <picture>
+          {%- if fallback_asset_mobile != blank -%}
+            <source media="(max-width: 749px)" srcset="{{ fallback_asset_mobile | asset_url }}">
+          {%- endif -%}
+          <img
+            src="{{ fallback_asset | asset_url }}"
+            alt="{{ banner_alt | escape }}"
+            width="2400"
+            height="640"
+            fetchpriority="high"
+            class="collection-banner-header__img"
+          >
+        </picture>
       {%- endif -%}
       {%- if banner_link != blank -%}</a>{%- endif -%}
     </div>
   {%- endif -%}
-
 </section>
 
 {% stylesheet %}
@@ -135,17 +140,16 @@
     padding-block: var(--padding-block-start, 0px) var(--padding-block-end, 0px);
   }
 
-  /* Banner: same width as the homepage promo banner (.nz-container); full-width option bleeds */
   .collection-banner-header__banner {
     position: relative;
     aspect-ratio: 2 / 1;
     overflow: hidden;
-    background: #111111;
+    background: #141312;
   }
 
   @media screen and (min-width: 750px) {
     .collection-banner-header__banner {
-      aspect-ratio: var(--cbh-ratio-desktop, 3 / 1);
+      aspect-ratio: var(--cbh-ratio-desktop, 15 / 4);
     }
   }
 
@@ -167,7 +171,6 @@
     object-fit: cover;
     object-position: center;
   }
-
 {% endstylesheet %}
 
 {% schema %}
@@ -189,12 +192,13 @@
       "type": "image_picker",
       "id": "banner_image",
       "label": "Default banner image",
-      "info": "2400 × 1200 px (2 : 1). Keep text in the vertical middle so it survives the desktop crop."
+      "info": "2400 × 640 px (15 : 4)."
     },
     {
       "type": "image_picker",
       "id": "banner_image_mobile",
-      "label": "Default phone banner image"
+      "label": "Default phone banner image",
+      "info": "2400 × 1200 px (2 : 1)."
     },
     {
       "type": "text",
@@ -206,7 +210,7 @@
       "type": "checkbox",
       "id": "use_asset_fallback",
       "label": "Use matching theme artwork when no banner is set",
-      "info": "Picks bridal / party / organza / heritage artwork from the collection name.",
+      "info": "Picks bridal / party / organza / handloom / banarasi artwork from the collection name.",
       "default": true
     },
     {
@@ -214,11 +218,11 @@
       "id": "banner_ratio",
       "label": "Desktop banner shape",
       "options": [
-        { "value": "2 / 1", "label": "2 : 1 (full artwork)" },
-        { "value": "5 / 2", "label": "5 : 2" },
-        { "value": "3 / 1", "label": "3 : 1 (Snitch strip)" }
+        { "value": "15 / 4", "label": "15 : 4 (Zara Strip — Recommended)" },
+        { "value": "3 / 1", "label": "3 : 1" },
+        { "value": "2 / 1", "label": "2 : 1 (full artwork)" }
       ],
-      "default": "3 / 1"
+      "default": "15 / 4"
     },
     {
       "type": "header",
@@ -286,7 +290,7 @@
           "type": "image_picker",
           "id": "image",
           "label": "Banner image",
-          "info": "2400 × 1200 px (2 : 1)."
+          "info": "2400 × 640 px (15 : 4)."
         },
         {
           "type": "image_picker",

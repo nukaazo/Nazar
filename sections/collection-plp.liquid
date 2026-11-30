@@ -140,31 +140,45 @@
   endif
 
   assign fallback_asset = blank
+  assign fallback_asset_mobile = blank
   if banner_image == nil and section.settings.use_asset_fallback
     assign match_key = collection.handle | append: ' ' | append: collection.title | downcase
-    if match_key contains 'bridal' or match_key contains 'wedding'
-      assign fallback_asset = 'hero-bridal-saree.jpg'
-    elsif match_key contains 'party' or match_key contains 'cocktail'
-      assign fallback_asset = 'hero-party-saree.jpg'
+    if match_key contains 'buy-2' or match_key contains 'offer'
+      assign fallback_asset = 'zara-col-b2g1.webp'
+      assign fallback_asset_mobile = 'zara-promo-capsule.webp'
+    elsif match_key contains 'bridal' or match_key contains 'wedding'
+      assign fallback_asset = 'zara-col-bridal.webp'
+      assign fallback_asset_mobile = 'zara-hero-bridal.webp'
+    elsif match_key contains 'party' or match_key contains 'cocktail' or match_key contains 'georgette'
+      assign fallback_asset = 'zara-col-party.webp'
+      assign fallback_asset_mobile = 'zara-hero-party.webp'
     elsif match_key contains 'organza' or match_key contains 'festive'
-      assign fallback_asset = 'hero-festive-organza.jpg'
-    elsif match_key contains 'banarasi' or match_key contains 'heritage' or match_key contains 'handloom'
-      assign fallback_asset = 'hero-royal-heritage.jpg'
-    elsif collection.handle == 'all'
-      assign fallback_asset = 'hero-royal-silk.jpg'
+      assign fallback_asset = 'zara-col-organza.webp'
+      assign fallback_asset_mobile = 'zara-hero-organza.webp'
+    elsif match_key contains 'handloom' or match_key contains 'daily' or match_key contains 'everyday' or match_key contains 'linen'
+      assign fallback_asset = 'zara-col-handloom.webp'
+      assign fallback_asset_mobile = 'zara-hero-handloom.webp'
+    elsif match_key contains 'banarasi' or match_key contains 'kanjeevaram' or match_key contains 'silk'
+      assign fallback_asset = 'zara-col-banarasi.webp'
+      assign fallback_asset_mobile = 'zara-hero-banarasi.webp'
     else
-      # Any other collection (Silk, Georgette…): a text-free campaign photo picked from
-      # the collection id, so every category gets its own look and no wrong headline.
-      assign art_index = collection.id | modulo: 4 | plus: 1
-      assign fallback_asset = 'bw-hero-' | append: art_index | append: '.jpg'
+      assign fallback_asset = 'zara-col-all.webp'
+      assign fallback_asset_mobile = 'zara-hero-banarasi.webp'
     endif
   endif
 
   assign banner_src = blank
+  assign banner_src_mobile = blank
   if banner_image != nil
     assign banner_src = banner_image | image_url: width: 2400
+    if banner_image_mobile != blank
+      assign banner_src_mobile = banner_image_mobile | image_url: width: 1100
+    endif
   elsif fallback_asset != blank
     assign banner_src = fallback_asset | asset_url
+    if fallback_asset_mobile != blank
+      assign banner_src_mobile = fallback_asset_mobile | asset_url
+    endif
   endif
 -%}
 
@@ -176,7 +190,7 @@
   class="plp"
   id="plp-{{ section.id }}"
   data-section-id="{{ section.id }}"
-  style="--plp-cols: {{ section.settings.columns_desktop | default: 5 }}; --plp-banner-ratio: {{ section.settings.banner_ratio | default: '25 / 4' }};"
+  style="--plp-cols: {{ section.settings.columns_desktop | default: 5 }}; --plp-banner-ratio: {{ section.settings.banner_ratio | default: '15 / 4' }};"
 >
   <div class="nz-container">
   {%- comment -%} ───── 1. Title row ───── {%- endcomment -%}
@@ -215,11 +229,10 @@
   {%- if banner_src != blank -%}
     <div class="plp__banner" {% if banner_block != nil %}{{ banner_block.shopify_attributes }}{% endif %}>
       {%- if banner_link != blank -%}<a href="{{ banner_link }}" class="plp__banner-link">{%- endif -%}
-      <span class="plp__banner-bg" style="background-image: url('{{ banner_src }}');" aria-hidden="true"></span>
       {%- if banner_image != nil -%}
         <picture>
           {%- if banner_image_mobile != blank -%}
-            <source media="(max-width: 749px)" srcset="{{ banner_image_mobile | image_url: width: 750 }} 750w, {{ banner_image_mobile | image_url: width: 1100 }} 1100w" sizes="100vw">
+            <source media="(max-width: 749px)" srcset="{{ banner_image_mobile | image_url: width: 750 }} 750w, {{ banner_image_mobile | image_url: width: 1100 }} 1100w" sizes="100vw" data-plp-banner-mobile>
           {%- endif -%}
           {{
             banner_image
@@ -233,7 +246,12 @@
           }}
         </picture>
       {%- else -%}
-        <img src="{{ banner_src }}" alt="{{ banner_alt | escape }}" width="2400" height="1200" fetchpriority="high" class="plp__banner-img">
+        <picture>
+          {%- if banner_src_mobile != blank -%}
+            <source media="(max-width: 749px)" srcset="{{ banner_src_mobile }}" data-plp-banner-mobile>
+          {%- endif -%}
+          <img src="{{ banner_src }}" alt="{{ banner_alt | escape }}" width="2400" height="640" fetchpriority="high" class="plp__banner-img">
+        </picture>
       {%- endif -%}
       {%- if banner_link != blank -%}</a>{%- endif -%}
     </div>
@@ -467,17 +485,17 @@
     };
     const activeCat = catAliases[rawCat] || rawCat;
     const catMeta = {
-      'buy-2-get-1': { title: 'Buy 2 Get 1', banner: {{ 'hero-royal-silk.jpg' | asset_url | json }} },
-      banarasi: { title: 'Silk & Banarasi', banner: {{ 'hero-royal-heritage.jpg' | asset_url | json }} },
-      silk: { title: 'Silk Sarees', banner: {{ 'hero-royal-silk.jpg' | asset_url | json }} },
-      bridal: { title: 'Bridal Edit', banner: {{ 'hero-bridal-saree.jpg' | asset_url | json }} },
-      organza: { title: 'Organza & Tissue', banner: {{ 'hero-festive-organza.jpg' | asset_url | json }} },
-      handloom: { title: 'Handloom & Linen', banner: {{ 'hero-royal-heritage.jpg' | asset_url | json }} },
-      festive: { title: 'Festive Edit', banner: {{ 'hero-festive-organza.jpg' | asset_url | json }} },
-      'party-wear': { title: 'Party Wear', banner: {{ 'hero-party-saree.jpg' | asset_url | json }} },
-      'daily-wear': { title: 'Everyday Handloom', banner: {{ 'hero-royal-heritage.jpg' | asset_url | json }} },
-      kanjeevaram: { title: 'Kanjeevaram Silk', banner: {{ 'hero-royal-heritage.jpg' | asset_url | json }} },
-      georgette: { title: 'Georgette', banner: {{ 'hero-party-saree.jpg' | asset_url | json }} },
+      'buy-2-get-1': { title: 'Buy 2 Get 1', banner: {{ 'zara-col-b2g1.webp' | asset_url | json }}, mobileBanner: {{ 'zara-promo-capsule.webp' | asset_url | json }} },
+      banarasi: { title: 'Silk & Banarasi', banner: {{ 'zara-col-banarasi.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-banarasi.webp' | asset_url | json }} },
+      silk: { title: 'Silk Sarees', banner: {{ 'zara-col-banarasi.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-banarasi.webp' | asset_url | json }} },
+      bridal: { title: 'Bridal Edit', banner: {{ 'zara-col-bridal.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-bridal.webp' | asset_url | json }} },
+      organza: { title: 'Organza & Tissue', banner: {{ 'zara-col-organza.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-organza.webp' | asset_url | json }} },
+      handloom: { title: 'Handloom & Linen', banner: {{ 'zara-col-handloom.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-handloom.webp' | asset_url | json }} },
+      festive: { title: 'Festive Edit', banner: {{ 'zara-col-organza.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-organza.webp' | asset_url | json }} },
+      'party-wear': { title: 'Party Wear', banner: {{ 'zara-col-party.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-party.webp' | asset_url | json }} },
+      'daily-wear': { title: 'Everyday Handloom', banner: {{ 'zara-col-handloom.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-handloom.webp' | asset_url | json }} },
+      kanjeevaram: { title: 'Kanjeevaram Silk', banner: {{ 'zara-col-banarasi.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-banarasi.webp' | asset_url | json }} },
+      georgette: { title: 'Georgette', banner: {{ 'zara-col-party.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-party.webp' | asset_url | json }} },
     };
 
     if (activeCat === 'bestsellers') {
@@ -503,9 +521,9 @@
         const titleEl = root.querySelector('.plp__title');
         if (titleEl) titleEl.textContent = meta.title;
         document.title = `${meta.title} — {{ shop.name | escape }}`;
-        const bannerBg = root.querySelector('.plp__banner-bg');
+        const bannerMobileSource = root.querySelector('[data-plp-banner-mobile]');
         const bannerImg = root.querySelector('.plp__banner-img');
-        if (bannerBg && meta.banner) bannerBg.style.backgroundImage = `url('${meta.banner}')`;
+        if (bannerMobileSource && meta.mobileBanner) bannerMobileSource.srcset = meta.mobileBanner;
         if (bannerImg && meta.banner) {
           bannerImg.src = meta.banner;
           bannerImg.removeAttribute('srcset');
@@ -870,16 +888,16 @@
     color: var(--nz-ink, #000);
   }
 
-  /* 2. Banner strip */
+  /* 2. Banner strip — full-bleed Zara editorial artwork, zero blurred sidebars */
   .plp__banner {
     position: relative;
     aspect-ratio: 2 / 1;
     overflow: hidden;
-    background: #111;
+    background: #141312;
   }
 
   @media screen and (min-width: 750px) {
-    .plp__banner { aspect-ratio: var(--plp-banner-ratio, 25 / 4); }
+    .plp__banner { aspect-ratio: var(--plp-banner-ratio, 15 / 4); }
   }
 
   .plp__banner-link,
@@ -889,21 +907,13 @@
     height: 100%;
   }
 
-  /* Blurred copy of the artwork fills the strip; the artwork itself is shown whole */
-  .plp__banner-bg {
-    position: absolute;
-    inset: -24px;
-    background-size: cover;
-    background-position: center;
-    filter: blur(24px) brightness(0.55);
-  }
-
   .plp__banner-img {
     position: relative;
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
+    object-position: center;
   }
 
   @media screen and (max-width: 749px) {
@@ -1470,8 +1480,8 @@
       "label": "Desktop banner shape",
       "options": [
         {
-          "value": "25 / 4",
-          "label": "Strip (25 : 4)"
+          "value": "15 / 4",
+          "label": "15 : 4 (Zara Strip — Recommended)"
         },
         {
           "value": "4 / 1",
@@ -1482,7 +1492,7 @@
           "label": "3 : 1"
         }
       ],
-      "default": "25 / 4"
+      "default": "15 / 4"
     },
     {
       "type": "header",

@@ -11,18 +11,19 @@
     "royal_hero": {
       "type": "royal-hero-slideshow",
       "blocks": {
-        "slide_party": {
+        "slide_banarasi": {
           "type": "slide",
           "settings": {
-            "fallback_image": "bw-hero-1.jpg",
+            "fallback_image": "zara-hero-banarasi.webp",
+            "fallback_image_mobile": "zara-hero-banarasi-mobile.webp",
+            "alt_text": "Edition 01 Heritage Weaves — Handwoven in Banaras. Pure katan mulberry silk woven with antique gold zari. Explore Banarasi.",
             "heading": "",
             "button_label": "",
-            "button_link": "shopify://collections/all",
+            "button_link": "/collections/all?category=banarasi",
             "full_slide_link": true,
             "content_position": "middle-left",
-            "text_tone": "light",
+            "text_tone": "dark",
             "image_position": "object-position: center",
-            "fallback_image_mobile": "bw-hero-1-mobile.jpg",
             "eyebrow": "",
             "subheading": "",
             "mobile_position": "bottom"
@@ -31,78 +32,82 @@
         "slide_bridal": {
           "type": "slide",
           "settings": {
-            "fallback_image": "bw-hero-2.jpg",
+            "fallback_image": "zara-hero-bridal.webp",
+            "fallback_image_mobile": "zara-hero-bridal-mobile.webp",
+            "alt_text": "Edition 02 Bridal Atelier — The Heritage Bridal Edit. Kanjeevaram & Banarasi heirlooms crafted for the ceremony. Shop Bridal.",
             "heading": "",
             "button_label": "",
-            "button_link": "shopify://collections/all",
-            "full_slide_link": true,
-            "content_position": "middle-left",
-            "text_tone": "dark",
-            "image_position": "object-position: center",
-            "fallback_image_mobile": "bw-hero-2-mobile.jpg",
-            "eyebrow": "",
-            "subheading": "",
-            "mobile_position": "bottom"
-          }
-        },
-        "slide_festive": {
-          "type": "slide",
-          "settings": {
-            "fallback_image": "bw-hero-3.jpg",
-            "heading": "",
-            "button_label": "",
-            "button_link": "shopify://collections/all",
-            "full_slide_link": true,
-            "content_position": "middle-left",
-            "text_tone": "dark",
-            "image_position": "object-position: center",
-            "fallback_image_mobile": "bw-hero-3-mobile.jpg",
-            "eyebrow": "",
-            "subheading": "",
-            "mobile_position": "bottom"
-          }
-        },
-        "slide_royal": {
-          "type": "slide",
-          "settings": {
-            "fallback_image": "bw-hero-4.jpg",
-            "heading": "",
-            "button_label": "",
-            "button_link": "shopify://collections/all",
-            "full_slide_link": true,
-            "content_position": "middle-left",
-            "text_tone": "light",
-            "image_position": "object-position: center",
-            "fallback_image_mobile": "bw-hero-4-mobile.jpg",
-            "eyebrow": "",
-            "subheading": "",
-            "mobile_position": "bottom"
-          }
-        },
-        "slide_offer": {
-          "type": "slide",
-          "settings": {
-            "fallback_image": "bw-promo-1.jpg",
-            "fallback_image_mobile": "bw-promo-1-mobile.jpg",
-            "heading": "",
-            "button_label": "",
-            "button_link": "shopify://collections/all",
+            "button_link": "/collections/all?category=bridal",
             "full_slide_link": true,
             "content_position": "middle-left",
             "text_tone": "light",
             "image_position": "object-position: center",
             "eyebrow": "",
             "subheading": "",
-            "mobile_position": "top"
+            "mobile_position": "bottom"
+          }
+        },
+        "slide_party": {
+          "type": "slide",
+          "settings": {
+            "fallback_image": "zara-hero-party.webp",
+            "fallback_image_mobile": "zara-hero-party-mobile.webp",
+            "alt_text": "Edition 04 Party Wear Gen-Z — Afterhours Glam. Shop Party Wear.",
+            "heading": "",
+            "button_label": "",
+            "button_link": "/collections/all?category=party-wear",
+            "full_slide_link": true,
+            "content_position": "middle-left",
+            "text_tone": "dark",
+            "image_position": "object-position: center",
+            "eyebrow": "",
+            "subheading": "",
+            "mobile_position": "bottom"
+          }
+        },
+        "slide_organza": {
+          "type": "slide",
+          "settings": {
+            "fallback_image": "zara-hero-organza.webp",
+            "fallback_image_mobile": "zara-hero-organza-mobile.webp",
+            "alt_text": "Edition 03 The Organza Edit — Light as Air. Sheer tissue organza finished with scalloped zari borders. Shop Organza.",
+            "heading": "",
+            "button_label": "",
+            "button_link": "/collections/all?category=organza",
+            "full_slide_link": true,
+            "content_position": "middle-left",
+            "text_tone": "dark",
+            "image_position": "object-position: center",
+            "eyebrow": "",
+            "subheading": "",
+            "mobile_position": "bottom"
+          }
+        },
+        "slide_handloom": {
+          "type": "slide",
+          "settings": {
+            "fallback_image": "zara-hero-handloom.webp",
+            "fallback_image_mobile": "zara-hero-handloom-mobile.webp",
+            "alt_text": "Edition 05 Artisan Handloom — The Craft of Handloom. Breathable raw tussar & organic linen for effortless daily wear. Shop Handloom.",
+            "heading": "",
+            "button_label": "",
+            "button_link": "/collections/all?category=handloom",
+            "full_slide_link": true,
+            "content_position": "middle-left",
+            "text_tone": "dark",
+            "image_position": "object-position: center",
+            "eyebrow": "",
+            "subheading": "",
+            "mobile_position": "bottom"
           }
         }
       },
       "block_order": [
-        "slide_offer",
-        "slide_party",
+        "slide_banarasi",
         "slide_bridal",
-        "slide_festive",
-        "slide_royal"
+        "slide_party",
+        "slide_organza",
+        "slide_handloom"
       ],
       "settings": {
         "height": "large",
@@ -110,7 +115,7 @@
         "speed": 5,
         "show_arrows": true,
         "overlay": false,
-        "aria_label": "Featured collections"
+        "aria_label": "Featured Indian Traditional Collections"
       }
     },
     "saree_categories": {
@@ -120,7 +125,7 @@
           "type": "category",
           "settings": {
             "title": "Party Wear",
-            "fallback_image": "cat-party-wear.jpg",
+            "fallback_image": "cat-party-wear.webp",
             "link": "/collections/all?category=party-wear"
           }
         },
@@ -128,7 +133,7 @@
           "type": "category",
           "settings": {
             "title": "Royal Silk",
-            "fallback_image": "cat-royal-silk.jpg",
+            "fallback_image": "cat-royal-silk.webp",
             "link": "/collections/all?category=banarasi"
           }
         },
@@ -136,7 +141,7 @@
           "type": "category",
           "settings": {
             "title": "Bridal",
-            "fallback_image": "cat-bridal.jpg",
+            "fallback_image": "cat-bridal.webp",
             "link": "/collections/all?category=bridal"
           }
         },
@@ -144,7 +149,7 @@
           "type": "category",
           "settings": {
             "title": "Daily Wear",
-            "fallback_image": "cat-daily-wear.jpg",
+            "fallback_image": "cat-daily-wear.webp",
             "link": "/collections/all?category=handloom"
           }
         },
@@ -152,7 +157,7 @@
           "type": "category",
           "settings": {
             "title": "Organza",
-            "fallback_image": "cat-organza.jpg",
+            "fallback_image": "cat-organza.webp",
             "link": "/collections/all?category=organza",
             "badge": "NEW"
           }
@@ -179,13 +184,20 @@
     "promo_banner": {
       "type": "saree-promo-banner",
       "settings": {
-        "fallback_image": "bw-promo-1.jpg",
-        "alt": "",
-        "link": "shopify://collections/all",
+        "fallback_image": "zara-promo-capsule.webp",
+        "fallback_image_mobile": "zara-promo-capsule-mobile.webp",
+        "alt": "Capsule 2026 — The Royal Trousseau Edit. Buy 2, Get 1 Complimentary on curated silk sarees. Shop the Capsule.",
+        "link": "/collections/all?category=buy-2-get-1",
+        "overlay": false,
+        "eyebrow": "",
+        "heading": "",
+        "subheading": "",
+        "button_label": "",
+        "text_tone": "light",
+        "panel_bg": "#141312",
         "padding_top": 0,
         "padding_bottom": 48
-      },
-      "disabled": true
+      }
     },
     "featured_looks": {
       "type": "saree-featured-looks",
@@ -193,16 +205,18 @@
         "look_bridal": {
           "type": "look",
           "settings": {
-            "fallback_image": "preview-saree-1.jpg",
+            "fallback_image": "preview-saree-1.webp",
+            "kicker": "CEREMONIAL ZARI",
             "label": "Bridal Edit",
-            "subtitle": "For the big day",
+            "subtitle": "Heirlooms for the aisle",
             "link": "/collections/all?category=bridal"
           }
         },
         "look_silk": {
           "type": "look",
           "settings": {
-            "fallback_image": "preview-saree-3.jpg",
+            "fallback_image": "preview-saree-3.webp",
+            "kicker": "ARTISAN WEAVES",
             "label": "Kanjeevaram Silk",
             "subtitle": "Heritage in every weave",
             "link": "/collections/all?category=kanjeevaram"
@@ -211,16 +225,18 @@
         "look_party": {
           "type": "look",
           "settings": {
-            "fallback_image": "look-party-wear.jpg",
+            "fallback_image": "look-party-wear.webp",
+            "kicker": "AFTER HOURS · GEN-Z",
             "label": "Party Wear",
-            "subtitle": "Made for the spotlight",
+            "subtitle": "Liquid shimmer & cocktail glamour",
             "link": "/collections/all?category=party-wear"
           }
         },
         "look_organza": {
           "type": "look",
           "settings": {
-            "fallback_image": "preview-saree-2.jpg",
+            "fallback_image": "preview-saree-2.webp",
+            "kicker": "DAYLIGHT DRAPES",
             "label": "Organza Edit",
             "subtitle": "Light as air",
             "link": "/collections/all?category=organza"
@@ -229,7 +245,8 @@
         "look_daily": {
           "type": "look",
           "settings": {
-            "fallback_image": "preview-saree-6.jpg",
+            "fallback_image": "preview-saree-6.webp",
+            "kicker": "EVERYDAY CRAFT",
             "label": "Daily Drapes",
             "subtitle": "Easy everyday elegance",
             "link": "/collections/all?category=handloom"
@@ -244,7 +261,11 @@
         "look_daily"
       ],
       "settings": {
-        "heading": "Shop by occasion",
+        "show_header": true,
+        "eyebrow": "THE OCCASION EDIT",
+        "heading": "Drapes for Every Chapter",
+        "view_all_label": "Discover All",
+        "view_all_link": "shopify://collections/all",
         "padding_top": 0,
         "padding_bottom": 48
       }
@@ -326,23 +347,29 @@
         "tile_prices": {
           "type": "tile",
           "settings": {
-            "fallback_image": "preview-saree-5.jpg",
-            "title": "Never before prices",
-            "price": "",
-            "text_side": "right",
-            "background": "#E9E7E1",
-            "link": "shopify://collections/all"
+            "fallback_image": "preview-saree-6.webp",
+            "kicker": "EVERYDAY ARCHIVE",
+            "title": "Handloom & Linen",
+            "price": "Under ₹2,999",
+            "cta_label": "Shop Archive",
+            "text_side": "left",
+            "text_tone": "dark",
+            "background": "#EFEBE4",
+            "link": "/collections/all?filter.v.price.lte=2999"
           }
         },
         "tile_linen": {
           "type": "tile",
           "settings": {
-            "fallback_image": "preview-saree-6.jpg",
-            "title": "Linen sarees",
-            "price": "",
-            "text_side": "left",
-            "background": "#E1D3BD",
-            "link": "shopify://collections/all"
+            "fallback_image": "preview-saree-5.webp",
+            "kicker": "SIGNATURE CRAFT",
+            "title": "Heirloom Zari Silks",
+            "price": "From ₹3,499",
+            "cta_label": "Explore Silks",
+            "text_side": "right",
+            "text_tone": "dark",
+            "background": "#EAE2D6",
+            "link": "/collections/all?category=silk"
           }
         }
       },
@@ -351,7 +378,9 @@
         "tile_linen"
       ],
       "settings": {
-        "heading": "Shop by price",
+        "show_header": true,
+        "eyebrow": "CURATED BY ARCHIVE & VALUE",
+        "heading": "Signature Capsules",
         "padding_top": 0,
         "padding_bottom": 56
       }

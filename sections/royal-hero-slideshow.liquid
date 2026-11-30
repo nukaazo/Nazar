@@ -1,9 +1,10 @@
 {%- comment -%}
-  Hero slideshow: minimal, full-bleed, image-led home page banner.
+  Hero slideshow: Zara-inspired architectural, full-bleed campaign banner for
+  Indian traditional sarees.
 
-  Each "Slide" block has a desktop image, an optional mobile image, a short heading and a
-  button. A slide with no image shows a neutral placeholder until real images are added.
-  The whole slide can be a link, so shoppers can tap anywhere on the banner.
+  Each "Slide" block displays full 2:1 desktop and portrait mobile Zara model
+  artwork with baked-in editorial typography so text never shifts or clips.
+  Optional live text fields remain available if configured in Theme Editor.
 {%- endcomment -%}
 
 {%- liquid
@@ -19,190 +20,220 @@
       assign has_mobile_art = true
     endif
   endfor
+  assign first_slide = slides.first
+  assign initial_tone = first_slide.settings.text_tone | default: 'dark'
 -%}
 
 {%- if slide_count > 0 -%}
   <script src="{{ 'royal-slideshow.js' | asset_url }}" type="module" fetchpriority="low"></script>
 
   <div class="hero-slider-shell">
-  <royal-slideshow
-    class="hero-slider hero-slider--{{ section.settings.height }}{% if has_mobile_art %} hero-slider--portrait-mobile{% endif %}"
-    data-autoplay="{{ autoplay }}"
-    style="--hs-duration: {{ section.settings.speed }}s;"
-    role="region"
-    aria-roledescription="carousel"
-    aria-label="{{ section.settings.aria_label | escape }}"
-  >
-    <div class="hero-slider__track">
-      {%- for block in slides -%}
-        {%- liquid
-          assign s = block.settings
-          assign is_first = forloop.first
-          assign heading_tag = 'h2'
-          if is_first
-            assign heading_tag = 'h1'
-          endif
-          assign slide_link = s.button_link | default: routes.all_products_collection_url
-          assign placeholder_index = forloop.index0 | modulo: 3 | plus: 1
-          assign placeholder_name = 'hero-apparel-' | append: placeholder_index
-          assign link_label = s.heading | strip_html | default: s.button_label | default: 'Shop now'
-        -%}
-        <div
-          class="hero-slider__slide{% if is_first %} is-active{% endif %} hero-slider__slide--{{ s.text_tone }}"
-          id="Slide-{{ section.id }}-{{ forloop.index }}"
-          data-slide="{{ forloop.index0 }}"
-          role="group"
-          aria-roledescription="slide"
-          aria-label="{{ forloop.index }} of {{ slide_count }}"
-          {% unless is_first %}
-            aria-hidden="true" inert
-          {% endunless %}
-          {{ block.shopify_attributes }}
-        >
-          {%- if s.full_slide_link -%}
-            <a
-              href="{{ slide_link }}"
-              class="hero-slider__cover-link"
-              aria-label="{{ link_label | escape }}"
-              {% unless is_first %}
-                tabindex="-1"
-              {% endunless %}
-            ></a>
-          {%- endif -%}
-
-          <div class="hero-slider__media">
-            {%- if s.image != blank -%}
-              {%- liquid
-                assign loading = 'lazy'
-                assign priority = 'auto'
-                if is_first
-                  assign loading = 'eager'
-                  assign priority = 'high'
-                endif
-                assign image_alt = s.image.alt | default: s.heading | strip_html
-              -%}
-              <picture>
-                {%- if s.image_mobile != blank -%}
-                  <source
-                    media="(max-width: 749px)"
-                    srcset="
-                      {{ s.image_mobile | image_url: width: 600 }} 600w,
-                      {{ s.image_mobile | image_url: width: 900 }} 900w,
-                      {{ s.image_mobile | image_url: width: 1200 }} 1200w
-                    "
-                    sizes="100vw"
-                  >
-                {%- endif -%}
-                {{
-                  s.image
-                  | image_url: width: 3200
-                  | image_tag:
-                    widths: '750, 1100, 1500, 1920, 2400, 3200',
-                    sizes: '100vw',
-                    loading: loading,
-                    fetchpriority: priority,
-                    class: 'hero-slider__image',
-                    style: s.image_position,
-                    alt: image_alt
-                }}
-              </picture>
-            {%- elsif s.fallback_image != blank -%}
-              {%- liquid
-                assign loading = 'lazy'
-                assign priority = 'auto'
-                if is_first
-                  assign loading = 'eager'
-                  assign priority = 'high'
-                endif
-                assign image_alt = s.heading | strip_html | default: 'NAZAR Royal Saree Collection'
-              -%}
-              <picture>
-              {%- if s.fallback_image_mobile != blank -%}
-                <source media="(max-width: 749px)" srcset="{{ s.fallback_image_mobile | asset_url }}">
-              {%- endif -%}
-              <img
-                src="{{ s.fallback_image | asset_url }}"
-                alt="{{ image_alt | escape }}"
-                width="2400"
-                height="1200"
-                loading="{{ loading }}"
-                fetchpriority="{{ priority }}"
-                class="hero-slider__image"
-                style="{{ s.image_position }}"
-              >
-              </picture>
-            {%- else -%}
-              {{ placeholder_name | placeholder_svg_tag: 'hero-slider__image hero-slider__placeholder' }}
+    <royal-slideshow
+      class="hero-slider hero-slider--{{ section.settings.height }}{% if has_mobile_art %} hero-slider--portrait-mobile{% endif %}"
+      data-autoplay="{{ autoplay }}"
+      data-active-tone="{{ initial_tone }}"
+      style="--hs-duration: {{ section.settings.speed }}s;"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="{{ section.settings.aria_label | escape }}"
+    >
+      <div class="hero-slider__track">
+        {%- for block in slides -%}
+          {%- liquid
+            assign s = block.settings
+            assign is_first = forloop.first
+            assign heading_tag = 'h2'
+            if is_first
+              assign heading_tag = 'h1'
+            endif
+            assign slide_link = s.button_link | default: routes.all_products_collection_url
+            assign placeholder_index = forloop.index0 | modulo: 3 | plus: 1
+            assign placeholder_name = 'hero-apparel-' | append: placeholder_index
+            assign link_label = s.alt_text | default: s.heading | strip_html | default: s.button_label | default: 'Explore collection'
+            assign has_text = false
+            if s.heading != blank or s.button_label != blank or s.eyebrow != blank or s.subheading != blank
+              assign has_text = true
+            endif
+          -%}
+          <div
+            class="hero-slider__slide{% if is_first %} is-active{% endif %} hero-slider__slide--{{ s.text_tone }}"
+            id="Slide-{{ section.id }}-{{ forloop.index }}"
+            data-slide="{{ forloop.index0 }}"
+            data-tone="{{ s.text_tone | default: 'dark' }}"
+            role="group"
+            aria-roledescription="slide"
+            aria-label="{{ forloop.index }} of {{ slide_count }}"
+            {% unless is_first %}
+              aria-hidden="true" inert
+            {% endunless %}
+            {{ block.shopify_attributes }}
+          >
+            {%- if s.full_slide_link -%}
+              <a
+                href="{{ slide_link }}"
+                class="hero-slider__cover-link"
+                aria-label="{{ link_label | escape }}"
+                {% unless is_first %}
+                  tabindex="-1"
+                {% endunless %}
+              ></a>
             {%- endif -%}
 
-            {%- if section.settings.overlay -%}
-              <div class="hero-slider__shade hero-slider__shade--{{ s.content_position }}" aria-hidden="true"></div>
+            <div class="hero-slider__media">
+              {%- if s.image != blank -%}
+                {%- liquid
+                  assign loading = 'lazy'
+                  assign priority = 'auto'
+                  if is_first
+                    assign loading = 'eager'
+                    assign priority = 'high'
+                  endif
+                  assign image_alt = s.image.alt | default: link_label
+                -%}
+                <picture>
+                  {%- if s.image_mobile != blank -%}
+                    <source
+                      media="(max-width: 749px)"
+                      srcset="
+                        {{ s.image_mobile | image_url: width: 600 }} 600w,
+                        {{ s.image_mobile | image_url: width: 900 }} 900w,
+                        {{ s.image_mobile | image_url: width: 1200 }} 1200w
+                      "
+                      sizes="100vw"
+                    >
+                  {%- endif -%}
+                  {{
+                    s.image
+                    | image_url: width: 3200
+                    | image_tag:
+                      widths: '750, 1100, 1500, 1920, 2400, 3200',
+                      sizes: '100vw',
+                      loading: loading,
+                      fetchpriority: priority,
+                      class: 'hero-slider__image',
+                      style: s.image_position,
+                      alt: image_alt
+                  }}
+                </picture>
+              {%- elsif s.fallback_image != blank -%}
+                {%- liquid
+                  assign loading = 'lazy'
+                  assign priority = 'auto'
+                  if is_first
+                    assign loading = 'eager'
+                    assign priority = 'high'
+                  endif
+                -%}
+                <picture>
+                  {%- if s.fallback_image_mobile != blank -%}
+                    <source media="(max-width: 749px)" srcset="{{ s.fallback_image_mobile | asset_url }}">
+                  {%- endif -%}
+                  <img
+                    src="{{ s.fallback_image | asset_url }}"
+                    alt="{{ link_label | escape }}"
+                    width="2400"
+                    height="1200"
+                    loading="{{ loading }}"
+                    fetchpriority="{{ priority }}"
+                    class="hero-slider__image"
+                    style="{{ s.image_position }}"
+                  >
+                </picture>
+              {%- else -%}
+                {{ placeholder_name | placeholder_svg_tag: 'hero-slider__image hero-slider__placeholder' }}
+              {%- endif -%}
+
+              {%- if section.settings.overlay -%}
+                <div class="hero-slider__shade hero-slider__shade--{{ s.content_position }}" aria-hidden="true"></div>
+              {%- endif -%}
+            </div>
+
+            {%- if has_text -%}
+              <div class="hero-slider__content-wrap hero-slider__content-wrap--{{ s.content_position }} hero-slider__content-wrap--m-{{ s.mobile_position | default: 'bottom' }}">
+                <div class="hero-slider__content">
+                  {%- if s.eyebrow != blank -%}
+                    <p class="hero-slider__eyebrow" data-anim>{{ s.eyebrow }}</p>
+                  {%- endif -%}
+                  {%- if s.heading != blank -%}
+                    <{{ heading_tag }} class="hero-slider__heading" data-anim>{{ s.heading }}</{{ heading_tag }}>
+                  {%- endif -%}
+                  {%- if s.subheading != blank -%}
+                    <p class="hero-slider__sub" data-anim>{{ s.subheading }}</p>
+                  {%- endif -%}
+                  {%- if s.button_label != blank -%}
+                    <a
+                      href="{{ slide_link }}"
+                      class="hero-slider__btn"
+                      data-anim
+                      {% unless is_first %}
+                        tabindex="-1"
+                      {% endunless %}
+                    >
+                      {{- s.button_label -}}
+                    </a>
+                  {%- endif -%}
+                </div>
+              </div>
             {%- endif -%}
           </div>
-
-          {%- if s.heading != blank or s.button_label != blank or s.eyebrow != blank -%}
-            <div class="hero-slider__content-wrap hero-slider__content-wrap--{{ s.content_position }} hero-slider__content-wrap--m-{{ s.mobile_position | default: 'bottom' }}">
-              <div class="hero-slider__content">
-                {%- if s.eyebrow != blank -%}
-                  <p class="hero-slider__eyebrow" data-anim>{{ s.eyebrow }}</p>
-                {%- endif -%}
-                {%- if s.heading != blank -%}
-                  <{{ heading_tag }} class="hero-slider__heading" data-anim>{{ s.heading }}</{{ heading_tag }}>
-                {%- endif -%}
-                {%- if s.subheading != blank -%}
-                  <p class="hero-slider__sub" data-anim>{{ s.subheading }}</p>
-                {%- endif -%}
-
-                {%- if s.button_label != blank -%}
-                  <a
-                    href="{{ slide_link }}"
-                    class="hero-slider__btn"
-                    data-anim
-                    {% unless is_first %}
-                      tabindex="-1"
-                    {% endunless %}
-                  >
-                    {{- s.button_label -}}
-                  </a>
-                {%- endif -%}
-              </div>
-            </div>
-          {%- endif -%}
-        </div>
-      {%- endfor -%}
-    </div>
-
-    {%- if slide_count > 1 -%}
-      {%- if section.settings.show_arrows -%}
-        <button type="button" class="hero-slider__arrow hero-slider__arrow--prev" data-prev aria-label="Previous slide">
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <button type="button" class="hero-slider__arrow hero-slider__arrow--next" data-next aria-label="Next slide">
-          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      {%- endif -%}
-
-      <div class="hero-slider__dots" role="tablist" aria-label="Choose slide">
-        {%- for block in slides -%}
-          <button
-            type="button"
-            class="hero-slider__dot{% if forloop.first %} is-active{% endif %}"
-            role="tab"
-            data-goto="{{ forloop.index0 }}"
-            aria-controls="Slide-{{ section.id }}-{{ forloop.index }}"
-            aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
-            aria-label="Go to slide {{ forloop.index }}"
-          >
-            <span class="hero-slider__dot-fill"></span>
-          </button>
         {%- endfor -%}
       </div>
-    {%- endif -%}
-  </royal-slideshow>
+
+      {%- if slide_count > 1 -%}
+        {%- if section.settings.show_arrows -%}
+          <button type="button" class="hero-slider__arrow hero-slider__arrow--prev" data-prev aria-label="Previous slide">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+            </svg>
+          </button>
+          <button type="button" class="hero-slider__arrow hero-slider__arrow--next" data-next aria-label="Next slide">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+            </svg>
+          </button>
+        {%- endif -%}
+
+        <div class="hero-slider__hud">
+          <div class="hero-slider__dots" role="tablist" aria-label="Choose slide">
+            {%- for block in slides -%}
+              <button
+                type="button"
+                class="hero-slider__dot{% if forloop.first %} is-active{% endif %}"
+                role="tab"
+                data-goto="{{ forloop.index0 }}"
+                aria-controls="Slide-{{ section.id }}-{{ forloop.index }}"
+                aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                aria-label="Go to slide {{ forloop.index }}"
+              >
+                <span class="hero-slider__dot-fill"></span>
+              </button>
+            {%- endfor -%}
+          </div>
+
+          {%- if autoplay -%}
+            <button
+              type="button"
+              class="hero-slider__pause"
+              data-toggle-play
+              aria-pressed="false"
+              aria-label="Pause slideshow"
+            >
+              <span class="hero-slider__pause-icon hero-slider__pause-icon--pause" aria-hidden="true">
+                <svg viewBox="0 0 12 12" width="9" height="9">
+                  <rect x="2" y="1.5" width="2" height="9" fill="currentColor"/>
+                  <rect x="8" y="1.5" width="2" height="9" fill="currentColor"/>
+                </svg>
+              </span>
+              <span class="hero-slider__pause-icon hero-slider__pause-icon--play" aria-hidden="true">
+                <svg viewBox="0 0 12 12" width="9" height="9">
+                  <path d="M2.5 1.5L10.5 6 2.5 10.5z" fill="currentColor"/>
+                </svg>
+              </span>
+            </button>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </royal-slideshow>
   </div>
 {%- endif -%}
 
@@ -211,8 +242,6 @@
     display: block;
   }
 
-  /* Banner runs edge to edge up to the shared page max width, then stays centred
-     so its edges line up with every other section on wide screens */
   .hero-slider-shell {
     width: 100%;
     max-width: var(--nz-page-max, 1440px);
@@ -222,31 +251,36 @@
   }
 
   .hero-slider {
-    --hs-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+    --hs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --hs-hud-ink: #ffffff;
+    --hs-hud-track: rgb(255 255 255 / 0.34);
     position: relative;
     overflow: hidden;
     background: #141414;
     width: 100%;
-    aspect-ratio: 1440 / 680;
+    aspect-ratio: 2 / 1;
     height: auto;
     touch-action: pan-y;
   }
 
-  .hero-slider--medium {
-    aspect-ratio: 1440 / 600;
+  @media screen and (min-width: 750px) {
+    .hero-slider[data-active-tone='dark'] {
+      --hs-hud-ink: #111111;
+      --hs-hud-track: rgb(17 17 17 / 0.24);
+    }
   }
 
+  .hero-slider--medium,
   .hero-slider--large {
-    aspect-ratio: 1440 / 680;
+    aspect-ratio: 2 / 1;
   }
 
   .hero-slider--full {
-    height: calc(100svh - var(--header-group-height, 0px));
+    height: calc(100svh - var(--header-group-height, 56px));
     aspect-ratio: auto;
   }
 
   @media screen and (max-width: 749px) {
-    /* Landscape art keeps its shape on phones; portrait art (390 x 642, like Snitch) when supplied */
     .hero-slider--medium,
     .hero-slider--large,
     .hero-slider--full {
@@ -258,7 +292,7 @@
     .hero-slider--portrait-mobile.hero-slider--medium,
     .hero-slider--portrait-mobile.hero-slider--large,
     .hero-slider--portrait-mobile.hero-slider--full {
-      aspect-ratio: 390 / 642;
+      aspect-ratio: 900 / 1480;
     }
   }
 
@@ -268,7 +302,7 @@
     display: flex;
     width: 100%;
     height: 100%;
-    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.85s var(--hs-ease);
     will-change: transform;
   }
 
@@ -279,15 +313,11 @@
     inset: 0;
   }
 
-  /* ------------------------------------------------------------ slides */
-
   .hero-slider__slide {
     position: relative;
     flex: 0 0 100%;
     width: 100%;
     height: 100%;
-    opacity: 1;
-    visibility: visible;
   }
 
   .hero-slider__cover-link {
@@ -299,6 +329,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center;
   }
 
   .hero-slider__placeholder {
@@ -306,37 +337,24 @@
     fill: #737373;
   }
 
-  /* Light shade at the bottom only, so text stays readable without dulling the photo */
   .hero-slider__shade {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.45) 0%, rgb(0 0 0 / 0.14) 30%, transparent 55%);
+    background: linear-gradient(to top, rgb(0 0 0 / 0.45) 0%, transparent 50%);
   }
-
-  .hero-slider__shade--bottom-left {
-    background:
-      linear-gradient(90deg, rgb(0 0 0 / 0.4) 0%, rgb(0 0 0 / 0.12) 38%, transparent 65%),
-      linear-gradient(to top, rgb(0 0 0 / 0.4) 0%, transparent 48%);
-  }
-
-  .hero-slider__slide--dark .hero-slider__shade {
-    background: linear-gradient(to top, rgb(255 255 255 / 0.5) 0%, transparent 45%);
-  }
-
-  /* ----------------------------------------------------------- content */
 
   .hero-slider__content-wrap {
     position: relative;
     z-index: 3;
     display: flex;
     height: 100%;
-    padding: 48px clamp(24px, 6.5vw, 104px) clamp(48px, 6vw, 88px);
+    padding: 48px clamp(24px, 6.5vw, 104px);
     pointer-events: none;
   }
 
-  .hero-slider__content-wrap--bottom-left   { align-items: flex-end; justify-content: flex-start; text-align: start; }
-  .hero-slider__content-wrap--middle-left   { align-items: center; justify-content: flex-start; text-align: start; }
+  .hero-slider__content-wrap--middle-left   { align-items: center; justify-content: flex-start; }
+  .hero-slider__content-wrap--bottom-left   { align-items: flex-end; justify-content: flex-start; }
   .hero-slider__content-wrap--bottom-center { align-items: flex-end; justify-content: center; text-align: center; }
   .hero-slider__content-wrap--center        { align-items: center; justify-content: center; text-align: center; }
 
@@ -344,64 +362,38 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    max-width: min(560px, 46%);
-  }
-
-  .hero-slider__content-wrap--bottom-center .hero-slider__content,
-  .hero-slider__content-wrap--center .hero-slider__content {
-    align-items: center;
-    max-width: 640px;
-  }
-
-  /* Desktop: soft shade behind white copy on the left so it reads over busy photography */
-  @media screen and (min-width: 750px) {
-    .hero-slider__slide--light:has(.hero-slider__content-wrap--middle-left, .hero-slider__content-wrap--bottom-left) .hero-slider__media::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, rgb(0 0 0 / 0.55) 0%, rgb(0 0 0 / 0.32) 30%, transparent 58%);
-      pointer-events: none;
-    }
+    max-width: min(520px, 46%);
   }
 
   .hero-slider__slide--light .hero-slider__content { color: #ffffff; }
-  .hero-slider__slide--dark .hero-slider__content  { color: #000000; }
+  .hero-slider__slide--dark .hero-slider__content  { color: #111111; }
 
-  /* Banner type: Helvetica eyebrow, Bodoni Moda headline, Helvetica Light sub-line */
   .hero-slider__eyebrow {
-    margin: 0 0 18px;
+    margin: 0 0 14px;
     font-family: var(--nz-font);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: var(--nz-fw-medium);
-    line-height: 1;
-    letter-spacing: 0.32em;
+    letter-spacing: 0.28em;
     text-transform: uppercase;
   }
 
   .hero-slider__heading {
     margin: 0;
     font-family: var(--nz-font-display);
-    font-size: clamp(2.75rem, 1.6rem + 3.2vw, 5rem);
-    font-weight: 500;
-    font-optical-sizing: auto;
+    font-size: clamp(2.5rem, 1.5rem + 3vw, 4.75rem);
+    font-weight: 400;
     line-height: 1.02;
-    letter-spacing: -0.01em;
-    text-transform: none;
     color: inherit;
-    text-wrap: balance;
   }
 
-  .hero-slider__heading em {
-    font-style: italic;
-  }
+  .hero-slider__heading em { font-style: italic; }
 
   .hero-slider__sub {
-    margin: 18px 0 0;
+    margin: 14px 0 0;
     font-family: var(--nz-font);
-    font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1.0625rem);
+    font-size: clamp(0.875rem, 0.8rem + 0.25vw, 1rem);
     font-weight: var(--nz-fw-light);
     line-height: 1.5;
-    letter-spacing: 0.02em;
   }
 
   .hero-slider__btn {
@@ -410,80 +402,63 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 48px;
-    min-width: 168px;
-    margin-top: 30px;
-    padding: 0 30px;
+    min-height: 44px;
+    margin-top: 24px;
+    padding: 0 26px;
     font-family: var(--nz-font);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: var(--nz-fw-medium);
-    letter-spacing: 0.2em;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
     text-decoration: none;
     pointer-events: auto;
-    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
   }
 
   .hero-slider__slide--light .hero-slider__btn { background: #ffffff; color: #000000; border: 1px solid #ffffff; }
-  .hero-slider__slide--light .hero-slider__btn:hover { background: transparent; color: #ffffff; }
-  .hero-slider__slide--dark .hero-slider__btn { background: #000000; color: #ffffff; border: 1px solid #000000; }
-  .hero-slider__slide--dark .hero-slider__btn:hover { background: transparent; color: #000000; }
+  .hero-slider__slide--dark .hero-slider__btn  { background: #111111; color: #ffffff; border: 1px solid #111111; }
 
-  /* Short fade-up on slide change */
-  .hero-slider__slide [data-anim] {
-    opacity: 0;
-    transform: translateY(12px);
-    transition: opacity 0.6s var(--hs-ease), transform 0.6s var(--hs-ease), background-color 0.25s ease, color 0.25s ease;
-  }
-
-  .hero-slider__slide.is-active [data-anim] {
-    opacity: 1;
-    transform: none;
-  }
-
-  .hero-slider__slide.is-active [data-anim]:nth-child(1) { transition-delay: 0.2s, 0.2s, 0s, 0s; }
-  .hero-slider__slide.is-active [data-anim]:nth-child(2) { transition-delay: 0.3s, 0.3s, 0s, 0s; }
-  .hero-slider__slide.is-active [data-anim]:nth-child(3) { transition-delay: 0.4s, 0.4s, 0s, 0s; }
-  .hero-slider__slide.is-active [data-anim]:nth-child(4) { transition-delay: 0.5s, 0.5s, 0s, 0s; }
-
-  /* -------------------------------------------------------- navigation */
-
+  /* Subtle, wordless navigation that stays well clear of baked-in typography */
   .hero-slider__arrow {
     position: absolute;
     top: 50%;
     z-index: 5;
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     translate: 0 -50%;
-    color: #ffffff;
+    color: var(--hs-hud-ink);
     background: transparent;
     border: 0;
     cursor: pointer;
-    filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.45));
-    transition: opacity 0.2s ease;
+    opacity: 0.72;
+    transition: opacity 0.2s ease, color 0.3s ease;
   }
 
   .hero-slider__arrow:hover {
-    opacity: 0.7;
+    opacity: 1;
   }
 
-  .hero-slider__arrow--prev { left: 6px; }
-  .hero-slider__arrow--next { right: 6px; }
+  .hero-slider__arrow--prev { left: 10px; }
+  .hero-slider__arrow--next { right: 10px; }
+
+  .hero-slider__hud {
+    position: absolute;
+    z-index: 5;
+    right: clamp(20px, 4vw, 48px);
+    bottom: clamp(14px, 2vw, 24px);
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--hs-hud-ink);
+    transition: color 0.3s ease;
+  }
 
   .hero-slider__dots {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    height: 1px;
-    overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
   }
 
   .hero-slider__dot {
@@ -496,7 +471,6 @@
     cursor: pointer;
   }
 
-  /* Thin bar, with a larger invisible hit area around it */
   .hero-slider__dot::before,
   .hero-slider__dot-fill {
     content: '';
@@ -509,13 +483,15 @@
   }
 
   .hero-slider__dot::before {
-    background: rgb(255 255 255 / 0.42);
+    background: var(--hs-hud-track);
+    transition: background-color 0.3s ease;
   }
 
   .hero-slider__dot-fill {
-    background: #ffffff;
+    background: var(--hs-hud-ink);
     transform: scaleX(0);
     transform-origin: left;
+    transition: background-color 0.3s ease;
   }
 
   .hero-slider__dot.is-active .hero-slider__dot-fill {
@@ -530,91 +506,59 @@
     animation-play-state: paused;
   }
 
+  .hero-slider__pause {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--hs-hud-track);
+    color: var(--hs-hud-ink);
+    cursor: pointer;
+    opacity: 0.78;
+    transition: opacity 0.2s ease, border-color 0.2s ease;
+  }
+
+  .hero-slider__pause:hover {
+    opacity: 1;
+    border-color: var(--hs-hud-ink);
+  }
+
+  .hero-slider__pause-icon--play { display: none; }
+  .hero-slider[data-user-paused] .hero-slider__pause-icon--pause { display: none; }
+  .hero-slider[data-user-paused] .hero-slider__pause-icon--play { display: inline-flex; }
+
   @keyframes hs-progress {
     from { transform: scaleX(0); }
     to { transform: scaleX(1); }
   }
 
-  /* Phones: text sits over the portrait art, always white on a soft shade */
   @media screen and (max-width: 749px) {
-    .hero-slider__content-wrap {
-      padding: 28px 20px 44px;
+    .hero-slider__arrow {
+      display: none;
     }
 
-    .hero-slider__content-wrap,
-    .hero-slider__content-wrap--middle-left,
-    .hero-slider__content-wrap--bottom-left,
-    .hero-slider__content-wrap--m-bottom {
-      align-items: flex-end;
-      justify-content: flex-start;
-      text-align: start;
+    .hero-slider__hud {
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      bottom: 16px;
     }
 
-    .hero-slider__content-wrap--m-top {
-      align-items: flex-start;
-      justify-content: center;
-      text-align: center;
-      padding-top: 56px;
+    .hero-slider__dot {
+      width: 22px;
     }
 
-    .hero-slider__content-wrap--m-top .hero-slider__content {
-      align-items: center;
-    }
-
-    .hero-slider__content {
-      max-width: 100%;
-    }
-
-    .hero-slider__slide .hero-slider__content {
-      color: #ffffff;
-    }
-
-    .hero-slider--portrait-mobile .hero-slider__slide:has(.hero-slider__content-wrap--m-bottom) .hero-slider__media::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(to top, rgb(0 0 0 / 0.62) 0%, rgb(0 0 0 / 0.28) 30%, transparent 52%);
-      pointer-events: none;
-    }
-
-    .hero-slider__eyebrow {
-      margin-bottom: 12px;
-      font-size: 10px;
-      letter-spacing: 0.28em;
-    }
-
-    .hero-slider__heading {
-      font-size: 40px;
-      line-height: 1.04;
-    }
-
-    .hero-slider__sub {
-      margin-top: 12px;
-      font-size: 14px;
-    }
-
-    .hero-slider__btn,
-    .hero-slider__slide--dark .hero-slider__btn {
-      min-height: 44px;
-      min-width: 148px;
-      margin-top: 22px;
-      padding: 0 24px;
-      font-size: 11px;
-      background: #ffffff;
-      color: #000000;
-      border-color: #ffffff;
-    }
-
-    .hero-slider__dots {
-      bottom: 10px;
+    .hero-slider__pause {
+      display: none;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .hero-slider__track,
     .hero-slider__slide,
-    .hero-slider__image,
-    .hero-slider__slide [data-anim] {
+    .hero-slider__image {
       transition: none !important;
       transform: none !important;
     }
@@ -632,10 +576,10 @@
       "type": "select",
       "id": "height",
       "label": "Desktop height",
-      "info": "Full-bleed, 1440 × 680 like Snitch. On phones it switches to portrait (390 × 642) when slides have a mobile image.",
+      "info": "2:1 on desktop so baked-in Zara campaign text never crops; switches to portrait on mobile.",
       "options": [
-        { "value": "medium", "label": "Medium" },
-        { "value": "large", "label": "Large" },
+        { "value": "medium", "label": "Medium (2:1)" },
+        { "value": "large", "label": "Large (2:1 Editorial)" },
         { "value": "full", "label": "Full screen" }
       ],
       "default": "large"
@@ -665,14 +609,14 @@
     {
       "type": "checkbox",
       "id": "overlay",
-      "label": "Darken bottom of image for readable text",
-      "default": true
+      "label": "Darken image for overlay text",
+      "default": false
     },
     {
       "type": "text",
       "id": "aria_label",
       "label": "Accessible name",
-      "default": "Featured collections"
+      "default": "Featured Indian Traditional Collections"
     }
   ],
   "blocks": [
@@ -684,25 +628,29 @@
           "type": "image_picker",
           "id": "image",
           "label": "Desktop image",
-          "info": "Landscape, 2400 × 1200 px or larger."
+          "info": "2400 × 1200 px (2:1) banner artwork."
         },
         {
           "type": "image_picker",
           "id": "image_mobile",
           "label": "Mobile image",
-          "info": "Portrait, 1080 × 1350 px. Falls back to the desktop image."
+          "info": "900 × 1480 px portrait banner artwork."
         },
         {
           "type": "text",
           "id": "fallback_image",
-          "label": "Theme asset fallback image",
-          "info": "Optional asset filename (e.g. hero-royal-silk.jpg) used when no image is picked above."
+          "label": "Theme asset fallback image"
         },
         {
           "type": "text",
           "id": "fallback_image_mobile",
-          "label": "Theme asset fallback image (phone)",
-          "info": "Optional portrait asset filename used on phones, e.g. bw-hero-1-mobile.jpg."
+          "label": "Theme asset fallback image (phone)"
+        },
+        {
+          "type": "text",
+          "id": "alt_text",
+          "label": "Accessible description",
+          "info": "Describe any baked-in editorial text on this banner."
         },
         {
           "type": "select",
@@ -711,41 +659,33 @@
           "options": [
             { "value": "object-position: center", "label": "Center" },
             { "value": "object-position: top", "label": "Top" },
-            { "value": "object-position: bottom", "label": "Bottom" },
-            { "value": "object-position: left", "label": "Left" },
-            { "value": "object-position: right", "label": "Right" }
+            { "value": "object-position: bottom", "label": "Bottom" }
           ],
           "default": "object-position: center"
         },
         {
           "type": "header",
-          "content": "Text"
+          "content": "Optional overlay text (leave blank when text is in the image)"
         },
         {
           "type": "text",
           "id": "eyebrow",
-          "label": "Eyebrow",
-          "info": "Small uppercase line above the heading, e.g. THE PARTY EDIT."
+          "label": "Eyebrow"
         },
         {
           "type": "inline_richtext",
           "id": "heading",
-          "label": "Heading",
-          "info": "Keep it to 2–4 words. Leave empty if the image already has text on it.",
-          "default": "The Silk Edit"
+          "label": "Heading"
         },
         {
           "type": "text",
           "id": "subheading",
-          "label": "Sub-line",
-          "info": "One short line under the heading."
+          "label": "Sub-line"
         },
         {
           "type": "text",
           "id": "button_label",
-          "label": "Button label",
-          "info": "Leave empty to hide the button.",
-          "default": "Shop now"
+          "label": "Button label"
         },
         {
           "type": "url",
@@ -757,10 +697,6 @@
           "id": "full_slide_link",
           "label": "Make the whole slide clickable",
           "default": true
-        },
-        {
-          "type": "header",
-          "content": "Layout"
         },
         {
           "type": "select",
@@ -787,12 +723,12 @@
         {
           "type": "select",
           "id": "text_tone",
-          "label": "Text colour",
+          "label": "Banner tone (for HUD contrast)",
           "options": [
-            { "value": "light", "label": "White (for darker images)" },
-            { "value": "dark", "label": "Black (for lighter images)" }
+            { "value": "light", "label": "Dark image / White HUD" },
+            { "value": "dark", "label": "Light image / Dark HUD" }
           ],
-          "default": "light"
+          "default": "dark"
         }
       ]
     }
@@ -802,8 +738,8 @@
       "name": "Hero slideshow",
       "category": "Banners",
       "blocks": [
-        { "type": "slide" },
-        { "type": "slide", "settings": { "heading": "Bridal Collection" } }
+        { "type": "slide", "settings": { "fallback_image": "zara-hero-banarasi.webp", "fallback_image_mobile": "zara-hero-banarasi-mobile.webp", "text_tone": "dark" } },
+        { "type": "slide", "settings": { "fallback_image": "zara-hero-bridal.webp", "fallback_image_mobile": "zara-hero-bridal-mobile.webp", "text_tone": "light" } }
       ]
     }
   ],
