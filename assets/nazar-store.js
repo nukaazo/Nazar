@@ -419,20 +419,89 @@ const NazarStore = {
     return true;
   },
 
+  getCheckoutPrefillQuery() {
+    const sc = window.__NAZAR_SHOPIFY_CUSTOMER__ || null;
+    const kp = getKwikPassSession();
+    const user = this.getUser();
+    const addr = this.getDefaultAddress();
+
+    const isRealName = (n) => {
+      const val = String(n || '').trim();
+      return val && val !== 'NAZAR Member' && val !== 'NAZAR Guest' ? val : '';
+    };
+
+    const emailCandidate = [addr?.email, user?.email, kp?.email, sc?.email]
+      .map((v) => String(v || '').trim())
+      .find((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
+
+    const phoneDigits = [addr?.phone, user?.phone, kp?.phone, sc?.phone]
+      .map((v) => decodeKwikPhone(v))
+      .find(Boolean);
+
+    const fullName =
+      [addr?.name, user?.name, kp?.name, sc?.name].map(isRealName).find(Boolean) || '';
+
+    let firstName = '';
+    let lastName = '';
+    if (fullName) {
+      const parts = fullName.split(/\s+/).filter(Boolean);
+      if (parts.length === 1) {
+        lastName = parts[0];
+      } else if (parts.length > 1) {
+        firstName = parts[0];
+        lastName = parts.slice(1).join(' ');
+      }
+    }
+
+    const address1 = String(addr?.address || '').trim();
+    const zipRaw = String(addr?.pincode || '').replace(/\D/g, '').trim();
+    const zip = /^[1-9][0-9]{5}$/.test(zipRaw) ? zipRaw : '';
+    const cityRaw = String(addr?.city || '').split(',')[0].trim();
+
+    const params = new URLSearchParams();
+    if (emailCandidate) params.set('checkout[email]', emailCandidate);
+
+    let hasShipping = false;
+    const setShip = (field, val) => {
+      if (!val) return;
+      params.set(`checkout[shipping_address][${field}]`, val);
+      hasShipping = true;
+    };
+
+    if (phoneDigits) setShip('phone', `+91${phoneDigits}`);
+    if (firstName) setShip('first_name', firstName);
+    if (lastName) setShip('last_name', lastName);
+    if (address1) setShip('address1', address1);
+    if (cityRaw) setShip('city', cityRaw);
+    if (zip) setShip('zip', zip);
+    if (hasShipping) params.set('checkout[shipping_address][country]', 'India');
+
+    return params.toString().replace(/\+/g, '%20');
+  },
+
+  hasCheckoutPrefill() {
+    return Boolean(this.getCheckoutPrefillQuery());
+  },
+
   getCheckoutUrl() {
     return getShopifyCheckoutBaseUrl();
   },
 
   buildCheckoutUrl() {
-    return getShopifyCheckoutBaseUrl();
+    const base = getShopifyCheckoutBaseUrl();
+    const qs = this.getCheckoutPrefillQuery();
+    return qs ? `${base}?${qs}` : base;
   },
 
   /**
-   * Proceeds directly to Shopify's native /checkout (persisting any unsaved cart note
-   * or legacy preview-bag items first) so every completed COD order lands in Shopify Admin.
+   * Proceeds directly to Shopify's native /checkout (waiting briefly for GoKwik profile
+   * hydration to prefill email/phone/address, and persisting any unsaved cart note or legacy bag).
    */
   proceedToCheckout({ saveNoteFirst = true } = {}) {
-    const targetUrl = this.buildCheckoutUrl();
+    const waitForHydration =
+      kpIdbHydrationPromise && !kpIdbHydrated
+        ? Promise.race([kpIdbHydrationPromise, new Promise((resolve) => setTimeout(resolve, 150))]).catch(() => {})
+        : Promise.resolve();
     const waitForLegacyBag = this.getBag().length > 0 ? this.migrateLegacyBag().catch(() => {}) : Promise.resolve();
     const noteEl = saveNoteFirst ? document.querySelector('#cart-note, textarea[name="note"]') : null;
     const waitForNote =
@@ -444,8 +513,8 @@ const NazarStore = {
           }).catch(() => {})
         : Promise.resolve();
 
-    Promise.all([waitForLegacyBag, waitForNote]).finally(() => {
-      window.location.href = targetUrl;
+    Promise.all([waitForHydration, waitForLegacyBag, waitForNote]).finally(() => {
+      window.location.href = this.buildCheckoutUrl();
     });
   },
 
@@ -1039,6 +1108,22 @@ if (!window.__nazarGlobalStoreEvents) {
 
   window.addEventListener('nazar:user-updated', () => NazarStore.syncUI());
   window.addEventListener('nazar:addresses-updated', () => NazarStore.syncUI());
+
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.id !== 'cart-form' || event.defaultPrevented) return;
+    if (event.submitter && event.submitter.getAttribute('name') && event.submitter.getAttribute('name') !== 'checkout') return;
+    const noteEl = document.querySelector('#cart-note, textarea[name="note"]');
+    const hasDirtyNote = Boolean(noteEl && noteEl.value !== noteEl.defaultValue);
+    const shouldPrefill =
+      NazarStore.hasCheckoutPrefill() ||
+      NazarStore.getBag().length > 0 ||
+      hasDirtyNote ||
+      Boolean(kpIdbHydrationPromise && !kpIdbHydrated);
+    if (!shouldPrefill) return;
+    event.preventDefault();
+    NazarStore.proceedToCheckout({ saveNoteFirst: true });
+  });
 
   document.addEventListener('click', (event) => {
     const pickAddr = event.target.closest('[data-cart-pick-addr]');
