@@ -92,10 +92,10 @@
             const root = document.currentScript.closest('[data-nz-cart-empty]');
             const apply = () => {
               const user = window.NazarStore?.getUser?.();
-              const signedIn = Boolean(user && user.phone);
+              const signedIn = Boolean(window.NazarStore?.isSignedIn?.() || (user && (user.phone || user.customerId || user.email || user.source === 'shopify' || user.source === 'kwikpass')));
               root.querySelector('[data-cart-empty-guest]').hidden = signedIn;
               root.querySelector('[data-cart-empty-member]').hidden = !signedIn;
-              if (signedIn) root.querySelector('[data-cart-empty-name]').textContent = user.name || `+91 ${user.phone}`;
+              if (signedIn) root.querySelector('[data-cart-empty-name]').textContent = (user?.name && user.name !== 'NAZAR Member' ? user.name : '') || (user?.phone ? `+91 ${user.phone}` : user?.email || 'Member');
             };
             apply();
             window.addEventListener('nazar:ready', apply);

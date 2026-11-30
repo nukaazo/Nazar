@@ -379,15 +379,15 @@
       returnCheckoutLink.href = explicitReturnTo;
     }
 
+    const setPanelOpen = (open) => {
+      hub?.classList.toggle('is-panel-open', open);
+    };
+
     const hashTab = window.location.hash.replace('#', '');
     if (['orders', 'addresses', 'profile', 'wishlist'].includes(hashTab)) {
       activeTab = hashTab;
       setPanelOpen(true);
     }
-
-    const setPanelOpen = (open) => {
-      hub?.classList.toggle('is-panel-open', open);
-    };
 
     const switchTab = (tabName) => {
       activeTab = tabName;
@@ -554,7 +554,9 @@
       if (!store) return;
       syncShopifyCustomer(store);
       const user = store.getUser();
-      const isSignedIn = Boolean(user && (user.phone || user.customerId || user.source === 'shopify' || user.source === 'kwikpass'));
+      const isSignedIn = Boolean(
+        store.isSignedIn ? store.isSignedIn() : user && (user.phone || user.customerId || user.email || user.source === 'shopify' || user.source === 'kwikpass')
+      );
       if (!isSignedIn) {
         seenLoggedOutOnHub = true;
         outView.hidden = false;
@@ -601,7 +603,12 @@
       const statusMsg = document.getElementById('AccLoginStatusMsg');
       if (statusMsg) statusMsg.hidden = true;
       if (window.NazarStore?.triggerKwikPassLogin) {
-        window.NazarStore.triggerKwikPassLogin(target);
+        window.NazarStore.triggerKwikPassLogin(target, {
+          onUnavailable: () => {
+            const wrap = document.getElementById('AccFallbackAuthWrap');
+            if (wrap) wrap.hidden = false;
+          },
+        });
         return;
       }
       window.dispatchEvent(new CustomEvent('open_login_modal', { detail: { customLogin: false } }));

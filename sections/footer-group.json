@@ -185,7 +185,7 @@
             "care_links": {
               "type": "text",
               "settings": {
-                "text": "<p><a href=\"/collections/all?view=wishlist\">Saved Wishlist</a><br><a href=\"/cart\">Shopping Bag</a><br><a href=\"/checkout\">Secure Checkout</a><br><a href=\"/policies/shipping-policy\">Shipping &amp; Delivery</a><br><a href=\"/policies/refund-policy\">Returns &amp; Exchange</a></p>",
+                "text": "<p><a href=\"/collections/all?view=wishlist\">Saved Wishlist</a><br><a href=\"/cart\">Shopping Bag</a><br><a href=\"/cart?view=checkout\">Secure Checkout</a><br><a href=\"/policies/shipping-policy\">Shipping &amp; Delivery</a><br><a href=\"/policies/refund-policy\">Returns &amp; Exchange</a></p>",
                 "type_preset": "paragraph",
                 "font": "var(--font-body--family)",
                 "font_size": "0.875rem",

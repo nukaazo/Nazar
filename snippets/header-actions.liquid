@@ -154,13 +154,44 @@
     {%- if customer %}
     redirectIfNeeded();
     {%- else %}
-    const handleAuthRedirect = () => {
+    let pendingAuthRedirectTimer = null;
+    const handleAuthRedirect = (event) => {
       window.NazarStore?.syncShopifySession?.();
-      if (window.NazarStore?.getUser?.()) redirectIfNeeded();
+      let target = '';
+      try {
+        target = sessionStorage.getItem(KEY) || '';
+      } catch (e) {}
+      if (!target) return;
+      const isSignedIn = Boolean(window.NazarStore?.isSignedIn?.() || window.NazarStore?.getUser?.());
+      if (!isSignedIn) return;
+      const user = window.NazarStore?.getUser?.();
+      const hasDetails = Boolean(
+        window.__NAZAR_SHOPIFY_CUSTOMER__?.id ||
+        user?.phone ||
+        user?.customerId ||
+        user?.email
+      );
+      const isFinalSignal = event?.type === 'update-dom' || event?.type === 'account_access_token';
+      if (hasDetails || isFinalSignal) {
+        clearTimeout(pendingAuthRedirectTimer);
+        pendingAuthRedirectTimer = null;
+        redirectIfNeeded();
+        return;
+      }
+      if (!pendingAuthRedirectTimer) {
+        pendingAuthRedirectTimer = setTimeout(() => {
+          pendingAuthRedirectTimer = null;
+          window.NazarStore?.syncShopifySession?.();
+          if (window.NazarStore?.isSignedIn?.() || window.NazarStore?.getUser?.()) {
+            redirectIfNeeded();
+          }
+        }, 850);
+      }
     };
     window.addEventListener('update-dom', handleAuthRedirect);
     window.addEventListener('nazar:user-updated', handleAuthRedirect);
     window.addEventListener('account_access_token', handleAuthRedirect);
+    window.addEventListener('user-loggedin', handleAuthRedirect);
     document.addEventListener(
       'click',
       (event) => {
@@ -168,14 +199,18 @@
         if (!link) return;
         const target = link.dataset.nazarLoginTarget || '{{ nz_account_page_url }}';
         window.NazarStore?.syncShopifySession?.();
-        if (window.NazarStore?.getUser?.()) {
+        if (window.NazarStore?.isSignedIn?.() || window.NazarStore?.getUser?.()) {
           event.preventDefault();
           if (isSafePath(target)) window.location.href = target;
           return;
         }
         event.preventDefault();
         if (window.NazarStore?.triggerKwikPassLogin) {
-          window.NazarStore.triggerKwikPassLogin(target);
+          window.NazarStore.triggerKwikPassLogin(target, {
+            onUnavailable: () => {
+              window.location.href = `{{ nz_account_page_url }}?return_to=${encodeURIComponent(target)}`;
+            },
+          });
           return;
         }
         try {

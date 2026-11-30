@@ -20,7 +20,7 @@
         <div class="express-checkout__card">
           <div class="express-checkout__card-head">
             <h2>1. Contact &amp; Delivery Address</h2>
-            <a href="{{ pages['account'].url | default: '/pages/account' }}" data-nazar-login-link data-nazar-login-target="{{ routes.cart_url }}?view=checkout" id="CheckoutAuthHintLink" class="express-checkout__account-link">
+            <a href="{{ pages['account'].url | default: '/pages/account' }}?return_to={{ routes.cart_url | append: '?view=checkout' | url_encode }}" id="CheckoutAuthHintLink" class="express-checkout__account-link">
               Sign in for Saved Addresses →
             </a>
           </div>
@@ -78,6 +78,7 @@
 
         <div class="express-checkout__totals">
           <div><span>Items Subtotal</span><span id="ChkSubtotal">₹0</span></div>
+          <div id="ChkDiscountRow" class="is-savings" hidden><span>Discount</span><span id="ChkDiscount">-₹0</span></div>
           <div><span>Express Shipping</span><span class="is-free">FREE</span></div>
           <div class="express-checkout__total-row"><span>Total Payable (COD)</span><span id="ChkGrandTotal">₹0</span></div>
         </div>
@@ -131,7 +132,7 @@
         </form>
 
         <div class="express-checkout__modal-foot">
-          <a href="{{ pages['account'].url | default: '/pages/account' }}" data-nazar-login-link data-nazar-login-target="{{ routes.cart_url }}?view=checkout" class="express-checkout__modal-alt">
+          <a href="{{ pages['account'].url | default: '/pages/account' }}?return_to={{ routes.cart_url | append: '?view=checkout' | url_encode }}" class="express-checkout__modal-alt">
             Or open full Account Hub &rarr;
           </a>
         </div>
@@ -143,44 +144,108 @@
 <script type="application/json" id="CheckoutRealCartData">
   {{ cart.items | json }}
 </script>
+<script type="application/json" id="CheckoutRealCartMeta">
+  {
+    "items_subtotal_price": {{ cart.items_subtotal_price | json }},
+    "original_total_price": {{ cart.original_total_price | json }},
+    "total_discount": {{ cart.total_discount | json }},
+    "total_price": {{ cart.total_price | json }}
+  }
+</script>
 
 <script>
   (() => {
-    const getEffectiveItems = (store) => {
-      const realCartRaw = document.getElementById('CheckoutRealCartData')?.textContent || '[]';
-      let realItems = [];
-      try { realItems = JSON.parse(realCartRaw) || []; } catch {}
+    let liveCartSnapshot = null;
+
+    const getEffectiveData = (store) => {
+      let realItems = liveCartSnapshot?.items || [];
+      if (!liveCartSnapshot) {
+        const realCartRaw = document.getElementById('CheckoutRealCartData')?.textContent || '[]';
+        try { realItems = JSON.parse(realCartRaw) || []; } catch {}
+      }
+
+      let meta = liveCartSnapshot
+        ? {
+            items_subtotal_price: liveCartSnapshot.items_subtotal_price,
+            original_total_price: liveCartSnapshot.original_total_price,
+            total_discount: liveCartSnapshot.total_discount,
+            total_price: liveCartSnapshot.total_price,
+          }
+        : null;
+      if (!meta) {
+        const metaRaw = document.getElementById('CheckoutRealCartMeta')?.textContent || '{}';
+        try { meta = JSON.parse(metaRaw) || {}; } catch { meta = {}; }
+      }
 
       let items = store.getBag();
-      if (items.length === 0 && realItems.length > 0) {
-        items = realItems.map((it) => ({
-          slug: it.handle || String(it.id),
-          title: it.product_title || it.title,
-          price: Math.round((it.final_price || it.price || 0) / 100),
-          compare: Math.round((it.original_price || it.final_price || 0) / 100),
-          image: it.featured_image?.url || it.image || '',
-          url: it.url || '/collections/all',
-          option: it.variant_title && it.variant_title !== 'Default Title' ? it.variant_title : '',
-          qty: it.quantity || 1,
-        }));
+      const fromLocalBag = items.length > 0;
+      if (!fromLocalBag && realItems.length > 0) {
+        items = realItems.map((it) => {
+          const qty = Number(it.quantity || 1);
+          const lineTotal = Math.round((it.final_line_price ?? (it.final_price || it.price || 0) * qty) / 100);
+          return {
+            slug: it.handle || String(it.id),
+            title: it.product_title || it.title,
+            price: Math.round((it.final_price || it.price || 0) / 100),
+            lineTotal,
+            compare: Math.round((it.original_price || it.final_price || 0) / 100),
+            image: it.featured_image?.url || it.image || '',
+            url: it.url || '/collections/all',
+            option: it.variant_title && it.variant_title !== 'Default Title' ? it.variant_title : '',
+            qty,
+          };
+        });
       }
-      return items;
+      return { items, meta, fromLocalBag };
     };
 
-    const fillAddressFields = (addr) => {
-      if (!addr) return;
-      if (addr.phone) document.getElementById('ChkPhone').value = addr.phone;
-      if (addr.name) document.getElementById('ChkName').value = addr.name;
-      if (addr.pincode) document.getElementById('ChkPin').value = addr.pincode;
-      if (addr.city) document.getElementById('ChkCity').value = addr.city;
-      if (addr.address) document.getElementById('ChkAddress').value = addr.address;
+    const getEffectiveItems = (store) => getEffectiveData(store).items;
+
+    const isPlaceholderName = (val) => !val || val === 'NAZAR Member' || val === 'NAZAR Guest';
+
+    const setFieldIfUntouched = (id, val, { overwriteIfEmptyOrAuto = false } = {}) => {
+      const el = document.getElementById(id);
+      if (!el || !val) return;
+      if (el.dataset.userEdited === '1') return;
+      if (!el.value || (overwriteIfEmptyOrAuto && el.dataset.autoFilled === '1')) {
+        el.value = val;
+        el.dataset.autoFilled = '1';
+      }
     };
+
+    const fillAddressFields = (addr, { force = false } = {}) => {
+      if (!addr) return;
+      const user = window.NazarStore?.getUser?.();
+      const phoneVal = addr.phone || (user?.phone ? `+91 ${user.phone}` : '') || user?.email || '';
+      const nameVal = !isPlaceholderName(addr.name) ? addr.name : (!isPlaceholderName(user?.name) ? user.name : '');
+      const apply = (id, v) => {
+        const el = document.getElementById(id);
+        if (!el || !v) return;
+        if (force || !el.value || el.dataset.userEdited !== '1') {
+          el.value = v;
+          el.dataset.autoFilled = '1';
+          if (force) delete el.dataset.userEdited;
+        }
+      };
+      apply('ChkPhone', phoneVal);
+      apply('ChkName', nameVal);
+      apply('ChkPin', addr.pincode);
+      apply('ChkCity', addr.city);
+      apply('ChkAddress', addr.address);
+    };
+
+    ['ChkPhone', 'ChkName', 'ChkPin', 'ChkCity', 'ChkAddress'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', (e) => {
+        e.currentTarget.dataset.userEdited = '1';
+        delete e.currentTarget.dataset.autoFilled;
+      });
+    });
 
     const renderCheckout = () => {
       const store = window.NazarStore;
       if (!store) return;
 
-      const items = getEffectiveItems(store);
+      const { items, meta, fromLocalBag } = getEffectiveData(store);
       const itemsEl = document.getElementById('CheckoutSummaryItems');
       const placeBtn = document.getElementById('CheckoutPlaceOrderBtn');
 
@@ -189,7 +254,6 @@
         placeBtn.disabled = true;
       } else {
         placeBtn.disabled = false;
-        const fromLocalBag = store.getBag().length > 0;
         itemsEl.innerHTML = items
           .map(
             (it) => `
@@ -210,32 +274,47 @@
                   </div>
                 ` : `<span>Qty ${it.qty}</span>`}
               </div>
-              <span class="express-checkout__item-price">${store.formatINR(it.price * it.qty)}</span>
+              <span class="express-checkout__item-price">${store.formatINR(it.lineTotal ?? it.price * it.qty)}</span>
             </div>`
           )
           .join('');
       }
 
-      const sub = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
-      const total = Math.max(0, sub);
+      const itemsSub = items.reduce((s, it) => s + Number(it.lineTotal ?? Number(it.price || 0) * Number(it.qty || 1)), 0);
+      const sub = !fromLocalBag && Number.isFinite(meta?.items_subtotal_price) && items.length > 0
+        ? Math.round(meta.items_subtotal_price / 100)
+        : itemsSub;
+      const total = !fromLocalBag && Number.isFinite(meta?.total_price) && items.length > 0
+        ? Math.max(0, Math.round(meta.total_price / 100))
+        : Math.max(0, sub);
+      const cartDiscount = Math.max(0, sub - total);
 
       document.getElementById('ChkSubtotal').textContent = store.formatINR(sub);
+      const discRow = document.getElementById('ChkDiscountRow');
+      const discEl = document.getElementById('ChkDiscount');
+      if (discRow && discEl) {
+        if (cartDiscount > 0) {
+          discRow.hidden = false;
+          discEl.textContent = `-${store.formatINR(cartDiscount)}`;
+        } else {
+          discRow.hidden = true;
+        }
+      }
       document.getElementById('ChkGrandTotal').textContent = store.formatINR(total);
       placeBtn.textContent = total > 0 ? `Place COD Order · ${store.formatINR(total)}` : 'Place COD Order';
 
       const user = store.getUser();
+      const signedIn = Boolean(store.isSignedIn ? store.isSignedIn() : user?.phone || user?.source === 'shopify' || user?.source === 'kwikpass' || {% if customer %}true{% else %}false{% endif %});
       const authLink = document.getElementById('CheckoutAuthHintLink');
       if (authLink) {
         const accountPageUrl = {{ pages['account'].url | default: '/pages/account' | json }};
-        if (user?.phone || user?.source === 'shopify' || user?.source === 'kwikpass' || {% if customer %}true{% else %}false{% endif %}) {
+        const returnToCheckout = encodeURIComponent('{{ routes.cart_url }}?view=checkout');
+        if (signedIn) {
           authLink.textContent = user?.phone ? `Manage Addresses (+91 ${user.phone}) →` : 'Manage Addresses →';
-          authLink.href = `${accountPageUrl}#addresses`;
-          authLink.removeAttribute('data-nazar-login-link');
+          authLink.href = `${accountPageUrl}?return_to=${returnToCheckout}#addresses`;
         } else {
           authLink.textContent = 'Sign in for Saved Addresses →';
-          authLink.href = accountPageUrl;
-          authLink.setAttribute('data-nazar-login-link', '');
-          authLink.setAttribute('data-nazar-login-target', '{{ routes.cart_url }}?view=checkout');
+          authLink.href = `${accountPageUrl}?return_to=${returnToCheckout}`;
         }
       }
 
@@ -257,38 +336,39 @@
         }
       }
 
-      const pInput = document.getElementById('ChkPhone');
-      const nInput = document.getElementById('ChkName');
-      const pinInput = document.getElementById('ChkPin');
-      if (!pInput.value && !pinInput.value) {
-        const defAddr = store.getDefaultAddress();
-        if (defAddr) {
-          fillAddressFields(defAddr);
-        } else if (user) {
-          if (user.phone) pInput.value = `+91 ${user.phone}`;
-          if (user.name) nInput.value = user.name;
-        }
+      const defAddr = store.getDefaultAddress();
+      if (defAddr) {
+        fillAddressFields(defAddr);
+      } else if (user) {
+        if (user.phone) setFieldIfUntouched('ChkPhone', `+91 ${user.phone}`, { overwriteIfEmptyOrAuto: true });
+        else if (user.email) setFieldIfUntouched('ChkPhone', user.email);
+        if (!isPlaceholderName(user.name)) setFieldIfUntouched('ChkName', user.name, { overwriteIfEmptyOrAuto: true });
       }
+    };
+
+    const openCheckoutFallbackModal = (phone, name) => {
+      const modal = document.getElementById('CheckoutLoginModal');
+      if (!modal) return;
+      modal.hidden = false;
+      const phoneInput = document.getElementById('ModalChkPhone');
+      const nameInput = document.getElementById('ModalChkName');
+      if (phoneInput && !phoneInput.value) {
+        const raw = phone || (document.getElementById('ChkPhone').value || '').replace(/\D/g, '').slice(-10);
+        if (raw) phoneInput.value = raw;
+      }
+      if (nameInput && !nameInput.value && name) nameInput.value = name;
+      phoneInput?.focus();
     };
 
     document.getElementById('CheckoutAuthHintLink')?.addEventListener('click', (e) => {
       const store = window.NazarStore;
-      const user = store?.getUser();
-      if (!user && !window.__NAZAR_SHOPIFY_CUSTOMER__) {
+      const signedIn = Boolean(store?.isSignedIn?.() || window.__NAZAR_SHOPIFY_CUSTOMER__?.id);
+      if (!signedIn) {
         e.preventDefault();
-        if (store?.triggerKwikPassLogin?.('{{ routes.cart_url }}?view=checkout')) {
+        if (store?.triggerKwikPassLogin?.('{{ routes.cart_url }}?view=checkout', { onUnavailable: () => openCheckoutFallbackModal() })) {
           return;
         }
-        const modal = document.getElementById('CheckoutLoginModal');
-        if (modal) {
-          modal.hidden = false;
-          const phoneInput = document.getElementById('ModalChkPhone');
-          if (phoneInput && !phoneInput.value) {
-            const raw = (document.getElementById('ChkPhone').value || '').replace(/\D/g, '').slice(-10);
-            if (raw) phoneInput.value = raw;
-            phoneInput.focus();
-          }
-        }
+        openCheckoutFallbackModal();
       }
     });
 
@@ -437,7 +517,7 @@
       if (!chip) return;
       const addr = store.getAddresses().find((a) => a.id === chip.dataset.pickAddr);
       if (addr) {
-        fillAddressFields(addr);
+        fillAddressFields(addr, { force: true });
         document.querySelectorAll('[data-pick-addr]').forEach((b) => b.classList.toggle('is-active', b === chip));
       }
     });
@@ -495,19 +575,24 @@
 
       // Not signed in → prompt via KwikPass when available, otherwise inline checkout modal
       const currentUser = store.getUser();
-      const signedIn = Boolean(currentUser?.phone || currentUser?.source === 'shopify' || currentUser?.source === 'kwikpass' || {% if customer %}true{% else %}false{% endif %});
+      const signedIn = Boolean(
+        store.isSignedIn ? store.isSignedIn() : currentUser?.phone || currentUser?.source === 'shopify' || currentUser?.source === 'kwikpass' || {% if customer %}true{% else %}false{% endif %}
+      );
       if (!signedIn) {
-        if (window.NazarStore?.triggerKwikPassLogin?.('{{ routes.cart_url }}?view=checkout')) {
+        const openFallback = () => openLoginForOrder(isPhone ? phoneDigits : '', name);
+        if (window.NazarStore?.triggerKwikPassLogin?.('{{ routes.cart_url }}?view=checkout', { onUnavailable: openFallback })) {
           return;
         }
-        openLoginForOrder(isPhone ? phoneDigits : '', name);
+        openFallback();
         return;
       }
 
+      const { meta: orderMeta, fromLocalBag: orderFromLocal } = getEffectiveData(store);
       const pay = document.getElementById('ChkPayMethod')?.value || 'Cash on Delivery (COD)';
       const orderNum = `#NZR-${Math.floor(10000 + Math.random() * 89999)}`;
-      const rawSub = items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0);
-      const total = Math.max(0, rawSub);
+      const itemsSub = items.reduce((s, it) => s + Number(it.lineTotal ?? Number(it.price || 0) * Number(it.qty || 1)), 0);
+      const rawSub = !orderFromLocal && Number.isFinite(orderMeta?.items_subtotal_price) ? Math.round(orderMeta.items_subtotal_price / 100) : itemsSub;
+      const total = !orderFromLocal && Number.isFinite(orderMeta?.total_price) ? Math.max(0, Math.round(orderMeta.total_price / 100)) : Math.max(0, rawSub);
       const dateStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
       if (store.getAddresses().length === 0) {
@@ -541,11 +626,26 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
+    const refreshLiveCart = () => {
+      fetch('/cart.js', { headers: { Accept: 'application/json' } })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((cart) => {
+          if (!cart) return;
+          liveCartSnapshot = cart;
+          window.NazarStore?.setCartCount?.(cart.item_count);
+          renderCheckout();
+        })
+        .catch(() => {});
+    };
+
     window.addEventListener('nazar:bag-updated', renderCheckout);
     window.addEventListener('nazar:user-updated', renderCheckout);
     window.addEventListener('nazar:addresses-updated', renderCheckout);
     window.addEventListener('nazar:ready', renderCheckout);
-    window.addEventListener('pageshow', renderCheckout);
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) refreshLiveCart();
+      renderCheckout();
+    });
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', renderCheckout);
     }
@@ -679,12 +779,6 @@
     gap: 18px 16px;
   }
 
-  @media screen and (max-width: 749px) {
-    .express-checkout__field--half {
-      grid-column: 1 / -1;
-    }
-  }
-
   .express-checkout__field {
     grid-column: 1 / -1;
     display: flex;
@@ -694,6 +788,12 @@
 
   .express-checkout__field--half {
     grid-column: span 1;
+  }
+
+  @media screen and (max-width: 749px) {
+    .express-checkout__field--half {
+      grid-column: 1 / -1;
+    }
   }
 
   .express-checkout__field label {
@@ -1113,10 +1213,16 @@
     font-size: 0.875rem;
   }
 
+  #CheckoutQuickLoginForm {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
   .express-checkout__modal-submit {
     width: 100%;
     height: 44px;
-    margin-top: 14px;
+    margin-top: 6px;
     text-transform: uppercase;
     font-size: 0.75rem;
     font-weight: 500;
