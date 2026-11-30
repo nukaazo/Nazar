@@ -520,11 +520,11 @@ const NazarStore = {
       }
     }
 
-    const address1 = String(addr?.address || '').trim();
+    const address1 = isRealName(addr?.address);
     const zipRaw = String(addr?.pincode || '').replace(/\D/g, '').trim();
     const zip = /^[1-9][0-9]{5}$/.test(zipRaw) ? zipRaw : '';
-    const cityRaw = String(addr?.city || '').split(',')[0].trim();
-    const province = inferIndiaProvince(addr?.city, zip);
+    const cityRaw = isRealName(String(addr?.city || '').split(',')[0]);
+    const province = inferIndiaProvince(isRealName(addr?.city), zip);
 
     const params = new URLSearchParams();
     if (emailCandidate) params.set('checkout[email]', emailCandidate);
