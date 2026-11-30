@@ -1,3 +1,9 @@
+{%- assign nz_shopify_checkout_url = routes.root_url | append: 'checkout' | replace: '//', '/' -%}
+{%- unless request.design_mode -%}
+<script>
+  window.location.replace({{ nz_shopify_checkout_url | json }});
+</script>
+{%- endunless -%}
 {% render 'price-styles' %}
 
 <div class="section-background" style="background-color: var(--color-background);"></div>
@@ -573,57 +579,11 @@
 
       errEl.hidden = true;
 
-      // Not signed in → prompt via KwikPass when available, otherwise inline checkout modal
-      const currentUser = store.getUser();
-      const signedIn = Boolean(
-        store.isSignedIn ? store.isSignedIn() : currentUser?.phone || currentUser?.source === 'shopify' || currentUser?.source === 'kwikpass' || {% if customer %}true{% else %}false{% endif %}
-      );
-      if (!signedIn) {
-        const openFallback = () => openLoginForOrder(isPhone ? phoneDigits : '', name);
-        if (window.NazarStore?.triggerKwikPassLogin?.('{{ routes.cart_url }}?view=checkout', { onUnavailable: openFallback })) {
-          return;
-        }
-        openFallback();
-        return;
-      }
-
-      const { meta: orderMeta, fromLocalBag: orderFromLocal } = getEffectiveData(store);
-      const pay = document.getElementById('ChkPayMethod')?.value || 'Cash on Delivery (COD)';
-      const orderNum = `#NZR-${Math.floor(10000 + Math.random() * 89999)}`;
-      const itemsSub = items.reduce((s, it) => s + Number(it.lineTotal ?? Number(it.price || 0) * Number(it.qty || 1)), 0);
-      const rawSub = !orderFromLocal && Number.isFinite(orderMeta?.items_subtotal_price) ? Math.round(orderMeta.items_subtotal_price / 100) : itemsSub;
-      const total = !orderFromLocal && Number.isFinite(orderMeta?.total_price) ? Math.max(0, Math.round(orderMeta.total_price / 100)) : Math.max(0, rawSub);
-      const dateStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-
       if (store.getAddresses().length === 0) {
         store.saveAddress({ label: 'Home', name, phone: contact, pincode, city, address, isDefault: true });
       }
 
-      store.addOrder({
-        id: orderNum,
-        items,
-        subtotal: rawSub,
-        total,
-        itemsCount: items.reduce((s, it) => s + Number(it.qty || 1), 0),
-        address: { name, phone: contact, line: address, city, pincode },
-        city,
-        pay,
-        status: 'Confirmed · COD',
-        date: dateStr,
-      });
-
-      document.getElementById('ConfirmedOrderId').textContent = orderNum;
-      document.getElementById('ConfirmedSummaryText').textContent =
-        `Thank you, ${name}. Expected delivery in 3–5 business days to ${city} (${pincode}).`;
-      document.getElementById('ConfirmedOrderMeta').innerHTML = `
-        <div><span>Payment Mode</span><strong>${pay}</strong></div>
-        <div><span>Total Payable on Delivery</span><strong>${store.formatINR(total)}</strong></div>
-        <div><span>Delivery Address</span><strong>${address}, ${city} - ${pincode}</strong></div>`;
-
-      document.getElementById('CheckoutFormContainer').hidden = true;
-      document.getElementById('CheckoutConfirmed').hidden = false;
-      store.clearBag();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.location.href = {{ nz_shopify_checkout_url | json }};
     });
 
     const refreshLiveCart = () => {

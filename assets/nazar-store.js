@@ -267,7 +267,12 @@ const showToast = (message, actionsHtml = '', options = {}) => {
   }, 4000);
 };
 
-const CUSTOM_CHECKOUT_URL = '/cart?view=checkout';
+const CUSTOM_CHECKOUT_URL = '/checkout';
+
+const getShopifyCheckoutBaseUrl = () => {
+  const root = window.Shopify?.routes?.root || '/';
+  return `${root.replace(/\/+$/, '')}/checkout`;
+};
 
 const NazarStore = {
   getWishlist() {
@@ -404,9 +409,10 @@ const NazarStore = {
     if (cart) this.announceCartChange(variantId, quantity, cart);
     window.dispatchEvent(new CustomEvent('nazar:bag-updated', { detail: cart }));
     if (openToast) {
+      const checkoutHref = getShopifyCheckoutBaseUrl();
       showToast(
         'Added to Bag',
-        `<a href="/cart" class="nazar-toast__link">View Bag</a><a href="${CUSTOM_CHECKOUT_URL}" class="nazar-toast__btn" data-nazar-checkout-link>Checkout</a>`,
+        `<a href="/cart" class="nazar-toast__link">View Bag</a><a href="${checkoutHref}" class="nazar-toast__btn" data-nazar-checkout-link>Checkout</a>`,
         { title: item.title, image: item.image, eyebrow: 'Added to Bag' }
       );
     }
@@ -414,59 +420,36 @@ const NazarStore = {
   },
 
   getCheckoutUrl() {
-    return CUSTOM_CHECKOUT_URL;
+    return getShopifyCheckoutBaseUrl();
   },
 
   buildCheckoutUrl() {
-    return CUSTOM_CHECKOUT_URL;
+    return getShopifyCheckoutBaseUrl();
   },
 
   /**
-   * Checks if user info is already fetched from GoKwik / Shopify customer session.
-   * If yes, redirects to the custom Express Checkout page (/cart?view=checkout).
-   * If not, prompts login first via GoKwik KwikPass and returns to /cart?view=checkout.
+   * Proceeds directly to Shopify's native /checkout (persisting any unsaved cart note
+   * or legacy preview-bag items first) so every completed COD order lands in Shopify Admin.
    */
   proceedToCheckout({ saveNoteFirst = true } = {}) {
-    const go = () => {
-      const noteEl = saveNoteFirst ? document.querySelector('#cart-note, textarea[name="note"]') : null;
-      if (noteEl && noteEl.value !== noteEl.defaultValue) {
-        fetch('/cart/update.js', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ note: noteEl.value }),
-        })
-          .catch(() => {})
-          .finally(() => {
-            window.location.href = CUSTOM_CHECKOUT_URL;
-          });
-        return;
-      }
-      window.location.href = CUSTOM_CHECKOUT_URL;
-    };
+    const targetUrl = this.buildCheckoutUrl();
+    const waitForLegacyBag = this.getBag().length > 0 ? this.migrateLegacyBag().catch(() => {}) : Promise.resolve();
+    const noteEl = saveNoteFirst ? document.querySelector('#cart-note, textarea[name="note"]') : null;
+    const waitForNote =
+      noteEl && noteEl.value !== noteEl.defaultValue
+        ? fetch('/cart/update.js', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ note: noteEl.value }),
+          }).catch(() => {})
+        : Promise.resolve();
 
-    const finishCheck = () => {
-      if (this.isSignedIn()) {
-        go();
-        return;
-      }
-      const accountFallback = () => {
-        window.location.href = `/pages/account?return_to=${encodeURIComponent(CUSTOM_CHECKOUT_URL)}`;
-      };
-      this.triggerKwikPassLogin(CUSTOM_CHECKOUT_URL, { onUnavailable: accountFallback });
-    };
-
-    if (kpIdbHydrationPromise && !kpIdbHydrated) {
-      Promise.race([
-        kpIdbHydrationPromise,
-        new Promise((resolve) => setTimeout(resolve, 150)),
-      ]).then(finishCheck);
-      return;
-    }
-
-    finishCheck();
+    Promise.all([waitForLegacyBag, waitForNote]).finally(() => {
+      window.location.href = targetUrl;
+    });
   },
 
-  /** Add, then proceed to custom checkout (prompting GoKwik login first if needed). */
+  /** Add item to Shopify cart, then go straight to native Shopify /checkout. */
   async buyNow(item) {
     const ok = await this.addToBag(item, { openToast: false });
     if (ok) this.proceedToCheckout({ saveNoteFirst: false });
@@ -712,23 +695,18 @@ const NazarStore = {
   },
 
   getOrders() {
-    return readStore(ORDERS_KEY, []);
+    try {
+      localStorage.removeItem(ORDERS_KEY);
+    } catch {}
+    return [];
   },
 
-  addOrder(order) {
-    if (!order) return;
-    const orders = this.getOrders();
-    orders.unshift(order);
-    writeStore(ORDERS_KEY, orders.slice(0, 20));
-    window.dispatchEvent(new CustomEvent('nazar:orders-updated', { detail: orders }));
+  addOrder() {
+    window.dispatchEvent(new CustomEvent('nazar:orders-updated', { detail: [] }));
   },
 
-  cancelOrder(orderId) {
-    const orders = this.getOrders().map((ord) =>
-      ord.id === orderId ? { ...ord, status: 'Cancelled' } : ord
-    );
-    writeStore(ORDERS_KEY, orders);
-    window.dispatchEvent(new CustomEvent('nazar:orders-updated', { detail: orders }));
+  cancelOrder() {
+    window.dispatchEvent(new CustomEvent('nazar:orders-updated', { detail: [] }));
   },
 
   getAddresses() {
@@ -823,7 +801,7 @@ const NazarStore = {
 
     const addrs = this.getAddresses();
     const activeAddr = addrs.find((a) => a.isDefault) || addrs[0] || null;
-    const returnToCheckout = encodeURIComponent(CUSTOM_CHECKOUT_URL);
+    const returnToCheckout = encodeURIComponent(this.getCheckoutUrl());
     document.querySelectorAll('[data-nazar-cart-delivery]').forEach((box) => {
       if (!signedIn && !activeAddr) {
         box.hidden = true;
@@ -1062,15 +1040,6 @@ if (!window.__nazarGlobalStoreEvents) {
   window.addEventListener('nazar:user-updated', () => NazarStore.syncUI());
   window.addEventListener('nazar:addresses-updated', () => NazarStore.syncUI());
 
-  // Intercept cart form checkout submit so it checks GoKwik login first and redirects to custom checkout (/cart?view=checkout).
-  document.addEventListener('submit', (event) => {
-    const form = event.target;
-    if (!(form instanceof HTMLFormElement) || form.id !== 'cart-form' || event.defaultPrevented) return;
-    if (event.submitter && event.submitter.getAttribute('name') && event.submitter.getAttribute('name') !== 'checkout') return;
-    event.preventDefault();
-    NazarStore.proceedToCheckout({ saveNoteFirst: true });
-  });
-
   document.addEventListener('click', (event) => {
     const pickAddr = event.target.closest('[data-cart-pick-addr]');
     if (pickAddr) {
@@ -1081,16 +1050,12 @@ if (!window.__nazarGlobalStoreEvents) {
     }
 
     const checkoutLink = event.target.closest(
-      'a[href="/checkout"], a[href="/checkout/"], a[href="/cart?view=checkout"], a[href^="/cart?view=checkout&"], [data-nazar-checkout-link]'
+      'a[href="/cart?view=checkout"], a[href^="/cart?view=checkout&"], [data-nazar-checkout-link]'
     );
     if (checkoutLink) {
-      const isAlreadyCheckout =
-        window.location.pathname === '/cart' && new URLSearchParams(window.location.search).get('view') === 'checkout';
-      if (!isAlreadyCheckout) {
-        event.preventDefault();
-        NazarStore.proceedToCheckout({ saveNoteFirst: true });
-        return;
-      }
+      event.preventDefault();
+      NazarStore.proceedToCheckout({ saveNoteFirst: true });
+      return;
     }
 
     const wishBtn = event.target.closest('[data-wishlist-toggle]');

@@ -866,7 +866,11 @@
 
       const reorderBtn = event.target.closest('[data-acc-reorder]');
       if (reorderBtn) {
-        const ord = store.getOrders().find((o) => o.id === reorderBtn.dataset.accReorder);
+        const allOrders = [
+          ...(store.getShopifyOrders ? store.getShopifyOrders() : []),
+          ...store.getOrders(),
+        ];
+        const ord = allOrders.find((o) => o.id === reorderBtn.dataset.accReorder);
         if (ord && Array.isArray(ord.items)) {
           // Add one by one (each is a real cart request), then open the bag
           (async () => {
