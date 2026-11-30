@@ -1,8 +1,7 @@
 {%- comment -%}
-  Twin Capsule Banners — Zara-inspired two-column architectural editorial banners
-  spanning the full container width (`nz-container`). Pairs clean studio model
-  photography on one side with crisp editorial typography, price callout, and
-  sharp CTA on the matching stone/obsidian panel.
+  Twin Capsule Banners — Full-bleed 5:3 architectural Zara capsule banners
+  spanning `.nz-container` (2-up on desktop, stacked on mobile) with baked-in
+  editorial typography inside the images so layout never breaks or shows blank panels.
 {%- endcomment -%}
 
 {%- assign tiles = section.blocks | where: 'type', 'tile' -%}
@@ -11,7 +10,7 @@
   <section
     class="nz-capsules"
     style="--cap-pt: {{ section.settings.padding_top }}px; --cap-pb: {{ section.settings.padding_bottom }}px;"
-    aria-label="{{ section.settings.heading | default: 'Curated Capsules' | escape }}"
+    aria-label="{{ section.settings.heading | default: 'Signature Capsules' | escape }}"
   >
     <div class="nz-container">
       {%- if section.settings.show_header -%}
@@ -20,11 +19,11 @@
             {%- if section.settings.eyebrow != blank -%}
               <p class="nz-capsules__eyebrow">{{ section.settings.eyebrow }}</p>
             {%- endif -%}
-            <h2 class="nz-capsules__heading">{{ section.settings.heading | default: 'Curated Capsules' }}</h2>
+            <h2 class="nz-capsules__heading">{{ section.settings.heading | default: 'Signature Capsules' }}</h2>
           </div>
         </div>
       {%- else -%}
-        <h2 class="visually-hidden">{{ section.settings.heading | default: 'Curated Capsules' }}</h2>
+        <h2 class="visually-hidden">{{ section.settings.heading | default: 'Signature Capsules' }}</h2>
       {%- endif -%}
 
       <div class="nz-capsules__grid">
@@ -32,59 +31,50 @@
           {%- liquid
             assign b = block.settings
             assign href = b.link | default: routes.all_products_collection_url
-            assign tone = b.text_tone | default: 'dark'
+            assign alt = b.alt_text | default: b.title | default: 'NAZAR Signature Capsule'
+            assign has_copy = false
+            if b.kicker != blank or b.title != blank or b.price != blank or b.cta_label != blank
+              assign has_copy = true
+            endif
           -%}
           <a
             href="{{ href }}"
-            class="nz-capsules__card nz-capsules__card--{{ b.text_side }} nz-capsules__card--tone-{{ tone }}"
-            style="--cap-bg: {{ b.background }};"
+            class="nz-capsules__card"
+            aria-label="{{ alt | escape }}"
             {{ block.shopify_attributes }}
           >
-            <span class="nz-capsules__media">
-              {%- if b.image != blank -%}
-                {{
-                  b.image
-                  | image_url: width: 960
-                  | image_tag:
-                    widths: '400, 640, 960',
-                    sizes: '(max-width: 749px) 60vw, 440px',
-                    loading: 'lazy',
-                    class: 'nz-capsules__img',
-                    alt: b.title
-                }}
-              {%- elsif b.fallback_image != blank -%}
-                <img
-                  src="{{ b.fallback_image | asset_url }}"
-                  alt="{{ b.title | escape }}"
-                  width="896"
-                  height="1200"
-                  loading="lazy"
-                  class="nz-capsules__img"
-                >
-              {%- else -%}
-                {{ 'collection-2' | placeholder_svg_tag: 'nz-capsules__img' }}
-              {%- endif -%}
-            </span>
+            {%- if b.image != blank -%}
+              {{
+                b.image
+                | image_url: width: 1400
+                | image_tag:
+                  widths: '500, 800, 1100, 1400',
+                  sizes: '(max-width: 749px) 100vw, 50vw',
+                  loading: 'lazy',
+                  class: 'nz-capsules__img',
+                  alt: alt
+              }}
+            {%- elsif b.fallback_image != blank -%}
+              <img
+                src="{{ b.fallback_image | asset_url }}"
+                alt="{{ alt | escape }}"
+                width="1400"
+                height="840"
+                loading="lazy"
+                class="nz-capsules__img"
+              >
+            {%- else -%}
+              {{ 'collection-2' | placeholder_svg_tag: 'nz-capsules__img' }}
+            {%- endif -%}
 
-            <span class="nz-capsules__copy">
-              {%- if b.kicker != blank -%}
-                <span class="nz-capsules__kicker">{{ b.kicker }}</span>
-              {%- endif -%}
-              {%- if b.title != blank -%}
-                <span class="nz-capsules__title">{{ b.title }}</span>
-              {%- endif -%}
-              {%- if b.price != blank -%}
-                <span class="nz-capsules__price">{{ b.price }}</span>
-              {%- endif -%}
-              {%- if b.cta_label != blank -%}
-                <span class="nz-capsules__cta">
-                  <span>{{ b.cta_label }}</span>
-                  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                    <path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
-                  </svg>
-                </span>
-              {%- endif -%}
-            </span>
+            {%- if has_copy -%}
+              <span class="nz-capsules__overlay-copy">
+                {%- if b.kicker != blank -%}<span class="nz-capsules__kicker">{{ b.kicker }}</span>{%- endif -%}
+                {%- if b.title != blank -%}<span class="nz-capsules__title">{{ b.title }}</span>{%- endif -%}
+                {%- if b.price != blank -%}<span class="nz-capsules__price">{{ b.price }}</span>{%- endif -%}
+                {%- if b.cta_label != blank -%}<span class="nz-capsules__cta">{{ b.cta_label }}</span>{%- endif -%}
+              </span>
+            {%- endif -%}
           </a>
         {%- endfor -%}
       </div>
@@ -132,138 +122,81 @@
 
   .nz-capsules__card {
     position: relative;
-    display: flex;
-    align-items: center;
-    min-height: clamp(280px, 26vw, 390px);
+    display: block;
+    width: 100%;
+    aspect-ratio: 5 / 3;
     overflow: hidden;
-    background: var(--cap-bg, #eeeae2);
+    background: #eae4da;
     text-decoration: none;
   }
-
-  .nz-capsules__card--tone-dark  { color: #111111; }
-  .nz-capsules__card--tone-light { color: #ffffff; }
-
-  .nz-capsules__media {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 54%;
-  }
-
-  .nz-capsules__card--text-left .nz-capsules__media  { right: 0; }
-  .nz-capsules__card--text-right .nz-capsules__media { left: 0; }
 
   .nz-capsules__img {
     display: block;
     width: 100%;
     height: 100%;
+    max-width: none;
     object-fit: cover;
-    object-position: center 12%;
+    object-position: center;
     transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .nz-capsules__card:hover .nz-capsules__img {
-    transform: scale(1.04);
+    transform: scale(1.025);
   }
 
-  /* Smooth editorial fade into panel colour */
-  .nz-capsules__media::after {
-    content: '';
+  .nz-capsules__overlay-copy {
     position: absolute;
     inset: 0;
-    pointer-events: none;
-  }
-
-  .nz-capsules__card--text-left .nz-capsules__media::after {
-    background: linear-gradient(90deg, var(--cap-bg, #eeeae2) 0%, transparent 32%);
-  }
-
-  .nz-capsules__card--text-right .nz-capsules__media::after {
-    background: linear-gradient(270deg, var(--cap-bg, #eeeae2) 0%, transparent 32%);
-  }
-
-  .nz-capsules__copy {
-    position: relative;
-    z-index: 1;
     display: flex;
     flex-direction: column;
+    justify-content: center;
     align-items: flex-start;
-    width: 54%;
-    padding: clamp(24px, 3vw, 44px);
-  }
-
-  .nz-capsules__card--text-right .nz-capsules__copy {
-    margin-inline-start: auto;
-    align-items: flex-start;
+    padding: clamp(20px, 3vw, 40px);
+    max-width: 56%;
+    color: #111111;
   }
 
   .nz-capsules__kicker {
     font-family: var(--nz-font);
     font-size: 10px;
     font-weight: var(--nz-fw-medium);
-    letter-spacing: 0.24em;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
-    opacity: 0.72;
   }
 
   .nz-capsules__title {
-    margin-top: 10px;
+    margin-top: 8px;
     font-family: var(--nz-font-display);
-    font-size: clamp(1.55rem, 1.15rem + 1.2vw, 2.35rem);
+    font-size: clamp(1.5rem, 1.15rem + 1.1vw, 2.2rem);
     font-weight: 400;
     line-height: 1.06;
-    letter-spacing: -0.015em;
   }
 
   .nz-capsules__price {
-    margin-top: 10px;
+    margin-top: 8px;
     font-family: var(--nz-font);
-    font-size: clamp(0.875rem, 0.8rem + 0.25vw, 1.0625rem);
+    font-size: 14px;
     font-weight: var(--nz-fw-medium);
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
   .nz-capsules__cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 22px;
-    padding-bottom: 4px;
-    border-bottom: 1px solid currentColor;
+    margin-top: 18px;
+    padding: 10px 20px;
+    background: #111111;
+    color: #ffffff;
     font-family: var(--nz-font);
     font-size: 10.5px;
     font-weight: var(--nz-fw-medium);
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    transition: transform 0.25s ease;
-  }
-
-  .nz-capsules__card:hover .nz-capsules__cta {
-    transform: translateX(3px);
   }
 
   @media screen and (max-width: 749px) {
     .nz-capsules__grid {
       grid-template-columns: 1fr;
       gap: 12px;
-    }
-
-    .nz-capsules__card {
-      min-height: 230px;
-    }
-
-    .nz-capsules__media {
-      width: 50%;
-    }
-
-    .nz-capsules__copy {
-      width: 56%;
-      padding: 20px 18px;
-    }
-
-    .nz-capsules__cta {
-      margin-top: 16px;
     }
   }
 {% endstylesheet %}
@@ -322,8 +255,8 @@
         {
           "type": "image_picker",
           "id": "image",
-          "label": "Image",
-          "info": "Portrait studio model shot."
+          "label": "Banner image",
+          "info": "1400 × 840 px (5:3) with baked-in typography."
         },
         {
           "type": "text",
@@ -332,58 +265,37 @@
         },
         {
           "type": "text",
-          "id": "kicker",
-          "label": "Eyebrow kicker",
-          "default": "EVERYDAY ARCHIVE"
-        },
-        {
-          "type": "text",
-          "id": "title",
-          "label": "Heading",
-          "default": "Handloom & Linen"
-        },
-        {
-          "type": "text",
-          "id": "price",
-          "label": "Price or highlight line",
-          "default": "Under ₹2,999"
-        },
-        {
-          "type": "text",
-          "id": "cta_label",
-          "label": "Link label",
-          "default": "Shop Archive"
-        },
-        {
-          "type": "select",
-          "id": "text_side",
-          "label": "Text position",
-          "options": [
-            { "value": "left", "label": "Left" },
-            { "value": "right", "label": "Right" }
-          ],
-          "default": "left"
-        },
-        {
-          "type": "select",
-          "id": "text_tone",
-          "label": "Text colour",
-          "options": [
-            { "value": "dark", "label": "Charcoal (light tile)" },
-            { "value": "light", "label": "White (dark tile)" }
-          ],
-          "default": "dark"
-        },
-        {
-          "type": "color",
-          "id": "background",
-          "label": "Tile colour",
-          "default": "#EFEBE4"
+          "id": "alt_text",
+          "label": "Accessible description"
         },
         {
           "type": "url",
           "id": "link",
           "label": "Link"
+        },
+        {
+          "type": "header",
+          "content": "Optional overlay text (leave blank when text is in the image)"
+        },
+        {
+          "type": "text",
+          "id": "kicker",
+          "label": "Eyebrow kicker"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Heading"
+        },
+        {
+          "type": "text",
+          "id": "price",
+          "label": "Price line"
+        },
+        {
+          "type": "text",
+          "id": "cta_label",
+          "label": "Button label"
         }
       ]
     }
@@ -391,7 +303,10 @@
   "presets": [
     {
       "name": "Twin capsule banners",
-      "blocks": [{ "type": "tile" }, { "type": "tile", "settings": { "text_side": "right" } }]
+      "blocks": [
+        { "type": "tile", "settings": { "fallback_image": "zara-capsule-handloom.webp" } },
+        { "type": "tile", "settings": { "fallback_image": "zara-capsule-silk.webp" } }
+      ]
     }
   ]
 }

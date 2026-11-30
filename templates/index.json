@@ -347,28 +347,24 @@
         "tile_prices": {
           "type": "tile",
           "settings": {
-            "fallback_image": "preview-saree-6.webp",
-            "kicker": "EVERYDAY ARCHIVE",
-            "title": "Handloom & Linen",
-            "price": "Under ₹2,999",
-            "cta_label": "Shop Archive",
-            "text_side": "left",
-            "text_tone": "dark",
-            "background": "#EFEBE4",
+            "fallback_image": "zara-capsule-handloom.webp",
+            "alt_text": "Everyday Archive — Handloom & Linen Under ₹2,999. Shop Archive.",
+            "kicker": "",
+            "title": "",
+            "price": "",
+            "cta_label": "",
             "link": "/collections/all?filter.v.price.lte=2999"
           }
         },
         "tile_linen": {
           "type": "tile",
           "settings": {
-            "fallback_image": "preview-saree-5.webp",
-            "kicker": "SIGNATURE CRAFT",
-            "title": "Heirloom Zari Silks",
-            "price": "From ₹3,499",
-            "cta_label": "Explore Silks",
-            "text_side": "right",
-            "text_tone": "dark",
-            "background": "#EAE2D6",
+            "fallback_image": "zara-capsule-silk.webp",
+            "alt_text": "Signature Craft — Heirloom Zari Silks From ₹3,499. Explore Silks.",
+            "kicker": "",
+            "title": "",
+            "price": "",
+            "cta_label": "",
             "link": "/collections/all?category=silk"
           }
         }
