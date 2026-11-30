@@ -124,6 +124,7 @@
     display: block;
     width: 100%;
     height: 100%;
+    max-width: none;
     object-fit: cover;
     object-position: center;
     transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
@@ -142,7 +143,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(90deg, rgb(14 13 12 / 0.6) 0%, transparent 60%);
+    background: linear-gradient(90deg, rgba(14, 13, 12, 0.6) 0%, transparent 60%);
   }
 
   .nz-campaign__body {
@@ -253,7 +254,7 @@
     },
     {
       "type": "header",
-      "content": "Optional overlay text (leave blank when text is in the image)"
+      "content": "Optional overlay text"
     },
     {
       "type": "checkbox",

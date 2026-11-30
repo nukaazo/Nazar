@@ -253,7 +253,7 @@
   .hero-slider {
     --hs-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --hs-hud-ink: #ffffff;
-    --hs-hud-track: rgb(255 255 255 / 0.34);
+    --hs-hud-track: rgba(255, 255, 255, 0.34);
     position: relative;
     overflow: hidden;
     background: #141414;
@@ -266,7 +266,7 @@
   @media screen and (min-width: 750px) {
     .hero-slider[data-active-tone='dark'] {
       --hs-hud-ink: #111111;
-      --hs-hud-track: rgb(17 17 17 / 0.24);
+      --hs-hud-track: rgba(17, 17, 17, 0.24);
     }
   }
 
@@ -311,6 +311,9 @@
   .hero-slider__cover-link {
     position: absolute;
     inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .hero-slider__slide {
@@ -328,6 +331,7 @@
     display: block;
     width: 100%;
     height: 100%;
+    max-width: none;
     object-fit: cover;
     object-position: center;
   }
@@ -341,7 +345,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.45) 0%, transparent 50%);
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.45) 0%, transparent 50%);
   }
 
   .hero-slider__content-wrap {
@@ -665,7 +669,7 @@
         },
         {
           "type": "header",
-          "content": "Optional overlay text (leave blank when text is in the image)"
+          "content": "Optional overlay text"
         },
         {
           "type": "text",
@@ -738,7 +742,7 @@
       "name": "Hero slideshow",
       "category": "Banners",
       "blocks": [
-        { "type": "slide", "settings": { "fallback_image": "zara-hero-banarasi.webp", "fallback_image_mobile": "zara-hero-banarasi-mobile.webp", "text_tone": "dark" } },
+        { "type": "slide", "settings": { "fallback_image": "zara-hero-banarasi.webp", "fallback_image_mobile": "zara-hero-banarasi-mobile.webp", "text_tone": "light" } },
         { "type": "slide", "settings": { "fallback_image": "zara-hero-bridal.webp", "fallback_image_mobile": "zara-hero-bridal-mobile.webp", "text_tone": "light" } }
       ]
     }
