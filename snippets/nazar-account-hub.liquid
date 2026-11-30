@@ -606,6 +606,7 @@
       document.getElementById('ProfName').value = user.name || '';
       document.getElementById('ProfEmail').value = user.email || '';
 
+      store.syncKwikPassBackend?.({ includeOrders: true });
       renderOrders(store);
       renderAddresses(store);
       renderWishlist(store);

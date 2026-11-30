@@ -18,6 +18,11 @@ const kpIdbCache = Object.create(null);
 const kpEventCache = Object.create(null);
 let kpIdbHydrationPromise = null;
 let kpIdbHydrated = false;
+let kpProfileSyncPromise = null;
+let kpOrdersSyncPromise = null;
+let kpLastSyncedToken = '';
+let kpLastOrdersToken = '';
+let kpCachedOrders = [];
 
 const readCookieOrStorage = (name) => {
   if (!name) return '';
@@ -267,6 +272,68 @@ const showToast = (message, actionsHtml = '', options = {}) => {
   }, 4000);
 };
 
+const INDIA_STATE_MAP = {
+  dl: 'Delhi', delhi: 'Delhi', 'new delhi': 'Delhi',
+  hr: 'Haryana', haryana: 'Haryana', gurugram: 'Haryana', gurgaon: 'Haryana', faridabad: 'Haryana',
+  up: 'Uttar Pradesh', 'uttar pradesh': 'Uttar Pradesh', noida: 'Uttar Pradesh', ghaziabad: 'Uttar Pradesh', lucknow: 'Uttar Pradesh',
+  mh: 'Maharashtra', maharashtra: 'Maharashtra', mumbai: 'Maharashtra', pune: 'Maharashtra', nagpur: 'Maharashtra', thane: 'Maharashtra',
+  ka: 'Karnataka', karnataka: 'Karnataka', bengaluru: 'Karnataka', bangalore: 'Karnataka', mysuru: 'Karnataka',
+  tn: 'Tamil Nadu', 'tamil nadu': 'Tamil Nadu', chennai: 'Tamil Nadu', coimbatore: 'Tamil Nadu',
+  ts: 'Telangana', tg: 'Telangana', telangana: 'Telangana', hyderabad: 'Telangana',
+  ap: 'Andhra Pradesh', 'andhra pradesh': 'Andhra Pradesh', vishakhapatnam: 'Andhra Pradesh', vijayawada: 'Andhra Pradesh',
+  gj: 'Gujarat', gujarat: 'Gujarat', ahmedabad: 'Gujarat', surat: 'Gujarat', vadodara: 'Gujarat',
+  rj: 'Rajasthan', rajasthan: 'Rajasthan', jaipur: 'Rajasthan', udaipur: 'Rajasthan', jodhpur: 'Rajasthan',
+  wb: 'West Bengal', 'west bengal': 'West Bengal', kolkata: 'West Bengal',
+  pb: 'Punjab', punjab: 'Punjab', ludhiana: 'Punjab', amritsar: 'Punjab', mohali: 'Punjab',
+  ch: 'Chandigarh', chandigarh: 'Chandigarh',
+  kl: 'Kerala', kerala: 'Kerala', kochi: 'Kerala', trivandrum: 'Kerala',
+  mp: 'Madhya Pradesh', 'madhya pradesh': 'Madhya Pradesh', bhopal: 'Madhya Pradesh', indore: 'Madhya Pradesh',
+  br: 'Bihar', bihar: 'Bihar', patna: 'Bihar',
+  or: 'Odisha', od: 'Odisha', odisha: 'Odisha', bhubaneswar: 'Odisha',
+  as: 'Assam', assam: 'Assam', guwahati: 'Assam',
+  jh: 'Jharkhand', jharkhand: 'Jharkhand', ranchi: 'Jharkhand',
+  uk: 'Uttarakhand', ut: 'Uttarakhand', uttarakhand: 'Uttarakhand', dehradun: 'Uttarakhand',
+  hp: 'Himachal Pradesh', 'himachal pradesh': 'Himachal Pradesh', shimla: 'Himachal Pradesh',
+  jk: 'Jammu and Kashmir', 'jammu and kashmir': 'Jammu and Kashmir', srinagar: 'Jammu and Kashmir',
+  ga: 'Goa', goa: 'Goa', panaji: 'Goa',
+  cg: 'Chhattisgarh', chhattisgarh: 'Chhattisgarh', raipur: 'Chhattisgarh',
+};
+
+const inferIndiaProvince = (cityRaw, zip) => {
+  const parts = String(cityRaw || '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const stateToken = (parts[1] || parts[0] || '').toLowerCase();
+  const cityToken = (parts[0] || '').toLowerCase();
+  if (INDIA_STATE_MAP[stateToken]) return INDIA_STATE_MAP[stateToken];
+  if (INDIA_STATE_MAP[cityToken]) return INDIA_STATE_MAP[cityToken];
+  const n = Number(String(zip || '').slice(0, 2));
+  if (!n) return '';
+  if (n === 11) return 'Delhi';
+  if (n === 12 || n === 13) return 'Haryana';
+  if (n === 14 || n === 15) return 'Punjab';
+  if (n === 16) return 'Chandigarh';
+  if (n === 17) return 'Himachal Pradesh';
+  if (n === 18 || n === 19) return 'Jammu and Kashmir';
+  if (n >= 20 && n <= 28) return 'Uttar Pradesh';
+  if (n >= 30 && n <= 34) return 'Rajasthan';
+  if (n >= 36 && n <= 39) return 'Gujarat';
+  if (n >= 40 && n <= 44) return 'Maharashtra';
+  if (n >= 45 && n <= 48) return 'Madhya Pradesh';
+  if (n === 49) return 'Chhattisgarh';
+  if (n === 50) return 'Telangana';
+  if (n >= 51 && n <= 53) return 'Andhra Pradesh';
+  if (n >= 56 && n <= 59) return 'Karnataka';
+  if (n >= 60 && n <= 64) return 'Tamil Nadu';
+  if (n >= 67 && n <= 69) return 'Kerala';
+  if (n >= 70 && n <= 74) return 'West Bengal';
+  if (n >= 75 && n <= 77) return 'Odisha';
+  if (n === 78) return 'Assam';
+  if (n >= 80 && n <= 85) return 'Bihar';
+  return '';
+};
+
 const CUSTOM_CHECKOUT_URL = '/checkout';
 
 const getShopifyCheckoutBaseUrl = () => {
@@ -457,6 +524,7 @@ const NazarStore = {
     const zipRaw = String(addr?.pincode || '').replace(/\D/g, '').trim();
     const zip = /^[1-9][0-9]{5}$/.test(zipRaw) ? zipRaw : '';
     const cityRaw = String(addr?.city || '').split(',')[0].trim();
+    const province = inferIndiaProvince(addr?.city, zip);
 
     const params = new URLSearchParams();
     if (emailCandidate) params.set('checkout[email]', emailCandidate);
@@ -473,6 +541,7 @@ const NazarStore = {
     if (lastName) setShip('last_name', lastName);
     if (address1) setShip('address1', address1);
     if (cityRaw) setShip('city', cityRaw);
+    if (province) setShip('province', province);
     if (zip) setShip('zip', zip);
     if (hasShipping) params.set('checkout[shipping_address][country]', 'India');
 
@@ -690,7 +759,221 @@ const NazarStore = {
 
   getShopifyOrders() {
     const sc = window.__NAZAR_SHOPIFY_CUSTOMER__;
-    return Array.isArray(sc?.orders) ? sc.orders : [];
+    const liquidOrders = Array.isArray(sc?.orders) ? sc.orders : [];
+    const seen = new Set(liquidOrders.map((o) => o.id));
+    return [...liquidOrders, ...kpCachedOrders.filter((o) => o?.id && !seen.has(o.id))];
+  },
+
+  async syncKwikPassBackend({ force = false, includeOrders = false } = {}) {
+    try {
+      if (sessionStorage.getItem('isLogout') === 'true') return null;
+    } catch {}
+
+    const sessionToken =
+      readKwikValue('KWIKSESSIONTOKEN') || readKwikValue('SANDBOXKWIKSESSIONTOKEN');
+    let accessToken = readKwikValue('ELRTOKEN') || readKwikValue('KWIKUSERTOKEN');
+    const acsTkn = readKwikValue('acs_tkn');
+    if (!sessionToken && !accessToken) return null;
+
+    const mid = window.merchantInfo?.mid || '19pjitjarap2';
+    const reqId = readKwikValue('kp-request-id') || 'kwikPass_plugin';
+    const tokenKey = `${sessionToken || accessToken}|${acsTkn || ''}`;
+
+    const fetchProfile = async () => {
+      try {
+        if (!accessToken && sessionToken) {
+          const authRes = await fetch('https://gkx.gokwik.co/kp/api/v1/auth/core-token/login', {
+            method: 'GET',
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/json',
+              'kp-merchant-id': mid,
+              'gk-merchant-id': mid,
+              'kp-request-id': reqId,
+              token: sessionToken,
+              'kp-integration-type': 'PLUGIN',
+              'gk-platform': 'shopify',
+            },
+          });
+          if (authRes.status === 401) {
+            if (
+              readKwikValue('KWIKSESSIONTOKEN') === sessionToken &&
+              !window.__NAZAR_SHOPIFY_CUSTOMER__?.id
+            ) {
+              this.logout({ redirect: false });
+            }
+            return null;
+          }
+          if (authRes.ok) {
+            const authJson = await authRes.json().catch(() => ({}));
+            const nextToken = authJson?.data?.token;
+            if (nextToken) {
+              accessToken = String(nextToken);
+              try {
+                localStorage.setItem('KWIKUSERTOKEN', accessToken);
+              } catch {}
+            }
+          }
+        }
+
+        if (!accessToken) return null;
+
+        const baseHeaders = {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'gk-access-token': accessToken,
+          'kp-request-id': reqId,
+          'kp-merchant-id': mid,
+          'gk-merchant-id': mid,
+          'kp-integration-type': 'PLUGIN',
+          'gk-platform': 'shopify',
+          ...(acsTkn ? { 'X-Shopify-Customer-Access-Token': acsTkn } : {}),
+        };
+
+        const profRes = await fetch('https://gkx.gokwik.co/kp/api/v1/customer/profile', {
+          method: 'GET',
+          headers: baseHeaders,
+        });
+        if (!profRes.ok) return null;
+        const profJson = await profRes.json().catch(() => null);
+        const profile = profJson?.data;
+        if (!profile || typeof profile !== 'object') return null;
+
+        const fullName = String(
+          profile.fullName ||
+            [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
+            ''
+        ).trim();
+        const phone = decodeKwikPhone(profile.phone || '');
+        const email = String(profile.email || '').trim();
+        if (fullName) kpEventCache.kp_name = fullName;
+        if (phone) kpEventCache.notify_phone_number = phone;
+        if (email.includes('@')) kpEventCache.kp_email = email;
+
+        this.syncShopifySession();
+
+        const da = profile.defaultAddress;
+        if (da && (da.address1 || da.zip || da.city)) {
+          const addrName = String(
+            [da.firstName, da.lastName].filter(Boolean).join(' ') || fullName || ''
+          ).trim();
+          const addrPhone = decodeKwikPhone(da.phone || phone || '');
+          const street = [da.address1, da.address2].filter(Boolean).join(', ').trim();
+          const cityLine = [da.city, da.province].filter(Boolean).join(', ').trim();
+          const pin = String(da.zip || '').replace(/\D/g, '').slice(0, 6);
+          if (street && pin) {
+            const existing = this.getAddresses();
+            const kpId = `kp-${da.id || 'default'}`;
+            const dup = existing.some(
+              (a) => a.id === kpId || (a.pincode === pin && a.address === street)
+            );
+            if (!dup) {
+              this.saveAddress({
+                id: kpId,
+                label: 'Saved Default',
+                name: addrName,
+                phone: addrPhone,
+                pincode: pin,
+                city: cityLine,
+                address: street,
+                isDefault: existing.length === 0,
+              });
+            }
+          }
+        }
+
+        kpLastSyncedToken = tokenKey;
+        this.syncUI();
+        return profile;
+      } catch {
+        return null;
+      }
+    };
+
+    if (force || (kpLastSyncedToken !== tokenKey && !kpProfileSyncPromise)) {
+      kpProfileSyncPromise = fetchProfile().finally(() => {
+        kpProfileSyncPromise = null;
+      });
+    }
+    if (kpProfileSyncPromise) await kpProfileSyncPromise;
+
+    if (includeOrders && accessToken && acsTkn && (force || kpLastOrdersToken !== tokenKey)) {
+      if (!kpOrdersSyncPromise) {
+        kpOrdersSyncPromise = (async () => {
+          try {
+            const res = await fetch('https://gkx.gokwik.co/kp/api/v1/customer/orders', {
+              method: 'GET',
+              headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'gk-access-token': accessToken,
+                'kp-request-id': reqId,
+                'kp-merchant-id': mid,
+                'gk-merchant-id': mid,
+                'X-Shopify-Customer-Access-Token': acsTkn,
+                'kp-integration-type': 'PLUGIN',
+                'gk-platform': 'shopify',
+                first: '10',
+              },
+            });
+            if (!res.ok) return [];
+            const json = await res.json().catch(() => null);
+            const edges = json?.data?.orders?.edges;
+            if (!Array.isArray(edges)) return [];
+            kpCachedOrders = edges
+              .map(({ node }) => {
+                if (!node) return null;
+                const items = Array.isArray(node.lineItems?.edges)
+                  ? node.lineItems.edges.map(({ node: li }) => {
+                      const prod = li?.variant?.product;
+                      const imgEdge = prod?.images?.edges?.[0]?.node?.url || prod?.images?.edges?.[0]?.url;
+                      return {
+                        title: prod?.title || li?.variant?.title || li?.title || 'Saree',
+                        qty: Number(li?.quantity || 1),
+                        option: li?.variant?.title && li.variant.title !== 'Default Title' ? li.variant.title : '',
+                        price: Number(li?.originalTotalPrice?.amount || 0),
+                        image: li?.variant?.image?.url || imgEdge || '',
+                        url: li?.variant?.handle ? `/products/${li.variant.handle}` : '/collections/all',
+                      };
+                    })
+                  : [];
+                const total =
+                  Number(node.totalPrice?.amount || 0) ||
+                  items.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 1), 0);
+                return {
+                  id: String(node.name || node.id || ''),
+                  orderNumber: String(node.id || ''),
+                  fromShopify: true,
+                  date: node.createdAt
+                    ? new Date(node.createdAt).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })
+                    : 'Recent',
+                  status: node.fulfillmentStatus || node.status || 'Confirmed',
+                  pay: 'Shopify / KwikPass',
+                  total,
+                  itemsCount: items.reduce((s, it) => s + Number(it.qty || 1), 0) || 1,
+                  items,
+                  orderUrl: '/pages/kp-account',
+                };
+              })
+              .filter(Boolean);
+            kpLastOrdersToken = tokenKey;
+            window.dispatchEvent(new CustomEvent('nazar:orders-updated', { detail: kpCachedOrders }));
+            return kpCachedOrders;
+          } catch {
+            return [];
+          }
+        })().finally(() => {
+          kpOrdersSyncPromise = null;
+        });
+      }
+      await kpOrdersSyncPromise;
+    }
+
+    return this.getUser();
   },
 
   triggerKwikPassLogin(returnToTarget = '/pages/account', { onUnavailable } = {}) {
@@ -745,6 +1028,9 @@ const NazarStore = {
   logout({ redirect = false, redirectTo = '/pages/account' } = {}) {
     Object.keys(kpIdbCache).forEach((k) => delete kpIdbCache[k]);
     Object.keys(kpEventCache).forEach((k) => delete kpEventCache[k]);
+    kpCachedOrders = [];
+    kpLastSyncedToken = '';
+    kpLastOrdersToken = '';
     writeStore(USER_KEY, null);
     if (!redirect) {
       try {
@@ -942,6 +1228,7 @@ if (!window.__nazarGlobalStoreEvents) {
   const syncAll = () => {
     NazarStore.syncShopifySession();
     NazarStore.syncUI();
+    NazarStore.syncKwikPassBackend();
   };
 
   if (document.readyState === 'loading') {
@@ -957,17 +1244,29 @@ if (!window.__nazarGlobalStoreEvents) {
   });
   window.addEventListener('account_access_token', (e) => {
     cacheKwikEventDetail(e?.detail);
-    syncAll();
+    NazarStore.syncShopifySession();
+    NazarStore.syncUI();
+    NazarStore.syncKwikPassBackend({ force: true });
   });
   window.addEventListener('user-loggedin', (e) => {
     try {
       sessionStorage.removeItem('isLogout');
     } catch {}
     cacheKwikEventDetail(e?.detail);
-    syncAll();
+    NazarStore.syncShopifySession();
+    NazarStore.syncUI();
+    NazarStore.syncKwikPassBackend({ force: true });
     // KwikPass populates customerId/email/acs_tkn asynchronously after user-loggedin.
-    setTimeout(syncAll, 350);
-    setTimeout(syncAll, 1100);
+    setTimeout(() => {
+      NazarStore.syncShopifySession();
+      NazarStore.syncUI();
+      NazarStore.syncKwikPassBackend({ force: true });
+    }, 400);
+    setTimeout(() => {
+      NazarStore.syncShopifySession();
+      NazarStore.syncUI();
+      NazarStore.syncKwikPassBackend({ force: true });
+    }, 1200);
   });
   window.addEventListener('kp_user_logged_out', () => {
     NazarStore.logout();
@@ -1108,6 +1407,10 @@ if (!window.__nazarGlobalStoreEvents) {
 
   window.addEventListener('nazar:user-updated', () => NazarStore.syncUI());
   window.addEventListener('nazar:addresses-updated', () => NazarStore.syncUI());
+  document.addEventListener('cart:update', () => {
+    setTimeout(() => NazarStore.syncUI(), 120);
+    setTimeout(() => NazarStore.syncUI(), 380);
+  });
 
   document.addEventListener('submit', (event) => {
     const form = event.target;
@@ -1135,7 +1438,7 @@ if (!window.__nazarGlobalStoreEvents) {
     }
 
     const checkoutLink = event.target.closest(
-      'a[href="/cart?view=checkout"], a[href^="/cart?view=checkout&"], [data-nazar-checkout-link]'
+      'a[href="/checkout"], a[href="/checkout/"], a[href="/cart?view=checkout"], a[href^="/cart?view=checkout&"], [data-nazar-checkout-link]'
     );
     if (checkoutLink) {
       event.preventDefault();
