@@ -575,7 +575,12 @@
       inView.hidden = false;
       inView.style.display = '';
 
-      const displayName = user.name || 'NAZAR Member';
+      const cleanVal = (v) =>
+        window.NazarStore?.cleanFieldValue
+          ? window.NazarStore.cleanFieldValue(v)
+          : String(v || '').trim().replace(/^(nazar member|nazar guest|undefined|null)$/i, '');
+
+      const displayName = cleanVal(user.name) || 'NAZAR Member';
       const initials = displayName
         .split(/\s+/)
         .filter(Boolean)
@@ -589,7 +594,7 @@
         .filter(Boolean)
         .join(' · ');
       document.getElementById('ProfPhone').value = user.phone ? `+91 ${user.phone}` : '';
-      document.getElementById('ProfName').value = user.name || '';
+      document.getElementById('ProfName').value = cleanVal(user.name);
       document.getElementById('ProfEmail').value = user.email || '';
 
       store.syncKwikPassBackend?.({ includeOrders: true });
@@ -597,6 +602,18 @@
       renderAddresses(store);
       renderWishlist(store);
       switchTab(activeTab);
+
+      if (
+        !window.__nazarAutoOpenedAddrForm &&
+        window.location.hash === '#addresses' &&
+        explicitReturnTo &&
+        store.getAddresses().length === 0 &&
+        addrForm
+      ) {
+        window.__nazarAutoOpenedAddrForm = true;
+        prefillNewAddressDefaults();
+        addrForm.hidden = false;
+      }
     };
 
     document.getElementById('AccKwikLoginBtn')?.addEventListener('click', () => {
@@ -704,6 +721,21 @@
     });
 
     const addrForm = document.getElementById('AccAddressForm');
+    const cleanAddrInput = (v) =>
+      window.NazarStore?.cleanFieldValue
+        ? window.NazarStore.cleanFieldValue(v)
+        : String(v || '').trim().replace(/^(nazar member|nazar guest|undefined|null)$/i, '');
+
+    const prefillNewAddressDefaults = () => {
+      const user = window.NazarStore?.getUser();
+      if (!user) return;
+      const addrNameEl = document.getElementById('AddrName');
+      const addrPhoneEl = document.getElementById('AddrPhone');
+      const cleanName = cleanAddrInput(user.name);
+      if (addrNameEl && !addrNameEl.value && cleanName) addrNameEl.value = cleanName;
+      if (addrPhoneEl && !addrPhoneEl.value && user.phone) addrPhoneEl.value = `+91 ${user.phone}`;
+    };
+
     const setAddrMode = (editId) => {
       if (!addrForm) return;
       if (editId) addrForm.dataset.editId = editId;
@@ -717,30 +749,45 @@
       if (!addr || !addrForm) return;
       setAddrMode(id);
       document.getElementById('AddrLabel').value = addr.label || 'Home';
-      document.getElementById('AddrName').value = addr.name || '';
+      document.getElementById('AddrName').value = cleanAddrInput(addr.name);
       document.getElementById('AddrPhone').value = addr.phone || '';
       document.getElementById('AddrPin').value = addr.pincode || '';
-      document.getElementById('AddrCity').value = addr.city || '';
-      document.getElementById('AddrLine').value = addr.address || '';
+      document.getElementById('AddrCity').value = cleanAddrInput(addr.city);
+      document.getElementById('AddrLine').value = cleanAddrInput(addr.address);
       document.getElementById('AccAddrErr').hidden = true;
       addrForm.hidden = false;
       addrForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
       document.getElementById('AddrName').focus({ preventScroll: true });
     };
 
+    const addrPinEl = document.getElementById('AddrPin');
+    const addrCityEl = document.getElementById('AddrCity');
+    const resolveCityFromPin = async () => {
+      const pin = (addrPinEl?.value || '').replace(/\D/g, '').trim();
+      if (!/^[1-9][0-9]{5}$/.test(pin) || !addrCityEl || cleanAddrInput(addrCityEl.value)) return;
+      const geo = await window.NazarStore?.lookupPincode?.(pin);
+      if (!geo?.city || cleanAddrInput(addrCityEl.value)) return;
+      addrCityEl.value = [geo.city, geo.state && geo.city.toLowerCase() !== geo.state.toLowerCase() ? geo.state : '']
+        .filter(Boolean)
+        .join(', ');
+    };
+    addrPinEl?.addEventListener('blur', resolveCityFromPin);
+    addrPinEl?.addEventListener('input', () => {
+      if (/^[1-9][0-9]{5}$/.test((addrPinEl.value || '').replace(/\D/g, '').trim())) {
+        resolveCityFromPin();
+      }
+    });
+
     document.getElementById('AccToggleAddAddrBtn')?.addEventListener('click', () => {
       const form = document.getElementById('AccAddressForm');
       if (form.dataset.editId) {
         form.reset();
         setAddrMode(null);
+        prefillNewAddressDefaults();
         form.hidden = false;
         return;
       }
-      const user = window.NazarStore?.getUser();
-      if (user) {
-        if (!document.getElementById('AddrName').value) document.getElementById('AddrName').value = user.name || '';
-        if (!document.getElementById('AddrPhone').value) document.getElementById('AddrPhone').value = `+91 ${user.phone}`;
-      }
+      prefillNewAddressDefaults();
       form.hidden = !form.hidden;
     });
 
@@ -754,14 +801,14 @@
       e.preventDefault();
       const err = document.getElementById('AccAddrErr');
       const label = document.getElementById('AddrLabel').value.trim() || 'Home';
-      const name = document.getElementById('AddrName').value.trim();
+      const name = cleanAddrInput(document.getElementById('AddrName').value);
       const phone = document.getElementById('AddrPhone').value.trim();
       const pincode = document.getElementById('AddrPin').value.replace(/\D/g, '').trim();
-      const city = document.getElementById('AddrCity').value.trim();
-      const address = document.getElementById('AddrLine').value.trim();
+      const city = cleanAddrInput(document.getElementById('AddrCity').value);
+      const address = cleanAddrInput(document.getElementById('AddrLine').value);
 
       if (!name || !/^[1-9][0-9]{5}$/.test(pincode) || !city || !address) {
-        err.textContent = 'Please complete all fields including a valid 6-digit pincode.';
+        err.textContent = 'Please enter your full name, street address, city/state, and a valid 6-digit pincode.';
         err.hidden = false;
         return;
       }
@@ -779,7 +826,10 @@
       window.NazarStore?.saveAddress({ label, name, phone, pincode, city, address, isDefault: true });
       if (explicitReturnTo) {
         clearPostLoginReturn();
-        window.location.href = explicitReturnTo;
+        const nextUrl = /^\/checkout(\/|$)/.test(explicitReturnTo)
+          ? window.NazarStore?.buildCheckoutUrl?.() || explicitReturnTo
+          : explicitReturnTo;
+        window.location.href = nextUrl;
         return;
       }
       e.currentTarget.reset();

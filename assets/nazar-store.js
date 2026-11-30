@@ -237,6 +237,22 @@ const writeStore = (key, value) => {
 
 const formatINR = (num) => `₹${Number(num || 0).toLocaleString('en-IN')}`;
 
+const isPlaceholderText = (value) => {
+  const str = String(value || '').trim();
+  if (!str) return true;
+  return /^(nazar member|nazar guest|undefined|null|n\/a|na)$/i.test(str);
+};
+
+const cleanFieldValue = (value) => {
+  const str = String(value || '').trim();
+  return isPlaceholderText(str) ? '' : str;
+};
+
+const normalizePincode = (value) => {
+  const digits = String(value || '').replace(/\D/g, '').trim();
+  return /^[1-9][0-9]{5}$/.test(digits) ? digits : '';
+};
+
 const escapeHtml = (value) =>
   String(value || '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
@@ -332,6 +348,95 @@ const inferIndiaProvince = (cityRaw, zip) => {
   if (n === 78) return 'Assam';
   if (n >= 80 && n <= 85) return 'Bihar';
   return '';
+};
+
+const PINCODE_CITY_PREFIXES = [
+  ['2013', 'Noida'],
+  ['110', 'New Delhi'],
+  ['122', 'Gurugram'],
+  ['160', 'Chandigarh'],
+  ['226', 'Lucknow'],
+  ['302', 'Jaipur'],
+  ['380', 'Ahmedabad'],
+  ['400', 'Mumbai'],
+  ['411', 'Pune'],
+  ['500', 'Hyderabad'],
+  ['560', 'Bengaluru'],
+  ['600', 'Chennai'],
+  ['700', 'Kolkata'],
+  ['11', 'New Delhi'],
+];
+
+const inferIndiaCity = (cityRaw, zip) => {
+  const firstSegment = String(cityRaw || '')
+    .split(',')
+    .map((part) => cleanFieldValue(part))
+    .find(Boolean);
+  if (firstSegment) return firstSegment;
+  const cleanZip = normalizePincode(zip);
+  if (!cleanZip) return '';
+  const match = PINCODE_CITY_PREFIXES.find(([prefix]) => cleanZip.startsWith(prefix));
+  return match ? match[1] : '';
+};
+
+const pincodeGeoCache = new Map();
+
+const sanitizeAddressRecord = (addr) => {
+  if (!addr || typeof addr !== 'object') return null;
+  const pincode = normalizePincode(addr.pincode || addr.zip);
+  const address = cleanFieldValue(addr.address || [addr.address1, addr.address2].filter(Boolean).join(', '));
+  if (!address || !pincode) return null;
+
+  const cleanCityParts = String(addr.city || '')
+    .split(',')
+    .map((part) => cleanFieldValue(part))
+    .filter(Boolean);
+  const cityOnly = cleanCityParts[0] || inferIndiaCity('', pincode);
+  const stateVal = inferIndiaProvince(cleanCityParts.join(', '), pincode);
+  const city = [cityOnly, stateVal && cityOnly.toLowerCase() !== stateVal.toLowerCase() ? stateVal : '']
+    .filter(Boolean)
+    .join(', ');
+
+  return {
+    ...addr,
+    id: String(addr.id || `addr-${Date.now()}`),
+    label: cleanFieldValue(addr.label) || 'Home',
+    name: cleanFieldValue(addr.name),
+    phone: decodeKwikPhone(addr.phone || '') ? String(addr.phone).trim() : cleanFieldValue(addr.phone),
+    pincode,
+    city,
+    address,
+    isDefault: Boolean(addr.isDefault),
+  };
+};
+
+const normalizeRemoteAddress = (raw, { fallbackName = '', fallbackPhone = '', isDefault = false } = {}) => {
+  if (!raw || typeof raw !== 'object') return null;
+  const street = [raw.address1, raw.address2]
+    .map((part) => cleanFieldValue(part))
+    .filter(Boolean)
+    .join(', ');
+  const pincode = normalizePincode(raw.zip || raw.pincode || raw.postalCode);
+  if (!street || !pincode) return null;
+
+  const fullName = cleanFieldValue(
+    raw.name || [raw.firstName, raw.first_name, raw.lastName, raw.last_name].filter(Boolean).join(' ')
+  ) || cleanFieldValue(fallbackName);
+  const phoneDigits = decodeKwikPhone(raw.phone || raw.phoneNumber || fallbackPhone || '');
+  const cityParts = [raw.city, raw.province || raw.state]
+    .map((part) => cleanFieldValue(part))
+    .filter(Boolean);
+
+  return sanitizeAddressRecord({
+    id: `kp-${raw.id || raw.addressId || `${pincode}-${street.slice(0, 16)}`}`,
+    label: cleanFieldValue(raw.label) || (isDefault ? 'Saved Default' : 'Saved Address'),
+    name: fullName,
+    phone: phoneDigits ? `+91 ${phoneDigits}` : '',
+    pincode,
+    city: cityParts.join(', '),
+    address: street,
+    isDefault: Boolean(isDefault || raw.isDefault || raw.default),
+  });
 };
 
 const CUSTOM_CHECKOUT_URL = '/checkout';
@@ -492,11 +597,6 @@ const NazarStore = {
     const user = this.getUser();
     const addr = this.getDefaultAddress();
 
-    const isRealName = (n) => {
-      const val = String(n || '').trim();
-      return val && val !== 'NAZAR Member' && val !== 'NAZAR Guest' ? val : '';
-    };
-
     const emailCandidate = [addr?.email, user?.email, kp?.email, sc?.email]
       .map((v) => String(v || '').trim())
       .find((v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
@@ -506,7 +606,7 @@ const NazarStore = {
       .find(Boolean);
 
     const fullName =
-      [addr?.name, user?.name, kp?.name, sc?.name].map(isRealName).find(Boolean) || '';
+      [addr?.name, user?.name, kp?.name, sc?.name].map(cleanFieldValue).find(Boolean) || '';
 
     let firstName = '';
     let lastName = '';
@@ -520,11 +620,14 @@ const NazarStore = {
       }
     }
 
-    const address1 = isRealName(addr?.address);
-    const zipRaw = String(addr?.pincode || '').replace(/\D/g, '').trim();
-    const zip = /^[1-9][0-9]{5}$/.test(zipRaw) ? zipRaw : '';
-    const cityRaw = isRealName(String(addr?.city || '').split(',')[0]);
-    const province = inferIndiaProvince(isRealName(addr?.city), zip);
+    const address1 = cleanFieldValue(addr?.address);
+    const zip = normalizePincode(addr?.pincode);
+    const cleanCitySegments = String(addr?.city || '')
+      .split(',')
+      .map((part) => cleanFieldValue(part))
+      .filter(Boolean);
+    const cityRaw = cleanCitySegments[0] || inferIndiaCity('', zip);
+    const province = inferIndiaProvince(cleanCitySegments.join(', '), zip);
 
     const params = new URLSearchParams();
     if (emailCandidate) params.set('checkout[email]', emailCandidate);
@@ -696,27 +799,14 @@ const NazarStore = {
         window.dispatchEvent(new CustomEvent('nazar:user-updated', { detail: nextUser }));
       }
 
-      // Sync real Shopify addresses without overwriting local edits
+      // Sync real Shopify addresses without overwriting local edits or importing placeholders
       const shopifyAddrs = Array.isArray(sc.addresses) && sc.addresses.length > 0
         ? sc.addresses
         : sc.defaultAddress
           ? [sc.defaultAddress]
           : [];
       if (shopifyAddrs.length > 0) {
-        const existing = this.getAddresses();
-        let changed = false;
-        shopifyAddrs.forEach((sa) => {
-          if (!sa.address || !sa.pincode) return;
-          const dup = existing.some((ea) => ea.id === sa.id || (ea.pincode === sa.pincode && ea.address === sa.address));
-          if (!dup) {
-            existing.push({ ...sa, isDefault: existing.length === 0 ? Boolean(sa.isDefault) : false });
-            changed = true;
-          }
-        });
-        if (changed) {
-          writeStore(ADDRESSES_KEY, existing.slice(0, 8));
-          window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: existing.slice(0, 8) }));
-        }
+        this.mergeRemoteAddresses(shopifyAddrs);
       }
       return;
     }
@@ -832,20 +922,18 @@ const NazarStore = {
           ...(acsTkn ? { 'X-Shopify-Customer-Access-Token': acsTkn } : {}),
         };
 
-        const profRes = await fetch('https://gkx.gokwik.co/kp/api/v1/customer/profile', {
-          method: 'GET',
-          headers: baseHeaders,
-        });
+        const [profRes, addrRes] = await Promise.all([
+          fetch('https://gkx.gokwik.co/kp/api/v1/customer/profile', { method: 'GET', headers: baseHeaders }),
+          fetch('https://gkx.gokwik.co/kp/api/v1/customer/address', { method: 'GET', headers: baseHeaders }).catch(() => null),
+        ]);
         if (!profRes.ok) return null;
         const profJson = await profRes.json().catch(() => null);
         const profile = profJson?.data;
         if (!profile || typeof profile !== 'object') return null;
 
-        const fullName = String(
-          profile.fullName ||
-            [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
-            ''
-        ).trim();
+        const fullName = cleanFieldValue(
+          profile.fullName || [profile.firstName, profile.lastName].filter(Boolean).join(' ')
+        );
         const phone = decodeKwikPhone(profile.phone || '');
         const email = String(profile.email || '').trim();
         if (fullName) kpEventCache.kp_name = fullName;
@@ -854,34 +942,41 @@ const NazarStore = {
 
         this.syncShopifySession();
 
-        const da = profile.defaultAddress;
-        if (da && (da.address1 || da.zip || da.city)) {
-          const addrName = String(
-            [da.firstName, da.lastName].filter(Boolean).join(' ') || fullName || ''
-          ).trim();
-          const addrPhone = decodeKwikPhone(da.phone || phone || '');
-          const street = [da.address1, da.address2].filter(Boolean).join(', ').trim();
-          const cityLine = [da.city, da.province].filter(Boolean).join(', ').trim();
-          const pin = String(da.zip || '').replace(/\D/g, '').slice(0, 6);
-          if (street && pin) {
-            const existing = this.getAddresses();
-            const kpId = `kp-${da.id || 'default'}`;
-            const dup = existing.some(
-              (a) => a.id === kpId || (a.pincode === pin && a.address === street)
-            );
-            if (!dup) {
-              this.saveAddress({
-                id: kpId,
-                label: 'Saved Default',
-                name: addrName,
-                phone: addrPhone,
-                pincode: pin,
-                city: cityLine,
-                address: street,
-                isDefault: existing.length === 0,
-              });
+        const remoteCandidates = [];
+        if (profile.defaultAddress) {
+          remoteCandidates.push({ raw: profile.defaultAddress, isDefault: true });
+        }
+        if (addrRes && addrRes.ok) {
+          const addrJson = await addrRes.json().catch(() => null);
+          const listNode = addrJson?.data?.addresses || addrJson?.data?.edges || addrJson?.data;
+          const addrItems = Array.isArray(listNode?.edges)
+            ? listNode.edges.map((e) => e?.node || e)
+            : Array.isArray(listNode)
+              ? listNode.map((e) => e?.node || e)
+              : [];
+          addrItems.forEach((item) => {
+            if (item && typeof item === 'object') {
+              remoteCandidates.push({ raw: item, isDefault: Boolean(item.isDefault || item.default) });
+            }
+          });
+        }
+
+        const normalizedAddrs = [];
+        for (const { raw, isDefault } of remoteCandidates) {
+          const norm = normalizeRemoteAddress(raw, { fallbackName: fullName, fallbackPhone: phone, isDefault });
+          if (!norm) continue;
+          if (!norm.city || !norm.city.split(',')[0]?.trim()) {
+            const geo = await this.lookupPincode(norm.pincode);
+            if (geo?.city) {
+              norm.city = [geo.city, geo.state && geo.city.toLowerCase() !== geo.state.toLowerCase() ? geo.state : '']
+                .filter(Boolean)
+                .join(', ');
             }
           }
+          normalizedAddrs.push(norm);
+        }
+        if (normalizedAddrs.length > 0) {
+          this.mergeRemoteAddresses(normalizedAddrs);
         }
 
         kpLastSyncedToken = tokenKey;
@@ -1066,8 +1161,58 @@ const NazarStore = {
     window.dispatchEvent(new CustomEvent('nazar:orders-updated', { detail: [] }));
   },
 
+  cleanFieldValue,
+
+  async lookupPincode(rawPin) {
+    const pincode = normalizePincode(rawPin);
+    if (!pincode) return null;
+    if (pincodeGeoCache.has(pincode)) return pincodeGeoCache.get(pincode);
+
+    let city = '';
+    let state = '';
+    const accessToken = readKwikValue('ELRTOKEN') || readKwikValue('KWIKUSERTOKEN');
+    if (accessToken) {
+      try {
+        const mid = window.merchantInfo?.mid || '19pjitjarap2';
+        const reqId = readKwikValue('kp-request-id') || 'kwikPass_plugin';
+        const res = await fetch(`https://gkx.gokwik.co/v3/address/geoinfo?pincode=${pincode}`, {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            'gk-access-token': accessToken,
+            'gk-request-id': reqId,
+            'gk-source': 'kp',
+            'kp-merchant-id': mid,
+            'gk-merchant-id': mid,
+          },
+        });
+        if (res.ok) {
+          const json = await res.json().catch(() => null);
+          const geo = json?.data || json;
+          city = cleanFieldValue(geo?.city || geo?.district || '');
+          state = cleanFieldValue(geo?.state || geo?.province || '');
+        }
+      } catch {}
+    }
+
+    if (!city) city = inferIndiaCity('', pincode);
+    if (!state) state = inferIndiaProvince(city, pincode);
+    const result = city || state ? { pincode, city, state } : null;
+    if (result) pincodeGeoCache.set(pincode, result);
+    return result;
+  },
+
   getAddresses() {
-    return readStore(ADDRESSES_KEY, []);
+    const raw = readStore(ADDRESSES_KEY, []);
+    if (!Array.isArray(raw)) return [];
+    const cleaned = raw.map(sanitizeAddressRecord).filter(Boolean);
+    if (cleaned.length > 0 && !cleaned.some((a) => a.isDefault)) {
+      cleaned[0].isDefault = true;
+    }
+    if (cleaned.length !== raw.length) {
+      writeStore(ADDRESSES_KEY, cleaned);
+    }
+    return cleaned;
   },
 
   getDefaultAddress() {
@@ -1075,24 +1220,55 @@ const NazarStore = {
     return list.find((a) => a.isDefault) || list[0] || null;
   },
 
+  mergeRemoteAddresses(candidates) {
+    if (!Array.isArray(candidates) || candidates.length === 0) return false;
+    const existing = this.getAddresses();
+    let changed = false;
+    candidates.forEach((raw) => {
+      const sa = sanitizeAddressRecord(raw);
+      if (!sa) return;
+      const dup = existing.some(
+        (ea) =>
+          ea.id === sa.id ||
+          (ea.pincode === sa.pincode && ea.address.toLowerCase() === sa.address.toLowerCase())
+      );
+      if (!dup) {
+        existing.push({ ...sa, isDefault: existing.length === 0 ? Boolean(sa.isDefault) : false });
+        changed = true;
+      }
+    });
+    if (existing.length > 0 && !existing.some((a) => a.isDefault)) {
+      existing[0].isDefault = true;
+      changed = true;
+    }
+    if (changed) {
+      const next = existing.slice(0, 8);
+      writeStore(ADDRESSES_KEY, next);
+      window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: next }));
+    }
+    return changed;
+  },
+
   saveAddress(addr) {
-    if (!addr || !addr.address || !addr.pincode) return null;
+    const record = sanitizeAddressRecord(addr);
+    if (!record) return null;
     let list = this.getAddresses();
-    const id = addr.id || `addr-${Date.now()}`;
-    const makeDefault = addr.isDefault || list.length === 0;
+    const id = record.id || `addr-${Date.now()}`;
+    const makeDefault = Boolean(addr.isDefault) || list.length === 0;
     if (makeDefault) {
       list = list.map((a) => ({ ...a, isDefault: false }));
     }
     const existingIdx = list.findIndex((a) => a.id === id);
-    const record = { ...addr, id, isDefault: makeDefault };
+    const saved = { ...record, id, isDefault: makeDefault };
     if (existingIdx !== -1) {
-      list[existingIdx] = record;
+      list[existingIdx] = saved;
     } else {
-      list.unshift(record);
+      list.unshift(saved);
     }
-    writeStore(ADDRESSES_KEY, list.slice(0, 8));
-    window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: list }));
-    return record;
+    const trimmed = list.slice(0, 8);
+    writeStore(ADDRESSES_KEY, trimmed);
+    window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: trimmed }));
+    return saved;
   },
 
   setDefaultAddress(id) {
@@ -1168,6 +1344,7 @@ const NazarStore = {
 
       box.hidden = false;
       if (activeAddr) {
+        const displayName = cleanFieldValue(activeAddr.name) || cleanFieldValue(user?.name);
         const chips =
           addrs.length > 1
             ? `<div class="nz-cart-delivery__chips">${addrs
@@ -1182,7 +1359,7 @@ const NazarStore = {
           <div class="nz-cart-delivery__row">
             <div class="nz-cart-delivery__main">
               <span class="nz-cart-delivery__eyebrow">Delivering to · ${escapeHtml(activeAddr.label || 'Saved Address')}</span>
-              <p class="nz-cart-delivery__addr">${escapeHtml(activeAddr.name || (user?.name && user.name !== 'NAZAR Member' ? user.name : ''))}${activeAddr.address ? ` — ${escapeHtml(activeAddr.address)}` : ''}${activeAddr.city ? `, ${escapeHtml(activeAddr.city)}` : ''}${activeAddr.pincode ? ` ${escapeHtml(activeAddr.pincode)}` : ''}</p>
+              <p class="nz-cart-delivery__addr">${escapeHtml(displayName)}${activeAddr.address ? ` — ${escapeHtml(activeAddr.address)}` : ''}${activeAddr.city ? `, ${escapeHtml(activeAddr.city)}` : ''}${activeAddr.pincode ? ` ${escapeHtml(activeAddr.pincode)}` : ''}</p>
             </div>
             <a href="/pages/account?return_to=${returnToCheckout}#addresses" class="nz-cart-delivery__action">Change</a>
           </div>
