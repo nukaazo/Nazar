@@ -722,6 +722,38 @@ const fetchStorefrontCustomerAddresses = async () => {
   return { defaultId, items };
 };
 
+/** Shipping address per order straight from Shopify, keyed by normalized order number. */
+const fetchStorefrontOrderAddresses = async () => {
+  const ctx = getStorefrontEndpointContext();
+  if (!ctx) {
+    console.warn('[NAZAR] Cannot load order addresses: missing', !ctx && !cleanFieldValue(window.__NAZAR_STOREFRONT_TOKEN__ || '') ? 'Storefront token' : 'customer token (acs_tkn)');
+    return null;
+  }
+  const res = await runStorefrontGraphql(
+    `query NazarOrderAddresses($token: String!) {
+      customer(customerAccessToken: $token) {
+        orders(first: 50, sortKey: PROCESSED_AT, reverse: true) {
+          edges { node { name orderNumber shippingAddress { name firstName lastName address1 address2 city province provinceCode zip country phone } } }
+        }
+      }
+    }`,
+    { token: ctx.acsTkn }
+  );
+  if (!res.ok || !res.data?.customer) {
+    console.warn('[NAZAR] Shopify order address lookup failed:', res.ok ? 'customer not found for this login token' : res.error || res.reason);
+    return null;
+  }
+  const map = new Map();
+  (res.data.customer.orders?.edges || []).forEach((edge) => {
+    const node = edge?.node;
+    const addr = normalizeOrderAddress(node?.shippingAddress);
+    if (!node || !addr) return;
+    map.set(normalizeOrderId(node.name), addr);
+    if (node.orderNumber) map.set(normalizeOrderId(String(node.orderNumber)), addr);
+  });
+  return map;
+};
+
 const resolveStorefrontAddressGid = async (addr) => {
   if (addr?.shopifyGid && String(addr.shopifyGid).startsWith('gid://shopify/MailingAddress/')) {
     return String(addr.shopifyGid);
@@ -2284,6 +2316,17 @@ const NazarStore = {
                   };
                 })
                 .filter(Boolean);
+              // Some order feeds (e.g. KwikPass) omit the shipping address. Fill gaps from Shopify.
+              if (kpCachedOrders.some((o) => !o.address)) {
+                const addrMap = await fetchStorefrontOrderAddresses().catch(() => null);
+                if (addrMap && addrMap.size > 0) {
+                  kpCachedOrders = kpCachedOrders.map((o) => {
+                    if (o.address) return o;
+                    const found = addrMap.get(normalizeOrderId(o.id)) || addrMap.get(normalizeOrderId(o.orderNumber));
+                    return found ? { ...o, address: found } : o;
+                  });
+                }
+              }
               kpLastOrdersToken = ordersTokenKey;
               return kpCachedOrders;
             } catch {
