@@ -317,14 +317,25 @@ const normalizeOrderAddress = (raw) => {
   const name = cleanFieldValue(
     raw.name || [raw.firstName || raw.first_name, raw.lastName || raw.last_name].filter(Boolean).join(' ')
   );
-  const line1 = cleanFieldValue(raw.line || raw.address1 || raw.line1 || raw.address || '');
-  const address2 = cleanFieldValue(raw.address2 || raw.line2 || '');
-  const cityRaw = cleanFieldValue(raw.city || '');
-  const province = cleanFieldValue(raw.province || raw.provinceCode || raw.state || '');
-  const pincode = normalizePincode(raw.pincode || raw.zip || raw.postalCode) || cleanFieldValue(raw.pincode || raw.zip || raw.postalCode || '');
-  const country = cleanFieldValue(raw.country || raw.countryCodeV2 || raw.countryCode || '') || 'India';
-  const phoneDigits = decodeKwikPhone(raw.phone || raw.phoneNumber || '');
-  const phone = phoneDigits ? `+91 ${phoneDigits}` : cleanFieldValue(raw.phone || raw.phoneNumber || '');
+  const pick = (...keys) => {
+    for (const k of keys) {
+      const v = raw[k];
+      if (v !== undefined && v !== null && typeof v !== 'object' && String(v).trim() !== '') return v;
+    }
+    return '';
+  };
+  const line1 = cleanFieldValue(
+    pick('line', 'address1', 'line1', 'address_line1', 'address_line_1', 'addressLine1', 'street', 'address')
+  );
+  const address2 = cleanFieldValue(pick('address2', 'line2', 'address_line2', 'address_line_2', 'addressLine2', 'landmark'));
+  const cityRaw = cleanFieldValue(pick('city', 'city_name', 'district'));
+  const province = cleanFieldValue(pick('province', 'provinceCode', 'province_code', 'state', 'state_name', 'stateName'));
+  const pinRaw = pick('pincode', 'zip', 'postalCode', 'postal_code', 'pin', 'zipcode');
+  const pincode = normalizePincode(pinRaw) || cleanFieldValue(pinRaw);
+  const country = cleanFieldValue(pick('country', 'countryCodeV2', 'countryCode', 'country_code')) || 'India';
+  const phoneRaw = pick('phone', 'phoneNumber', 'phone_number', 'mobile');
+  const phoneDigits = decodeKwikPhone(phoneRaw);
+  const phone = phoneDigits ? `+91 ${phoneDigits}` : cleanFieldValue(phoneRaw);
 
   if (!name && !line1 && !cityRaw && !pincode) return null;
   const fullStreet = [line1, address2].filter(Boolean).join(', ');
@@ -339,6 +350,61 @@ const normalizeOrderAddress = (raw) => {
     country,
     phone,
   };
+};
+
+/**
+ * Finds the shipping address on an order record whose shape we don't control
+ * (Shopify Storefront vs. GoKwik KwikPass payloads name and nest it differently).
+ * Tries the known keys first, then scans nested objects for anything address-like,
+ * skipping billing addresses.
+ */
+const SHIPPING_ADDRESS_KEYS = [
+  'shippingAddress',
+  'shipping_address',
+  'deliveryAddress',
+  'delivery_address',
+  'shipping_details',
+  'shippingDetails',
+  'customer_address',
+  'customerAddress',
+  'address',
+];
+const looksLikeAddress = (obj) =>
+  Boolean(
+    obj &&
+      typeof obj === 'object' &&
+      !Array.isArray(obj) &&
+      ['address1', 'line1', 'address_line1', 'address_line_1', 'addressLine1', 'street', 'address', 'line'].some(
+        (k) => typeof obj[k] === 'string' && obj[k].trim()
+      ) &&
+      ['zip', 'pincode', 'postalCode', 'postal_code', 'pin', 'zipcode', 'city'].some(
+        (k) => obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim()
+      )
+  );
+const findOrderShippingAddress = (node) => {
+  if (!node || typeof node !== 'object') return null;
+  for (const key of SHIPPING_ADDRESS_KEYS) {
+    const val = node[key];
+    if (looksLikeAddress(val)) return val;
+    // e.g. { shipping_details: { address: {...} } } or { shippingAddress: { node: {...} } }
+    if (val && typeof val === 'object') {
+      const inner = val.address || val.node || val.data;
+      if (looksLikeAddress(inner)) return inner;
+    }
+  }
+  const seen = new Set();
+  const walk = (obj, depth) => {
+    if (!obj || typeof obj !== 'object' || depth > 3 || seen.has(obj)) return null;
+    seen.add(obj);
+    for (const [key, val] of Object.entries(obj)) {
+      if (!val || typeof val !== 'object' || /billing|lineitem|line_item|items|product|variant/i.test(key)) continue;
+      if (looksLikeAddress(val)) return val;
+      const found = walk(val, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(node, 0);
 };
 
 const escapeHtml = (value) =>
@@ -2054,6 +2120,8 @@ const NazarStore = {
                       : null;
               }
               if (!Array.isArray(rawList)) return [];
+              // Raw payload, for diagnosing missing fields from DevTools: window.__NAZAR_RAW_ORDERS__
+              window.__NAZAR_RAW_ORDERS__ = rawList;
 
               kpCachedOrders = rawList
                 .map((node) => {
@@ -2171,13 +2239,7 @@ const NazarStore = {
                     ? node.paymentGatewayNames.map((g) => cleanFieldValue(g)).filter(Boolean).join(', ')
                     : cleanFieldValue(node.paymentMethod || node.paymentMode || '');
                   const payParts = [gateways, financialStatus && financialStatus !== 'Confirmed' ? financialStatus : ''].filter(Boolean);
-                  const address = normalizeOrderAddress(
-                    node.shippingAddress ||
-                      node.shipping_address ||
-                      node.deliveryAddress ||
-                      node.delivery_address ||
-                      node.address
-                  );
+                  const address = normalizeOrderAddress(findOrderShippingAddress(node));
                   const billingAddress = normalizeOrderAddress(node.billingAddress || node.billing_address);
                   const currentUser = this.getUser();
                   const statusRaw = node.fulfillmentStatus || node.fulfillment_status || node.status || 'Confirmed';
