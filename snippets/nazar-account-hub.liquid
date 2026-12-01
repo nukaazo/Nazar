@@ -114,7 +114,7 @@
             <strong id="StatOrdersCount">0</strong>
             <span>Orders</span>
           </div>
-          <div class="nazar-acc__stat" hidden>
+          <div class="nazar-acc__stat">
             <strong id="StatAddressesCount">0</strong>
             <span>Addresses</span>
           </div>
@@ -133,7 +133,7 @@
             <span class="nazar-acc__tab-count" id="TabOrdersCount">0</span>
             <svg class="nazar-acc__tab-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </button>
-          <button type="button" class="nazar-acc__tab" data-acc-tab="addresses" hidden>
+          <button type="button" class="nazar-acc__tab" data-acc-tab="addresses">
             <svg class="nazar-acc__tab-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
             <span class="nazar-acc__tab-label">Saved Addresses<small>Add, edit or set default</small></span>
             <span class="nazar-acc__tab-count" id="TabAddressesCount">0</span>
@@ -443,13 +443,12 @@
 
     let selectedOrderId = urlParams.get('order') || '';
     let orderAddrEditorOpen = urlParams.get('edit_address') === '1';
-    let orderAddrShowForm = false;
 
     const hashTab = window.location.hash.replace('#', '');
     if (selectedOrderId) {
       activeTab = 'orders';
       setPanelOpen(true);
-    } else if (['orders', 'profile', 'wishlist'].includes(hashTab)) {
+    } else if (['orders', 'addresses', 'profile', 'wishlist'].includes(hashTab)) {
       activeTab = hashTab;
       setPanelOpen(true);
     }
@@ -769,38 +768,8 @@
           </div>`
         : '';
 
-      const savedAddrs = store.getAddresses ? store.getAddresses() : [];
-      const showAddrPicker = savedAddrs.length > 0 && !orderAddrShowForm;
-      const effPin = String(effectiveAddr?.pincode || '').trim();
-      const effStreet = String(effectiveAddr?.address || effectiveAddr?.line || '').trim().toLowerCase();
-      const pickerHtml = `
-        <p class="nz-od__editor-hint">Choose where this order should be delivered.</p>
-        <div class="nz-ox-pick" role="list">
-          ${savedAddrs
-            .map((a) => {
-              const isCurrent = Boolean(effPin && a.pincode === effPin && String(a.address || '').trim().toLowerCase() === effStreet);
-              return `<div class="nz-ox-pick__item${isCurrent ? ' is-current' : ''}" role="listitem">
-                <div class="nz-ox-pick__text">
-                  <span class="nz-ox-pick__label">${esc(a.label || 'Address')}${a.isDefault ? ' · Default' : ''}</span>
-                  ${a.name ? `<strong>${esc(a.name)}</strong>` : ''}
-                  <span>${esc(a.address)}</span>
-                  <span>${esc([a.city, a.pincode].filter(Boolean).join(' – '))}</span>
-                  ${a.phone ? `<span>${esc(a.phone)}</span>` : ''}
-                </div>
-                ${
-                  isCurrent
-                    ? '<span class="nz-ox-pill">Current</span>'
-                    : `<button type="button" class="nz-ox-btn nz-ox-btn--dark" data-od-pick-addr="${esc(a.id)}">Deliver here</button>`
-                }
-              </div>`;
-            })
-            .join('')}
-        </div>
-        <button type="button" class="nz-ox-pick__new" data-od-new-addr>+ Add a new address</button>
-        <p id="OrdPickErr" class="nazar-acc__err" hidden></p>`;
-
       const pre = (() => {
-        const a = savedAddrs.length > 0 ? {} : effectiveAddr || {};
+        const a = effectiveAddr || {};
         const clean = (v) => String(v || '').trim();
         const city = clean(a.city);
         const prov = clean(a.province);
@@ -822,9 +791,7 @@
                 <h4>${effectiveAddr ? 'Change delivery address' : 'Add delivery address'}</h4>
                 <button type="button" class="nazar-acc__link-btn" data-od-toggle-addr="close">Close</button>
               </div>
-              ${showAddrPicker ? pickerHtml : `
-              ${savedAddrs.length > 0 ? '<button type="button" class="nz-ox-pick__back" data-od-pick-list>← Choose a saved address</button>' : ''}
-              <p class="nz-od__editor-hint">Enter the new delivery address for this order.</p>
+              <p class="nz-od__editor-hint">Update the details below. We will deliver this order to the new address.</p>
               <form id="OrderChangeAddrForm" class="nazar-acc__addr-form nz-od__addr-form" novalidate>
                 <div class="nazar-acc__fields">
                   <div class="nazar-acc__field nazar-acc__field--half">
@@ -865,7 +832,7 @@
                   <button type="submit" class="button" id="OrdAddrSubmitBtn">Save Address</button>
                   <button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="close">Cancel</button>
                 </div>
-              </form>`}
+              </form>
             </div>`
           : '';
 
@@ -1735,7 +1702,6 @@
       if (toggleAddrBtn) {
         const mode = toggleAddrBtn.dataset.odToggleAddr;
         orderAddrEditorOpen = mode === 'open';
-        orderAddrShowForm = false;
         const ord = findOrderById(store, selectedOrderId);
         renderOrderDetail(store, ord, { force: true });
         if (orderAddrEditorOpen) {
@@ -1764,61 +1730,6 @@
           const ord = findOrderById(store, id);
           renderOrderDetail(store, ord, { force: true });
         });
-        return;
-      }
-
-      if (event.target.closest('[data-od-new-addr]') || event.target.closest('[data-od-pick-list]')) {
-        orderAddrShowForm = Boolean(event.target.closest('[data-od-new-addr]'));
-        renderOrderDetail(store, findOrderById(store, selectedOrderId), { force: true });
-        requestAnimationFrame(() => {
-          const panel = document.getElementById('OrderChangeAddrPanel');
-          panel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          if (orderAddrShowForm) panel?.querySelector('#OrdAddrName')?.focus({ preventScroll: true });
-        });
-        return;
-      }
-
-      const pickAddrBtn = event.target.closest('[data-od-pick-addr]');
-      if (pickAddrBtn && !pickAddrBtn.disabled) {
-        const ord = findOrderById(store, selectedOrderId);
-        const addr = store.getAddresses().find((a) => a.id === pickAddrBtn.dataset.odPickAddr);
-        if (!ord || !addr) return;
-        const errEl = document.getElementById('OrdPickErr');
-        const origLabel = pickAddrBtn.textContent;
-        pickAddrBtn.disabled = true;
-        pickAddrBtn.textContent = 'Saving…';
-        store
-          .submitOrderAddressChange(
-            ord,
-            {
-              name: addr.name || store.getUser?.()?.name || '',
-              phone: addr.phone,
-              pincode: addr.pincode,
-              city: addr.city,
-              line: addr.address,
-              address: addr.address,
-            },
-            { contactEmail: ord.email || '', webhookUrl: ORDER_ADDR_WEBHOOK }
-          )
-          .then((res) => {
-            if (!res?.ok) {
-              pickAddrBtn.disabled = false;
-              pickAddrBtn.textContent = origLabel;
-              if (errEl) {
-                errEl.textContent = res?.error || 'Could not use this address. Please add it as a new address.';
-                errEl.hidden = false;
-              }
-              return;
-            }
-            orderAddrEditorOpen = false;
-            orderAddrShowForm = false;
-            renderOrderDetail(store, findOrderById(store, ord.id) || ord, { force: true });
-            store.showToast?.(`Delivery address updated for Order ${esc(ord.id)}`);
-          })
-          .catch(() => {
-            pickAddrBtn.disabled = false;
-            pickAddrBtn.textContent = origLabel;
-          });
         return;
       }
 
@@ -1905,7 +1816,10 @@
           }
           if (explicitReturnTo) {
             clearPostLoginReturn();
-            window.location.href = explicitReturnTo;
+            const nextUrl = /^\/checkout(\/|$)/.test(explicitReturnTo)
+              ? store?.buildCheckoutUrl?.() || explicitReturnTo
+              : explicitReturnTo;
+            window.location.href = nextUrl;
             return;
           }
           renderAddresses(store);
@@ -2639,7 +2553,7 @@
 
   .nazar-acc__banner-stats {
     display: grid;
-    grid-template-columns: repeat(2, minmax(84px, 1fr));
+    grid-template-columns: repeat(3, minmax(84px, 1fr));
     gap: 10px;
   }
 
@@ -2832,7 +2746,7 @@
     }
 
     .nazar-acc__banner-stats {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
 
@@ -4638,86 +4552,6 @@
     background: #f6f6f6;
   }
 
-  .nz-od-dialog__body.nz-ox {
-    scrollbar-gutter: stable both-edges;
-  }
-
-  .nz-ox-pick {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 4px;
-  }
-
-  .nz-ox-pick__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 14px;
-    border: 1px solid var(--acc-line);
-    border-radius: 10px;
-    background: #ffffff;
-  }
-
-  .nz-ox-pick__item.is-current {
-    border-color: #111111;
-    background: #fafafa;
-  }
-
-  .nz-ox-pick__text {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 13px;
-    line-height: 1.45;
-    color: var(--acc-text);
-  }
-
-  .nz-ox-pick__text strong {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--acc-ink);
-  }
-
-  .nz-ox-pick__label {
-    font-size: 10.5px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--acc-muted);
-  }
-
-  .nz-ox-pick__new,
-  .nz-ox-pick__back {
-    appearance: none;
-    display: block;
-    width: 100%;
-    margin-top: 10px;
-    padding: 13px 14px;
-    border: 1px dashed #c9c9c9;
-    border-radius: 10px;
-    background: transparent;
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 500;
-    color: var(--acc-ink);
-    text-align: center;
-    cursor: pointer;
-  }
-
-  .nz-ox-pick__back {
-    width: auto;
-    margin: 0 0 8px;
-    padding: 6px 0;
-    border: 0;
-    text-align: left;
-    font-size: 13px;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
   .nz-ox-card {
     background: #ffffff;
     border: 1px solid var(--acc-line);
@@ -5277,20 +5111,6 @@
     .nz-ox-tracking__row .nz-ox-btn {
       width: 100%;
       min-height: 42px;
-    }
-
-    .nz-ox-pick__item {
-      flex-direction: column;
-      align-items: stretch;
-    }
-
-    .nz-ox-pick__item .nz-ox-btn {
-      width: 100%;
-      min-height: 42px;
-    }
-
-    .nz-ox-pick__item .nz-ox-pill {
-      align-self: flex-start;
     }
 
     .nz-ox-item__img {
