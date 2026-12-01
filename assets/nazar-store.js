@@ -1257,7 +1257,7 @@ const NazarStore = {
     const nextLine = this.formatOrderAddressLine(normalized);
     const cleanNote = cleanFieldValue(note);
     let syncState = 'local';
-    let syncMessage = 'Updated for your order view. Also share this change with NAZAR support so dispatch ships to the updated address.';
+    let syncMessage = 'Saved for this order. Share with support if your order is already packed.';
 
     const cleanWebhook = String(webhookUrl || '').trim();
     if (cleanWebhook && (/^https:\/\//i.test(cleanWebhook) || cleanWebhook.startsWith('/'))) {
@@ -1741,7 +1741,7 @@ const NazarStore = {
                     status: formatOrderStatus(statusRaw, cancelled),
                     fulfillmentStatus: cleanFieldValue(node.fulfillmentStatus || node.fulfillment_status || ''),
                     financialStatus: financialStatus !== 'Confirmed' ? financialStatus : '',
-                    pay: payParts.length > 0 ? payParts.join(' · ') : 'Shopify / KwikPass',
+                    pay: payParts.length > 0 ? payParts.join(' · ') : 'Online / COD',
                     subtotal,
                     shipping,
                     shippingMethod: cleanFieldValue(node.shippingLine?.title || ''),

@@ -26,9 +26,9 @@
           <span class="nazar-acc__brand-tag">{% render 'nazar-wordmark', class: 'nazar-acc__brand-logo', label: 'none' %}<span class="visually-hidden">NAZAR</span> MEMBER CLUB</span>
           <h2>Your Wardrobe &amp; Orders in One Place</h2>
           <ul class="nazar-acc__perks">
-            <li>Track live Cash on Delivery (COD) orders</li>
-            <li>1-click address selection at checkout</li>
-            <li>Sync shortlisted drapes across visits</li>
+            <li>Track your orders &amp; delivery updates</li>
+            <li>Faster checkout with saved addresses</li>
+            <li>Shortlisted sarees saved across visits</li>
           </ul>
         </div>
       </div>
@@ -39,10 +39,10 @@
           <h1 class="nazar-acc__auth-title">
             Welcome to {% render 'nazar-wordmark', class: 'nazar-acc__title-logo' %}
           </h1>
-          <p class="nazar-acc__auth-sub">Sign in with your mobile number via KwikPass to view your orders, saved addresses, and wishlist.</p>
+          <p class="nazar-acc__auth-sub">Sign in with your mobile number to view your orders, addresses, and wishlist.</p>
 
           <button type="button" id="AccKwikLoginBtn" class="button nazar-acc__submit">
-            Login / Sign Up with Mobile OTP →
+            Continue with Mobile OTP →
           </button>
 
           <p id="AccLoginStatusMsg" class="nazar-acc__err" hidden></p>
@@ -58,7 +58,7 @@
                   inputmode="numeric"
                   maxlength="10"
                   autocomplete="tel-national"
-                  placeholder="ENTER 10-DIGIT NUMBER"
+                  placeholder="98765 43210"
                   required
                 >
               </div>
@@ -67,18 +67,18 @@
             </form>
           </div>
 
-          <p class="nazar-acc__terms">By continuing, you agree to NAZAR’s Terms of Use &amp; Privacy Policy.</p>
+          <p class="nazar-acc__terms">By continuing, you agree to NAZAR’s Terms &amp; Privacy Policy.</p>
         </div>
 
         <div id="AccLoginStepOtp" hidden>
           <span class="nazar-acc__eyebrow">OTP Verification</span>
           <h1 class="nazar-acc__auth-title">Verify Mobile Number</h1>
           <p class="nazar-acc__auth-sub">
-            Code for <strong id="AccOtpPhoneDisplay">+91</strong>
+            Code sent to <strong id="AccOtpPhoneDisplay">+91</strong>
             <button type="button" id="AccChangePhoneBtn" class="nazar-acc__link-btn">Change</button>
           </p>
 
-          <p class="nazar-acc__preview-hint">Storefront preview OTP: <strong>1234</strong></p>
+          <p class="nazar-acc__preview-hint">Demo OTP: <strong>1234</strong></p>
 
           <form id="AccOtpForm" class="nazar-acc__form" novalidate>
             <label for="AccOtpInput">4-Digit OTP</label>
@@ -97,8 +97,8 @@
     <!-- Signed In: Snitch-Style Dashboard Hub -->
     <div id="AccSignedInView" class="nazar-acc__hub" hidden>
       <div id="AccReturnBanner" class="nazar-acc__return-banner" hidden>
-        <span>Signed in for your order delivery details.</span>
-        <a href="{{ routes.cart_url }}" id="AccReturnCheckoutLink" class="nazar-acc__return-btn">← Return to Order Checkout</a>
+        <span>Signed in and ready for checkout.</span>
+        <a href="{{ routes.cart_url }}" id="AccReturnCheckoutLink" class="nazar-acc__return-btn">← Back to Checkout</a>
       </div>
       <header class="nazar-acc__banner">
         <div class="nazar-acc__banner-left">
@@ -174,7 +174,7 @@
           <div class="nazar-acc__panel" data-acc-panel="addresses" hidden>
             <div class="nazar-acc__panel-head">
               <h2>Saved Addresses</h2>
-              <button type="button" id="AccToggleAddAddrBtn" class="nazar-acc__btn-outline">+ Add New Address</button>
+              <button type="button" id="AccToggleAddAddrBtn" class="nazar-acc__btn-outline">+ Add Address</button>
             </div>
 
             <div id="AccAddressesList" class="nazar-acc__addresses"></div>
@@ -189,7 +189,7 @@
               <form id="AccProfileForm" class="nazar-acc__profile-form" novalidate>
                 <div class="nazar-acc__fields">
                   <div class="nazar-acc__field nazar-acc__field--half">
-                    <label for="ProfPhone">Verified Mobile</label>
+                    <label for="ProfPhone">Mobile Number</label>
                     <input id="ProfPhone" type="text" disabled>
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
@@ -197,7 +197,7 @@
                     <input id="ProfName" type="text" required placeholder="Full Name">
                   </div>
                   <div class="nazar-acc__field">
-                    <label for="ProfEmail">Email Address (Optional, for order receipts)</label>
+                    <label for="ProfEmail">Email (Optional)</label>
                     <input id="ProfEmail" type="email" placeholder="you@example.com">
                   </div>
                 </div>
@@ -213,7 +213,7 @@
           <div class="nazar-acc__panel" data-acc-panel="wishlist" hidden>
             <div class="nazar-acc__panel-head">
               <h2>Saved Wishlist</h2>
-              <a href="{{ routes.all_products_collection_url }}?view=wishlist" class="nazar-acc__link-btn">Open Wishlist Page →</a>
+              <a href="{{ routes.all_products_collection_url }}?view=wishlist" class="nazar-acc__link-btn">View All →</a>
             </div>
             <div id="AccWishlistGrid" class="nazar-acc__wl-grid"></div>
           </div>
@@ -243,11 +243,11 @@
       <div class="nz-od-dialog__body">
         <div class="nazar-acc__fields">
           <div class="nazar-acc__field nazar-acc__field--half">
-            <label for="AddrLabel">Address Type</label>
+            <label for="AddrLabel">Label</label>
             <input id="AddrLabel" type="text" placeholder="Home / Work" value="Home">
           </div>
           <div class="nazar-acc__field nazar-acc__field--half">
-            <label for="AddrName">Recipient Full Name</label>
+            <label for="AddrName">Full Name</label>
             <input id="AddrName" type="text" required placeholder="Full name">
           </div>
           <div class="nazar-acc__field nazar-acc__field--half">
@@ -255,7 +255,7 @@
             <input id="AddrPhone" type="tel" maxlength="15" required placeholder="+91 9876543210">
           </div>
           <div class="nazar-acc__field nazar-acc__field--half">
-            <label for="AddrPin">6-Digit Pincode</label>
+            <label for="AddrPin">Pincode</label>
             <input id="AddrPin" type="text" inputmode="numeric" maxlength="6" required placeholder="110001">
           </div>
           <div class="nazar-acc__field">
@@ -263,8 +263,8 @@
             <input id="AddrCity" type="text" required placeholder="City, State">
           </div>
           <div class="nazar-acc__field">
-            <label for="AddrLine">Flat / House No. / Street / Landmark</label>
-            <input id="AddrLine" type="text" required placeholder="Complete street address">
+            <label for="AddrLine">Address &amp; Landmark</label>
+            <input id="AddrLine" type="text" required placeholder="House / flat no., street, landmark">
           </div>
         </div>
         <p id="AccAddrErr" class="nazar-acc__err" hidden></p>
@@ -628,9 +628,9 @@
             ]
               .map(
                 (st) => `
-              <li class="nz-od__step ${step >= st.n ? 'is-done' : ''} ${step === st.n ? 'is-current' : ''}">
+              <li class="nz-od__step ${step >= st.n ? 'is-done' : ''} ${step > st.n ? 'is-passed' : ''} ${step === st.n ? 'is-current' : ''}">
                 <span class="nz-od__step-dot" aria-hidden="true">${step >= st.n ? '✓' : st.n}</span>
-                <span>${st.label}</span>
+                <span class="nz-od__step-label">${st.label}</span>
               </li>`
               )
               .join('')}
@@ -666,7 +666,7 @@
               return `
                 <div class="nz-od__item">
                   <a href="${itemHref}" class="nz-od__item-img" data-od-item-link="${idx}">
-                    ${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.title || 'Saree')}" width="72" height="90" loading="lazy">` : ''}
+                    ${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.title || 'Saree')}" width="72" height="90" loading="lazy">` : '<span class="nz-od__item-img-ph" aria-hidden="true"></span>'}
                   </a>
                   <div class="nz-od__item-main">
                     <a href="${itemHref}" class="nz-od__item-title" data-od-item-link="${idx}">${esc(it.title || 'Saree')}</a>
@@ -675,16 +675,16 @@
                       ${opt ? `<span>${esc(opt)}</span>` : ''}
                       ${it.sku ? `<span>SKU: ${esc(it.sku)}</span>` : ''}
                     </div>
-                    <button type="button" class="nazar-acc__link-btn nz-od__item-bag" data-od-add-item="${esc(ord.id)}" data-od-item-idx="${idx}">+ Add to Bag</button>
                   </div>
                   <div class="nz-od__item-price">
                     <strong>${store.formatINR(lineTotal)}</strong>
                     ${origLineTotal > lineTotal ? `<s>${store.formatINR(origLineTotal)}</s>` : ''}
                   </div>
+                  <button type="button" class="nz-od__item-bag" data-od-add-item="${esc(ord.id)}" data-od-item-idx="${idx}">+ Add to Bag</button>
                 </div>`;
             })
             .join('')
-        : '<p class="nz-od__empty-note">No line item details were returned for this order.</p>';
+        : '<p class="nz-od__empty-note">No items found for this order.</p>';
 
       const savedAddrs = store.getAddresses ? store.getAddresses() : [];
       const fallbackDefault = store.getDefaultAddress ? store.getDefaultAddress() : null;
@@ -712,7 +712,7 @@
       const savedChipsHtml =
         savedAddrs.length > 0
           ? `<div class="nz-od__saved-picks">
-              <span class="nz-od__muted-label">Use a saved address:</span>
+              <span class="nz-od__muted-label">Saved addresses</span>
               <div class="nz-od__saved-chips">
                 ${savedAddrs
                   .map(
@@ -730,15 +730,15 @@
       const missingAddressQuickHtml =
         addrLines.length === 0
           ? `<div class="nz-od__missing-addr">
-              <p class="nz-od__empty-note">KwikPass order sync doesn’t return past order addresses directly. ${savedAddrs.length > 0 ? 'Pick a saved address or enter the delivery address for this order:' : 'Click <strong>Set Address</strong> to record or update the delivery address for this order.'}</p>
+              <p class="nz-od__empty-note">${savedAddrs.length > 0 ? 'Select a saved address or add one below:' : 'No delivery address added yet.'}</p>
               ${
                 editableAddr && !orderAddrEditorOpen && savedAddrs.length > 0
-                  ? `<div class="nz-od__saved-chips" style="margin-top:10px;">
+                  ? `<div class="nz-od__saved-chips">
                       ${savedAddrs
                         .map(
                           (a) =>
                             `<button type="button" class="nz-od__saved-chip" data-od-quick-use-saved="${esc(a.id)}">
-                              <strong>Use ${esc(a.label || 'Saved Address')} →</strong>
+                              <strong>${esc(a.label || 'Saved Address')} →</strong>
                               <span>${esc([a.name, a.address, a.city, a.pincode].filter(Boolean).join(' · '))}</span>
                             </button>`
                         )
@@ -760,9 +760,9 @@
       const contactFallbackHtml =
         override && override.syncState === 'local'
           ? `<div class="nz-od__addr-assist">
-              <button type="button" class="nazar-acc__link-btn" data-od-copy-addr="${esc(ord.id)}">Copy address update message</button>
-              ${whatsappHref ? `<a href="${esc(whatsappHref)}" target="_blank" rel="noopener" class="nazar-acc__link-btn">Send on WhatsApp ↗</a>` : ''}
-              ${SUPPORT_EMAIL ? `<a href="mailto:${esc(SUPPORT_EMAIL)}?subject=${encodeURIComponent(`Address Change Request for Order ${ord.id}`)}&body=${supportText}" class="nazar-acc__link-btn">Email Support ↗</a>` : ''}
+              <button type="button" class="nazar-acc__link-btn" data-od-copy-addr="${esc(ord.id)}">Copy details</button>
+              ${whatsappHref ? `<a href="${esc(whatsappHref)}" target="_blank" rel="noopener" class="nazar-acc__link-btn">WhatsApp ↗</a>` : ''}
+              ${SUPPORT_EMAIL ? `<a href="mailto:${esc(SUPPORT_EMAIL)}?subject=${encodeURIComponent(`Address Change Request for Order ${ord.id}`)}&body=${supportText}" class="nazar-acc__link-btn">Email ↗</a>` : ''}
               <a href="/pages/contact" class="nazar-acc__link-btn">Contact Us →</a>
             </div>`
           : '';
@@ -770,13 +770,13 @@
       const overrideNoticeHtml = override
         ? `<div class="nz-od__addr-notice ${override.syncState === 'local' ? 'is-local' : 'is-synced'}">
             <div class="nz-od__addr-notice-top">
-              <strong>${override.syncState === 'local' ? 'Saved for your order view' : 'Address update submitted'}</strong>
+              <strong>${override.syncState === 'local' ? 'Address updated' : 'Update submitted'}</strong>
               <span>${override.updatedAt ? esc(new Date(override.updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}</span>
             </div>
             <p>${esc(override.syncMessage || '')}</p>
             ${override.note ? `<p class="nz-od__addr-note">Note: ${esc(override.note)}</p>` : ''}
             ${contactFallbackHtml}
-            ${ord.address ? `<button type="button" class="nazar-acc__link-btn" data-od-reset-addr="${esc(ord.id)}">Revert to original checkout address</button>` : ''}
+            ${ord.address ? `<button type="button" class="nazar-acc__link-btn" data-od-reset-addr="${esc(ord.id)}">Revert address</button>` : ''}
           </div>`
         : '';
 
@@ -784,14 +784,14 @@
         editableAddr && orderAddrEditorOpen
           ? `<div id="OrderChangeAddrPanel" class="nz-od__addr-editor">
               <div class="nz-od__addr-editor-head">
-                <h4>Change delivery address for Order ${esc(ord.id)}</h4>
+                <h4>Delivery Address</h4>
                 <button type="button" class="nazar-acc__link-btn" data-od-toggle-addr="close">Close</button>
               </div>
               ${savedChipsHtml}
               <form id="OrderChangeAddrForm" class="nazar-acc__addr-form nz-od__addr-form" novalidate>
                 <div class="nazar-acc__fields">
                   <div class="nazar-acc__field nazar-acc__field--half">
-                    <label for="OrdAddrName">Recipient Full Name</label>
+                    <label for="OrdAddrName">Full Name</label>
                     <input id="OrdAddrName" type="text" required value="${esc(prefillName)}" placeholder="Full name">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
@@ -799,7 +799,7 @@
                     <input id="OrdAddrPhone" type="tel" maxlength="15" required value="${esc(prefillPhone)}" placeholder="+91 9876543210">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
-                    <label for="OrdAddrPin">6-Digit Pincode</label>
+                    <label for="OrdAddrPin">Pincode</label>
                     <input id="OrdAddrPin" type="text" inputmode="numeric" maxlength="6" required value="${esc(prefillPin)}" placeholder="110001">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
@@ -807,25 +807,25 @@
                     <input id="OrdAddrCity" type="text" required value="${esc(prefillCity)}" placeholder="City, State">
                   </div>
                   <div class="nazar-acc__field">
-                    <label for="OrdAddrLine">Flat / House No. / Street / Landmark</label>
-                    <input id="OrdAddrLine" type="text" required value="${esc(prefillStreet)}" placeholder="Complete street address">
+                    <label for="OrdAddrLine">Address &amp; Landmark</label>
+                    <input id="OrdAddrLine" type="text" required value="${esc(prefillStreet)}" placeholder="House / flat no., street, landmark">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
-                    <label for="OrdAddrEmail">Email for Confirmation (Optional)</label>
+                    <label for="OrdAddrEmail">Email (Optional)</label>
                     <input id="OrdAddrEmail" type="email" value="${esc(prefillEmail)}" placeholder="you@example.com">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
-                    <label for="OrdAddrNote">Delivery / Change Note (Optional)</label>
-                    <input id="OrdAddrNote" type="text" value="${esc(override?.note || '')}" placeholder="e.g. Updated flat / office address">
+                    <label for="OrdAddrNote">Note (Optional)</label>
+                    <input id="OrdAddrNote" type="text" value="${esc(override?.note || '')}" placeholder="e.g. Gate code / landmark">
                   </div>
                 </div>
                 <label class="nz-od__checkbox">
                   <input type="checkbox" id="OrdAddrSaveBook" ${savedAddrs.length === 0 ? 'checked' : ''}>
-                  <span>Also save this address to my Saved Addresses</span>
+                  <span>Save to Saved Addresses</span>
                 </label>
                 <p id="OrdAddrErr" class="nazar-acc__err" hidden></p>
                 <div class="nazar-acc__addr-actions">
-                  <button type="submit" class="button" id="OrdAddrSubmitBtn">Save Address for This Order</button>
+                  <button type="submit" class="button" id="OrdAddrSubmitBtn">Save Address</button>
                   <button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="close">Cancel</button>
                 </div>
               </form>
@@ -863,8 +863,7 @@
 
           <div class="nz-od__card">
             <div class="nz-od__card-head">
-              <h3>Items in This Order (${count})</h3>
-              ${items.length > 0 ? `<button type="button" class="nazar-acc__btn-outline" data-acc-reorder="${esc(ord.id)}">Reorder All Items</button>` : ''}
+              <h3>Items (${count})</h3>
             </div>
             <div class="nz-od__items">${itemsHtml}</div>
           </div>
@@ -874,41 +873,41 @@
               <div class="nz-od__card-head">
                 <div>
                   <h3>Delivery Address</h3>
-                  ${override ? '<span class="nz-od__updated-pill">Updated for this order</span>' : ''}
+                  ${override ? '<span class="nz-od__updated-pill">Updated</span>' : ''}
                 </div>
                 ${
                   editableAddr
-                    ? `<button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="${orderAddrEditorOpen ? 'close' : 'open'}">${effectiveAddr ? 'Change Address' : 'Set Address'}</button>`
+                    ? `<button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="${orderAddrEditorOpen ? 'close' : 'open'}">${effectiveAddr ? 'Change' : 'Add Address'}</button>`
                     : ''
                 }
               </div>
               <div class="nz-od__addr-block">
                 ${addrLines.length > 0 ? addrLines.join('') : missingAddressQuickHtml}
               </div>
-              ${!editableAddr ? '<p class="nz-od__locked-note">This order is already fulfilled or cancelled, so the delivery address can no longer be changed here.</p>' : ''}
+              ${!editableAddr ? '<p class="nz-od__locked-note">Delivery address cannot be updated for this order.</p>' : ''}
               ${overrideNoticeHtml}
               ${editorHtml}
             </div>
 
             <div class="nz-od__card">
               <div class="nz-od__card-head">
-                <h3>Payment &amp; Price Summary</h3>
+                <h3>Payment Summary</h3>
               </div>
               <dl class="nz-od__meta-list">
-                <div><dt>Payment</dt><dd>${esc(ord.pay || 'Shopify / KwikPass')}</dd></div>
-                ${ord.financialStatus ? `<div><dt>Payment status</dt><dd>${esc(ord.financialStatus)}</dd></div>` : ''}
+                <div><dt>Payment</dt><dd>${esc(ord.pay || 'Online / COD')}</dd></div>
+                ${ord.financialStatus ? `<div><dt>Status</dt><dd>${esc(ord.financialStatus)}</dd></div>` : ''}
                 ${ord.email ? `<div><dt>Email</dt><dd>${esc(ord.email)}</dd></div>` : ''}
                 ${ord.phone ? `<div><dt>Phone</dt><dd>${esc(ord.phone)}</dd></div>` : ''}
-                ${ord.note ? `<div><dt>Order note</dt><dd>${esc(ord.note)}</dd></div>` : ''}
-                ${billingLines.length > 0 ? `<div><dt>Billing address</dt><dd class="nz-od__billing">${billingLines.join('<br>')}</dd></div>` : ''}
+                ${ord.note ? `<div><dt>Note</dt><dd>${esc(ord.note)}</dd></div>` : ''}
+                ${billingLines.length > 0 ? `<div><dt>Billing</dt><dd class="nz-od__billing">${billingLines.join('<br>')}</dd></div>` : ''}
               </dl>
               <div class="nz-od__totals">
-                <div><span>Items Subtotal</span><span>${store.formatINR(subtotal)}</span></div>
+                <div><span>Subtotal</span><span>${store.formatINR(subtotal)}</span></div>
                 ${discount > 0 ? `<div class="is-discount"><span>${discountLabel}</span><span>-${store.formatINR(discount)}</span></div>` : ''}
                 <div><span>Shipping${ord.shippingMethod ? ` (${esc(ord.shippingMethod)})` : ''}</span><span>${shipping > 0 ? store.formatINR(shipping) : 'FREE'}</span></div>
-                ${tax > 0 ? `<div><span>Estimated Tax</span><span>${store.formatINR(tax)}</span></div>` : ''}
+                ${tax > 0 ? `<div><span>Tax</span><span>${store.formatINR(tax)}</span></div>` : ''}
                 ${refunded > 0 ? `<div class="is-discount"><span>Refunded</span><span>-${store.formatINR(refunded)}</span></div>` : ''}
-                <div class="nz-od__total-row"><strong>Order Total</strong><strong>${store.formatINR(total)}</strong></div>
+                <div class="nz-od__total-row"><strong>Total</strong><strong>${store.formatINR(total)}</strong></div>
               </div>
             </div>
           </div>
@@ -917,8 +916,7 @@
         <div class="nz-od-dialog__foot">
           <div id="OrdDialogMsg" class="nz-od__dialog-msg" role="status" aria-live="polite"></div>
           ${items.length > 0 ? `<button type="button" class="button" data-acc-reorder="${esc(ord.id)}">Reorder All Items</button>` : ''}
-          ${editableAddr && !orderAddrEditorOpen ? `<button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="open">${effectiveAddr ? 'Change Address' : 'Set Delivery Address'}</button>` : ''}
-          ${ord.shopifyOrderUrl ? `<a href="${esc(ord.shopifyOrderUrl)}" target="_blank" rel="noopener" class="nazar-acc__btn-outline">Shopify Order Status ↗</a>` : ''}
+          ${ord.shopifyOrderUrl ? `<a href="${esc(ord.shopifyOrderUrl)}" target="_blank" rel="noopener" class="nazar-acc__btn-outline">Order Status ↗</a>` : ''}
           ${!isCancelled && !ord.fromShopify ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
           <button type="button" class="nazar-acc__btn-outline nz-od-dialog__foot-close" data-acc-orders-back>Close</button>
         </div>
@@ -975,8 +973,7 @@
               </div>
               <div class="nz-od-dialog__body">
                 <div class="nazar-acc__empty">
-                  <h3>Loading Order Details…</h3>
-                  <p>Fetching your order items and delivery information.</p>
+                  <h3>Loading order…</h3>
                 </div>
               </div>`;
             openOrderDialogElement();
@@ -996,13 +993,12 @@
         const syncing = Boolean(store.isOrdersSyncing?.());
         container.innerHTML = syncing
           ? `<div class="nazar-acc__empty">
-              <h3>Loading your orders…</h3>
-              <p>Syncing your recent orders from KwikPass &amp; Shopify.</p>
+              <h3>Loading orders…</h3>
             </div>`
           : `<div class="nazar-acc__empty">
               <span class="nazar-acc__empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5h14l-1 12.5H6z"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/></svg></span>
-              <h3>No orders placed yet</h3>
-              <p>Once you place an order, your tracking &amp; saree details appear here automatically.</p>
+              <h3>No orders yet</h3>
+              <p>Your orders and tracking updates will appear here.</p>
               <a href="{{ routes.all_products_collection_url }}" class="button">Explore Sarees</a>
             </div>`;
         return;
@@ -1014,18 +1010,25 @@
       const cards = list.slice(0, ordersShown).map((ord) => {
         const items = Array.isArray(ord.items) ? ord.items : [];
         const count = items.reduce((n, it) => n + Number(it.qty || 1), 0) || ord.itemsCount || 1;
-        const status = ord.status || 'Confirmed · COD';
+        const status = ord.status || 'Confirmed';
         const isCancelled = Boolean(ord.cancelled || status === 'Cancelled');
         const thumbs =
-          items
-            .slice(0, 3)
-            .map((it) => `<img src="${esc(it.image)}" alt="" width="44" height="55" loading="lazy">`)
-            .join('') + (items.length > 3 ? `<span class="nz-order__more">+${items.length - 3}</span>` : '');
+          (items.length
+            ? items
+                .slice(0, 3)
+                .map((it) =>
+                  it.image
+                    ? `<img src="${esc(it.image)}" alt="" width="44" height="55" loading="lazy">`
+                    : '<span class="nz-order__thumb-ph" aria-hidden="true"></span>'
+                )
+                .join('')
+            : '<span class="nz-order__thumb-ph" aria-hidden="true"></span>') +
+          (items.length > 3 ? `<span class="nz-order__more">+${items.length - 3}</span>` : '');
         const itemsHtml = items
           .map(
             (it) => `
             <div class="nz-order__item">
-              <img src="${esc(it.image)}" alt="" width="64" height="80" loading="lazy">
+              ${it.image ? `<img src="${esc(it.image)}" alt="" width="64" height="80" loading="lazy">` : '<span class="nz-order__item-ph" aria-hidden="true"></span>'}
               <div class="nz-order__item-info">
                 <a href="${esc(it.url || '/collections/all')}">${esc(it.title || 'Saree')}</a>
                 <span>Qty ${esc(it.qty || 1)}${it.option && !/^default title$/i.test(it.option) ? ' · ' + esc(it.option) : ''}</span>
@@ -1038,7 +1041,7 @@
         const addrText = store.formatOrderAddressLine ? store.formatOrderAddressLine(effectiveAddr) : '';
         const addrCell = addrText
           ? `${esc(addrText)}${ord.addressOverride ? ' <span class="nz-order__addr-tag">Updated</span>' : ''}`
-          : `<span class="nz-order__addr-missing">Not synced · <button type="button" class="nazar-acc__link-btn" data-acc-order-detail="${esc(ord.id)}" data-open-change-addr="1">Set address</button></span>`;
+          : `<span class="nz-order__addr-missing"><button type="button" class="nazar-acc__link-btn" data-acc-order-detail="${esc(ord.id)}" data-open-change-addr="1">Add address</button></span>`;
         return `
           <details class="nz-order${isCancelled ? ' is-cancelled' : ''}" data-order-id="${esc(ord.id)}" ${openOrders.has(ord.id) ? 'open' : ''}>
             <summary class="nz-order__summary">
@@ -1057,8 +1060,8 @@
               ${itemsHtml ? `<div class="nz-order__items">${itemsHtml}</div>` : ''}
               <dl class="nz-order__info">
                 <div><dt>Deliver to</dt><dd>${addrCell}</dd></div>
-                <div><dt>Payment</dt><dd>${esc(ord.pay || 'Shopify / KwikPass')}</dd></div>
-                <div><dt>Order total</dt><dd>${store.formatINR(ord.total || 0)}</dd></div>
+                <div><dt>Payment</dt><dd>${esc(ord.pay || 'Online / COD')}</dd></div>
+                <div><dt>Total</dt><dd>${store.formatINR(ord.total || 0)}</dd></div>
               </dl>
               <div class="nz-order__actions">
                 <button type="button" class="nazar-acc__btn-outline" data-acc-order-detail="${esc(ord.id)}">Order Details</button>
@@ -1090,7 +1093,7 @@
       document.getElementById('StatAddressesCount').textContent = String(list.length);
       const container = document.getElementById('AccAddressesList');
       if (list.length === 0) {
-        container.innerHTML = `<div class="nazar-acc__empty"><span class="nazar-acc__empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><h3>No saved addresses</h3><p>Add one for faster Cash on Delivery checkout.</p></div>`;
+        container.innerHTML = `<div class="nazar-acc__empty"><span class="nazar-acc__empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><h3>No saved addresses</h3><p>Add an address for faster checkout.</p></div>`;
         return;
       }
 
@@ -1935,99 +1938,265 @@
 </script>
 
 {% stylesheet %}
+  /* ==========================================================================
+     NAZAR Account Hub — Typography, Layout & Mobile-First Responsiveness
+     ========================================================================== */
+  .nazar-acc,
+  .nz-od-dialog,
+  .nazar-acc__confirm {
+    --acc-font-body: 'Helvetica Neue', Helvetica, 'Inter', Arial, sans-serif;
+    --acc-font-heading: var(--nz-font-heading, 'Poppins', 'Helvetica Neue', Helvetica, Arial, sans-serif);
+    --acc-font-display: var(--nz-font-display, 'Bodoni Moda', Georgia, serif);
+    --acc-ink: #111111;
+    --acc-text: #2e2e2e;
+    --acc-muted: #6b6b6b;
+    --acc-line: #e6e6e6;
+    --acc-line-soft: #f0f0f0;
+    --acc-surface: #ffffff;
+    --acc-surface-soft: #fafafa;
+    --acc-radius: 6px;
+    --acc-radius-sm: 4px;
+
+    font-family: var(--acc-font-body);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--acc-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :where(.nazar-acc, .nz-od-dialog, .nazar-acc__confirm) *,
+  :where(.nazar-acc, .nz-od-dialog, .nazar-acc__confirm) *::before,
+  :where(.nazar-acc, .nz-od-dialog, .nazar-acc__confirm) *::after {
+    box-sizing: border-box;
+  }
+
+  :where(.nazar-acc, .nz-od-dialog, .nazar-acc__confirm) :is(button, input, textarea, select) {
+    font-family: inherit;
+  }
+
+  :where(.nazar-acc, .nz-od-dialog, .nazar-acc__confirm) :is(h1, h2, h3, h4) {
+    font-family: var(--acc-font-heading);
+    font-style: normal;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: -0.01em;
+    color: var(--acc-ink);
+  }
+
   .nazar-acc {
-    padding-block: 24px 64px;
+    padding-block: 28px 64px;
     overflow-x: clip;
   }
 
   @media screen and (max-width: 819px) {
     .nazar-acc {
-      padding-block: 16px 104px;
+      padding-block: 14px 40px;
     }
-  }
-
-  .nazar-acc *,
-  .nazar-acc *::before,
-  .nazar-acc *::after {
-    box-sizing: border-box;
   }
 
   .nazar-acc__inner {
     grid-column: 2;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 20px;
     min-width: 0;
     width: 100%;
     max-width: 100%;
   }
 
   .nazar-acc [hidden] {
-    display: none;
+    display: none !important;
   }
 
+  /* Normalized Buttons inside Account & Dialogs (override base.css padding/fonts) */
+  .nazar-acc .button,
+  .nz-od-dialog .button,
+  .nazar-acc__confirm .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    height: auto;
+    padding: 0 20px;
+    border-radius: var(--acc-radius-sm);
+    font-family: var(--acc-font-body);
+    font-style: normal;
+    font-weight: 500;
+    font-size: 13px;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none;
+    box-shadow: none;
+    border: 1px solid #111111;
+    background: #111111;
+    color: #ffffff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .nazar-acc .button:hover,
+  .nz-od-dialog .button:hover,
+  .nazar-acc__confirm .button:hover {
+    background: #292929;
+    border-color: #292929;
+    color: #ffffff;
+  }
+
+  .nazar-acc .button:disabled,
+  .nz-od-dialog .button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .nazar-acc__btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid #111111;
+    border-radius: var(--acc-radius-sm);
+    background: #ffffff;
+    color: #111111;
+    font-family: var(--acc-font-body);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .nazar-acc__btn-outline:hover {
+    background: #f6f6f6;
+  }
+
+  .nazar-acc__btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid #b3261e;
+    border-radius: var(--acc-radius-sm);
+    background: #b3261e;
+    color: #ffffff;
+    font-family: var(--acc-font-body);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nazar-acc__btn-danger:hover {
+    background: #961e17;
+    border-color: #961e17;
+  }
+
+  .nazar-acc__btn-text-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    color: #b3261e;
+    font-family: var(--acc-font-body);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nazar-acc__link-btn {
+    border: 0;
+    background: transparent;
+    padding: 4px 0;
+    color: #111111;
+    font-family: var(--acc-font-body);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nazar-acc__link-btn--danger {
+    color: #b3261e;
+  }
+
+  /* Return-to-checkout Banner */
   .nazar-acc__return-banner {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
-    padding: 12px 18px;
-    background: #fafafa;
-    border: 1px solid #e2e2e2;
-    font-size: 0.85rem;
-    color: #111111;
+    padding: 12px 16px;
+    background: var(--acc-surface-soft);
+    border: 1px solid var(--acc-line);
+    border-radius: var(--acc-radius);
+    font-size: 13.5px;
+    color: var(--acc-ink);
   }
 
   .nazar-acc__return-btn {
-    font-size: 0.78rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: var(--acc-radius-sm);
+    font-size: 12px;
     font-weight: 500;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     text-decoration: none;
     color: #ffffff;
     background: #111111;
-    padding: 8px 14px;
     white-space: nowrap;
   }
 
-  .nazar-acc__breadcrumbs {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: rgb(var(--color-foreground-rgb) / 0.55);
-  }
-
-  .nazar-acc__breadcrumbs a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  /* Snitch-inspired Split Login Panel */
+  /* ==========================================================================
+     Signed-Out Split Mobile Number Login View
+     ========================================================================== */
   .nazar-acc__auth-shell {
     width: 100%;
     max-width: 880px;
     min-width: 0;
-    margin: 8px auto 24px;
+    margin: 4px auto 20px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    border: 1px solid #e4e4e4;
-    background: #ffffff;
+    border: 1px solid var(--acc-line);
+    border-radius: var(--acc-radius);
+    background: var(--acc-surface);
+    overflow: hidden;
   }
 
   @media screen and (min-width: 750px) {
     .nazar-acc__auth-shell {
       grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
       min-height: 480px;
+      margin: 8px auto 24px;
     }
   }
 
   .nazar-acc__auth-visual {
     position: relative;
-    min-height: 220px;
+    min-height: 210px;
     min-width: 0;
     background: #111111;
     overflow: hidden;
@@ -2049,8 +2218,8 @@
     position: relative;
     z-index: 1;
     width: 100%;
-    padding: 22px 20px;
-    background: linear-gradient(to top, rgba(17, 17, 17, 0.94), rgba(17, 17, 17, 0.25));
+    padding: 20px 18px;
+    background: linear-gradient(to top, rgb(17 17 17 / 0.94), rgb(17 17 17 / 0.25));
     color: #ffffff;
   }
 
@@ -2064,19 +2233,21 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.6875rem;
+    font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.85);
-    margin-bottom: 6px;
+    color: rgb(255 255 255 / 0.85);
+    margin-bottom: 8px;
   }
 
   .nazar-acc__auth-overlay h2 {
     margin: 0 0 10px;
-    font-size: clamp(1.0625rem, 2.5vw, 1.25rem);
-    font-weight: 500;
-    line-height: 1.3;
+    font-family: var(--acc-font-display);
+    font-size: clamp(1.25rem, 4vw, 1.55rem);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
     color: #ffffff;
   }
 
@@ -2087,8 +2258,10 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
-    font-size: 0.78rem;
-    color: rgba(255, 255, 255, 0.85);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: rgb(255 255 255 / 0.86);
   }
 
   .nazar-acc__perks li::before {
@@ -2097,7 +2270,7 @@
   }
 
   .nazar-acc__auth-panel {
-    padding: 24px 20px;
+    padding: 22px 18px 24px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -2112,11 +2285,11 @@
 
   .nazar-acc__eyebrow {
     display: block;
-    font-size: 0.7rem;
+    font-size: 11px;
     font-weight: 500;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #666666;
+    color: var(--acc-muted);
     margin-bottom: 6px;
   }
 
@@ -2126,18 +2299,18 @@
     align-items: baseline;
     gap: 0.28em;
     margin: 0 0 8px;
-    font-size: 1.5rem;
+    font-family: var(--acc-font-heading);
+    font-size: clamp(1.325rem, 4.4vw, 1.625rem);
     font-weight: 500;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
     line-height: 1.25;
   }
 
-  /* NAZAR logo inside headings and brand labels: sized to the text, coloured by it */
   .nazar-acc__title-logo {
     display: inline-block;
-    height: 0.72em;
+    height: 0.7em;
     width: auto;
-    vertical-align: -0.03em;
+    vertical-align: -0.02em;
     transform: translateY(0.02em);
     flex-shrink: 0;
   }
@@ -2152,7 +2325,8 @@
 
   .nazar-acc__auth-sub {
     margin: 0 0 20px;
-    font-size: 0.84rem;
+    font-size: 13.5px;
+    font-weight: 400;
     color: #555555;
     line-height: 1.5;
   }
@@ -2161,33 +2335,42 @@
   .nazar-acc__profile-form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
   }
 
   .nazar-acc__form label,
   .nazar-acc__field label {
-    font-size: 0.72rem;
+    font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #444444;
+    color: #4a4a4a;
   }
 
   .nazar-acc__phone-box {
     display: flex;
     align-items: stretch;
     border: 1px solid #d4d4d4;
-    height: 44px;
+    border-radius: var(--acc-radius-sm);
+    height: 46px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .nazar-acc__phone-box:focus-within {
+    border-color: #111111;
+    box-shadow: 0 0 0 1px #111111;
   }
 
   .nazar-acc__phone-box span {
     display: inline-flex;
     align-items: center;
     padding: 0 12px;
-    background: #fafafa;
-    border-right: 1px solid #e5e5e5;
-    font-size: 0.875rem;
+    background: var(--acc-surface-soft);
+    border-right: 1px solid var(--acc-line);
+    font-size: 14px;
     font-weight: 500;
+    color: var(--acc-ink);
   }
 
   .nazar-acc__phone-box input,
@@ -2197,97 +2380,84 @@
     height: 44px;
     padding: 0 12px;
     border: 1px solid #d4d4d4;
-    font-size: 0.875rem;
+    border-radius: var(--acc-radius-sm);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--acc-ink);
     background: #ffffff;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .nazar-acc__form > input:focus,
+  .nazar-acc__field input:focus {
+    border-color: #111111;
+    box-shadow: 0 0 0 1px #111111;
+  }
+
+  .nazar-acc__field input:disabled {
+    background: #f5f5f5;
+    color: #555555;
+    cursor: not-allowed;
   }
 
   .nazar-acc__phone-box input {
     border: 0;
+    border-radius: 0;
     height: 100%;
+    box-shadow: none;
   }
 
   .nazar-acc__submit {
     margin-top: 6px;
     width: 100%;
-    height: 46px;
-    font-size: 0.78rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    min-height: 48px;
   }
 
   .nazar-acc__terms {
     margin: 16px 0 0;
-    font-size: 0.72rem;
+    font-size: 12px;
     color: #777777;
+    line-height: 1.45;
   }
 
   .nazar-acc__err {
     margin: 0;
-    font-size: 0.78rem;
-    color: #8c2d2d;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: #9b1c1c;
+    line-height: 1.4;
   }
 
   .nazar-acc__preview-hint {
     padding: 10px 12px;
     background: #f7f7f7;
-    border: 1px solid #e5e5e5;
-    font-size: 0.8125rem;
+    border: 1px solid var(--acc-line);
+    border-radius: var(--acc-radius-sm);
+    font-size: 13px;
     margin: 0 0 16px;
   }
 
-  .nazar-acc__divider {
+  /* ==========================================================================
+     Signed-In Dashboard Hub & Banner
+     ========================================================================== */
+  .nazar-acc__hub {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 18px 0 12px;
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    color: #888888;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    max-width: 100%;
   }
 
-  .nazar-acc__divider::before,
-  .nazar-acc__divider::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: #ececec;
-  }
-
-  .nazar-acc__alt-btn,
-  .nazar-acc__btn-outline {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 38px;
-    padding: 0 16px;
-    border: 1px solid #d4d4d4;
-    background: #ffffff;
-    color: #111111;
-    font-size: 0.75rem;
-    font-weight: 500;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .nazar-acc__alt-btn {
-    width: 100%;
-    height: 42px;
-  }
-
-  .nazar-acc__btn-outline:hover,
-  .nazar-acc__alt-btn:hover {
-    border-color: #111111;
-  }
-
-  /* Signed-In Snitch Dashboard */
   .nazar-acc__banner {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 20px;
-    padding: 22px 24px;
+    padding: 24px 28px;
+    border-radius: var(--acc-radius);
     background: #111111;
     color: #ffffff;
   }
@@ -2296,16 +2466,25 @@
     display: flex;
     align-items: center;
     gap: 16px;
+    min-width: 0;
+    flex: 1 1 240px;
+  }
+
+  .nazar-acc__banner-left > div {
+    min-width: 0;
+    flex: 1;
   }
 
   .nazar-acc__avatar {
-    width: 48px;
-    height: 48px;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
     display: grid;
     place-items: center;
     background: #ffffff;
     color: #111111;
-    font-size: 0.9375rem;
+    font-family: var(--acc-font-heading);
+    font-size: 16px;
     font-weight: 500;
     letter-spacing: 0.04em;
     flex-shrink: 0;
@@ -2313,49 +2492,62 @@
 
   .nazar-acc__banner-tag {
     display: block;
-    font-size: 0.65rem;
+    font-size: 10.5px;
+    font-weight: 500;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.65);
+    color: rgb(255 255 255 / 0.65);
   }
 
   .nazar-acc__banner-name {
     margin: 2px 0 0;
-    font-size: 1.25rem;
+    font-family: var(--acc-font-heading);
+    font-size: clamp(1.125rem, 3.8vw, 1.375rem);
     font-weight: 500;
+    line-height: 1.25;
     color: #ffffff;
+    overflow-wrap: anywhere;
   }
 
   .nazar-acc__banner-phone {
     margin: 2px 0 0;
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.78);
+    font-size: 13px;
+    font-weight: 400;
+    color: rgb(255 255 255 / 0.78);
+    overflow-wrap: anywhere;
   }
 
   .nazar-acc__banner-stats {
     display: grid;
-    grid-template-columns: repeat(3, minmax(72px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(84px, 1fr));
+    gap: 10px;
   }
 
   .nazar-acc__stat {
-    padding: 10px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 10px 12px;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-radius: var(--acc-radius-sm);
     text-align: center;
   }
 
   .nazar-acc__stat strong {
     display: block;
-    font-size: 1.125rem;
+    font-family: var(--acc-font-heading);
+    font-size: 18px;
     font-weight: 500;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
     color: #ffffff;
   }
 
   .nazar-acc__stat span {
-    font-size: 0.6875rem;
-    color: rgba(255, 255, 255, 0.68);
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 400;
+    color: rgb(255 255 255 / 0.7);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
   }
 
   .nazar-acc__grid {
@@ -2365,526 +2557,97 @@
     min-width: 0;
   }
 
-  @media screen and (min-width: 820px) {
-    .nazar-acc__grid {
-      grid-template-columns: 240px minmax(0, 1fr);
-      align-items: start;
-      gap: 32px;
-    }
-  }
-
   .nazar-acc__content,
   .nazar-acc__panel {
     min-width: 0;
     max-width: 100%;
   }
 
-  .nazar-acc__hub {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    min-width: 0;
-    max-width: 100%;
-  }
-
+  /* Navigation Menu */
   .nazar-acc__sidebar {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  @media screen and (min-width: 820px) {
-    .nazar-acc__sidebar {
-      display: flex;
-      flex-direction: column;
-      border: 1px solid #e6e6e6;
-      gap: 0;
-    }
-  }
-
-  .nazar-acc__tab {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 12px;
-    border: 1px solid #e6e6e6;
-    background: #ffffff;
-    color: #444444;
-    font-size: 0.78rem;
-    font-weight: 400;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  @media screen and (min-width: 820px) {
-    .nazar-acc__tab {
-      padding: 12px 16px;
-      font-size: 0.8125rem;
-      border: 0;
-      border-bottom: 1px solid #f0f0f0;
-      border-left: 2px solid transparent;
-    }
-
-    .nazar-acc__tab:last-child {
-      border-bottom: 0;
-    }
-  }
-
-  .nazar-acc__tab.is-active {
-    color: #111111;
-    font-weight: 500;
-    background: #fafafa;
-    border-color: #111111;
-  }
-
-  @media screen and (min-width: 820px) {
-    .nazar-acc__tab.is-active {
-      border-bottom-color: #f0f0f0;
-      border-left-color: #111111;
-    }
-  }
-
-  .nazar-acc__tab--logout {
-    color: #8c2d2d;
-    grid-column: 1 / -1;
-  }
-
-  .nazar-acc__tab-count {
-    font-size: 0.72rem;
-    padding: 1px 7px;
-    border: 1px solid #e2e2e2;
-    background: #ffffff;
-  }
-
-  .nazar-acc__panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-  }
-
-  .nazar-acc__head-links {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-
-  .nazar-acc__panel-head h2 {
-    margin: 0;
-    font-size: 1.0625rem;
-    font-weight: 500;
-  }
-
-  .nazar-acc__link-btn {
-    border: 0;
-    background: transparent;
-    padding: 0;
-    color: #111111;
-    font-size: 0.78rem;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .nazar-acc__empty {
-    padding: 44px 20px;
-    border: 1px solid #ececec;
-    background: #fafafa;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .nazar-acc__empty .button {
-    width: fit-content;
-    padding: 0 24px;
-    height: 44px;
-  }
-
-  .nazar-acc__empty h3 {
-    margin: 0 0 6px;
-    font-size: 1rem;
-    font-weight: 500;
-  }
-
-  .nazar-acc__empty p {
-    margin: 0 0 16px;
-    color: #555555;
-    font-size: 0.84rem;
-  }
-
-  .nazar-acc__orders {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .nazar-acc__addresses {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  @media screen and (min-width: 650px) {
-    .nazar-acc__addresses {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  .nazar-acc__order-card,
-  .nazar-acc__addr-card,
-  .nazar-acc__profile-card {
-    border: 1px solid #e6e6e6;
-    padding: 18px;
-    background: #ffffff;
-  }
-
-  .nazar-acc__order-top,
-  .nazar-acc__addr-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #f2f2f2;
-  }
-
-  .nazar-acc__order-top strong {
-    display: block;
-    font-size: 0.9375rem;
-    font-weight: 500;
-  }
-
-  .nazar-acc__order-top span {
-    font-size: 0.78rem;
-    color: #666666;
-  }
-
-  .nazar-acc__status {
-    padding: 3px 9px;
-    border: 1px solid #d4d4d4;
-    font-size: 0.72rem;
-    font-weight: 500;
-    color: #1c4e2a;
-    background: #f5f9f6;
-  }
-
-  .nazar-acc__status.is-cancelled {
-    color: #777777;
-    background: #f5f5f5;
-  }
-
-  .nazar-acc__order-items {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding-block: 12px;
-  }
-
-  .nazar-acc__order-item {
-    display: grid;
-    grid-template-columns: 60px 1fr auto;
-    gap: 12px;
-    align-items: center;
-    font-size: 0.8125rem;
-  }
-
-  .nazar-acc__order-item img {
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    background: #f7f6f4;
-  }
-
-  .nazar-acc__order-item-name {
-    display: block;
-    color: #111111;
-    font-weight: 500;
-    text-decoration: none;
-  }
-
-  .nazar-acc__order-item span {
-    font-size: 0.75rem;
-    color: #666666;
-  }
-
-  .nazar-acc__order-foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 12px;
-    padding-top: 12px;
-    border-top: 1px solid #f2f2f2;
-  }
-
-  .nazar-acc__order-ship {
-    font-size: 0.78rem;
-    color: #555555;
-  }
-
-  .nazar-acc__order-ship strong {
-    font-weight: 500;
-    color: #111111;
-  }
-
-  .nazar-acc__order-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .nazar-acc__order-right strong {
-    font-weight: 500;
-  }
-
-  .nazar-acc__order-btns {
-    display: inline-flex;
-    gap: 6px;
-  }
-
-  .nazar-acc__mini-btn {
-    padding: 6px 12px;
-    border: 1px solid #d4d4d4;
-    background: #ffffff;
-    color: #111111;
-    font-size: 0.72rem;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .nazar-acc__mini-btn:hover {
-    border-color: #111111;
-  }
-
-  .nazar-acc__addr-form {
-    padding: 18px;
-    border: 1px solid #e5e5e5;
-    background: #fafafa;
-    margin-bottom: 16px;
-  }
-
-  .nazar-acc__fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-
-  .nazar-acc__field {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .nazar-acc__field--half {
-    grid-column: span 1;
-  }
-
-  .nazar-acc__addr-actions {
-    display: flex;
-    gap: 10px;
-  }
-
-  .nazar-acc__addr-card p {
-    margin: 6px 0 0;
-    font-size: 0.8125rem;
-    color: #555555;
-  }
-
-  .nazar-acc__addr-phone {
-    color: #111111;
-  }
-
-  .nazar-acc__addr-foot {
-    display: flex;
-    gap: 14px;
-    margin-top: 14px;
-    padding-top: 10px;
-    border-top: 1px solid #f2f2f2;
-  }
-
-  .nazar-acc__default-tag {
-    padding: 2px 8px;
-    border: 1px solid #111111;
-    font-size: 0.6875rem;
-    font-weight: 500;
-  }
-
-  .nazar-acc__profile-submit {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .nazar-acc__saved-msg {
-    font-size: 0.8125rem;
-    color: #1c4e2a;
-  }
-
-  .nazar-acc__shopify-box {
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid #ececec;
-    font-size: 0.8125rem;
-    color: #555555;
-  }
-
-  .nazar-acc__wl-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  @media screen and (min-width: 750px) {
-    .nazar-acc__wl-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  .nazar-acc__wl-card {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .nazar-acc__wl-img {
-    display: block;
-    aspect-ratio: 4 / 5;
-    background: #f7f6f4;
-    overflow: hidden;
-  }
-
-  .nazar-acc__wl-img img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-
-  .nazar-acc__wl-title {
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: #111111;
-    text-decoration: none;
-  }
-
-  .nazar-acc__wl-price {
-    font-size: 0.8125rem;
-    color: #444444;
-  }
-
-  /* ================= Redesign (menu, panels, orders, dialog) ================= */
-  .nazar-acc {
-    font-family: var(--nz-font, var(--font-body--family));
-  }
-
-  /* Banner */
-  .nazar-acc .nazar-acc__banner {
-    padding: 24px 28px;
-    border-radius: 4px;
-  }
-
-  .nazar-acc .nazar-acc__avatar {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    font-size: 16px;
-    font-weight: 600;
-  }
-
-  .nazar-acc .nazar-acc__banner-name {
-    font-size: 20px;
-  }
-
-  .nazar-acc .nazar-acc__banner-stats {
-    grid-template-columns: repeat(3, minmax(84px, 1fr));
-    gap: 10px;
-  }
-
-  .nazar-acc .nazar-acc__stat {
-    padding: 10px 12px;
-    border-radius: 4px;
-  }
-
-  /* Menu */
-  .nazar-acc .nazar-acc__sidebar {
     display: flex;
     flex-direction: column;
     gap: 0;
-    border: 1px solid #e8e8e8;
-    border-radius: 4px;
+    border: 1px solid var(--acc-line);
+    border-radius: var(--acc-radius);
     overflow: hidden;
-    background: #ffffff;
+    background: var(--acc-surface);
   }
 
-  .nazar-acc .nazar-acc__tab {
+  .nazar-acc__tab {
     display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) auto auto;
+    grid-template-columns: 22px minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 14px;
-    min-height: 64px;
+    min-height: 62px;
     padding: 12px 16px;
     border: 0;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--acc-line-soft);
     border-left: 2px solid transparent;
-    background: #ffffff;
-    color: #111111;
+    background: var(--acc-surface);
+    color: var(--acc-ink);
+    font-family: inherit;
     font-size: 14px;
     font-weight: 500;
     text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color 0.15s ease;
   }
 
-  .nazar-acc .nazar-acc__tab:last-child {
+  .nazar-acc__tab:last-child {
     border-bottom: 0;
   }
 
-  .nazar-acc .nazar-acc__tab:hover {
-    background: #fafafa;
+  .nazar-acc__tab:hover {
+    background: var(--acc-surface-soft);
   }
 
-  .nazar-acc .nazar-acc__tab-icon {
+  .nazar-acc__tab-icon {
     color: #333333;
   }
 
-  .nazar-acc .nazar-acc__tab-label {
+  .nazar-acc__tab-label {
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: inherit;
   }
 
-  .nazar-acc .nazar-acc__tab-label small {
+  .nazar-acc__tab-label small {
     font-size: 12px;
     font-weight: 400;
-    color: #8a8a8a;
+    line-height: 1.35;
+    color: #757575;
   }
 
-  .nazar-acc .nazar-acc__tab-count {
+  .nazar-acc__tab-count {
     min-width: 26px;
-    padding: 2px 8px;
-    border: 0;
+    padding: 2px 9px;
     border-radius: 999px;
-    background: #f1f1f1;
+    background: #f2f2f2;
+    color: #222222;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     text-align: center;
   }
 
-  .nazar-acc .nazar-acc__tab-chev {
+  .nazar-acc__tab-chev {
     color: #9a9a9a;
   }
 
-  .nazar-acc .nazar-acc__tab--logout {
-    grid-template-columns: 24px minmax(0, 1fr);
+  .nazar-acc__tab--logout {
+    grid-template-columns: 22px minmax(0, 1fr);
     color: #b3261e;
   }
 
-  .nazar-acc .nazar-acc__tab--logout .nazar-acc__tab-icon {
+  .nazar-acc__tab--logout .nazar-acc__tab-icon {
     color: #b3261e;
   }
 
@@ -2892,52 +2655,63 @@
     display: none;
   }
 
-  /* Desktop: sidebar + panel, active item marked */
   @media screen and (min-width: 820px) {
-    .nazar-acc .nazar-acc__grid {
+    .nazar-acc__hub {
+      gap: 24px;
+    }
+
+    .nazar-acc__grid {
       grid-template-columns: 300px minmax(0, 1fr);
+      align-items: start;
       gap: 36px;
     }
 
-    .nazar-acc .nazar-acc__sidebar {
+    .nazar-acc__sidebar {
       position: sticky;
       top: calc(var(--header-height, 0px) + 16px);
     }
 
-    .nazar-acc .nazar-acc__tab.is-active {
-      background: #fafafa;
+    .nazar-acc__tab.is-active {
+      background: var(--acc-surface-soft);
       border-left-color: #111111;
     }
   }
 
-  /* Phone: menu first, then one panel at a time with a Back button */
   @media screen and (max-width: 819px) {
-    .nazar-acc {
-      padding-block: 16px 48px;
-    }
-
-    .nazar-acc .nazar-acc__banner {
+    .nazar-acc__banner {
       flex-direction: column;
       align-items: stretch;
-      gap: 18px;
-      padding: 20px;
+      gap: 16px;
+      padding: 18px 16px;
     }
 
-    .nazar-acc .nazar-acc__banner-stats {
+    .nazar-acc__avatar {
+      width: 48px;
+      height: 48px;
+      font-size: 15px;
+    }
+
+    .nazar-acc__banner-stats {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
     }
 
-    .nazar-acc .nazar-acc__stat strong {
-      font-size: 18px;
+    .nazar-acc__stat {
+      padding: 10px 6px;
     }
 
-    .nazar-acc .nazar-acc__stat span {
+    .nazar-acc__stat strong {
+      font-size: 17px;
+    }
+
+    .nazar-acc__stat span {
       font-size: 10px;
     }
 
-    .nazar-acc .nazar-acc__tab.is-active {
-      background: #ffffff;
-      border-left-color: transparent;
+    .nazar-acc__tab {
+      min-height: 58px;
+      padding: 12px 14px;
+      gap: 12px;
     }
 
     .nazar-acc__hub:not(.is-panel-open) .nazar-acc__content {
@@ -2954,36 +2728,55 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      margin: 0 0 16px -4px;
-      padding: 6px 4px;
+      min-height: 40px;
+      margin: 0 0 10px -4px;
+      padding: 6px 10px 6px 4px;
       border: 0;
       background: none;
-      color: #111111;
+      color: var(--acc-ink);
+      font-family: inherit;
       font-size: 14px;
       font-weight: 500;
       cursor: pointer;
-    }
-
-    .nazar-acc .nazar-acc__panel-head {
-      flex-wrap: wrap;
-      gap: 10px;
+      -webkit-tap-highlight-color: transparent;
     }
   }
 
-  /* Panel heading */
-  .nazar-acc .nazar-acc__panel-head h2 {
+  /* Panel Headers & Empty States */
+  .nazar-acc__panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin-bottom: 16px;
+  }
+
+  .nazar-acc__panel-head h2 {
+    margin: 0;
+    font-family: var(--acc-font-heading);
     font-size: 18px;
-    font-weight: 600;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
   }
 
-  /* Empty states */
-  .nazar-acc .nazar-acc__empty {
+  @media screen and (min-width: 820px) {
+    .nazar-acc__panel-head h2 {
+      font-size: 20px;
+    }
+  }
+
+  .nazar-acc__empty {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     padding: 40px 20px;
-    border-radius: 4px;
+    border: 1px solid var(--acc-line);
+    border-radius: var(--acc-radius);
+    background: var(--acc-surface-soft);
     text-align: center;
   }
 
@@ -2991,43 +2784,48 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 60px;
-    height: 60px;
+    width: 56px;
+    height: 56px;
     margin-bottom: 4px;
     border-radius: 50%;
     background: #ffffff;
-    border: 1px solid #e6e6e6;
-    color: #111111;
+    border: 1px solid var(--acc-line);
+    color: var(--acc-ink);
   }
 
-  .nazar-acc .nazar-acc__empty h3 {
+  .nazar-acc__empty h3 {
     margin: 0;
+    font-family: var(--acc-font-heading);
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 500;
+    line-height: 1.35;
   }
 
-  .nazar-acc .nazar-acc__empty p {
-    margin: 0 0 8px;
-    font-size: 13px;
-    color: #6b6b6b;
+  .nazar-acc__empty p {
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    color: var(--acc-muted);
+    max-width: 34ch;
   }
 
-  /* Orders: collapsible cards */
-  .nazar-acc .nazar-acc__orders {
+  /* ==========================================================================
+     Orders List Cards
+     ========================================================================== */
+  .nazar-acc__orders {
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
 
   .nz-order {
-    border: 1px solid #e8e8e8;
-    border-radius: 4px;
-    background: #ffffff;
+    border: 1px solid var(--acc-line);
+    border-radius: var(--acc-radius);
+    background: var(--acc-surface);
     overflow: hidden;
   }
 
   .nz-order[open] {
-    border-color: #cfcfcf;
+    border-color: #cccccc;
   }
 
   .nz-order__summary {
@@ -3038,6 +2836,7 @@
     padding: 14px 16px;
     cursor: pointer;
     list-style: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .nz-order__summary::-webkit-details-marker {
@@ -3050,12 +2849,15 @@
   }
 
   .nz-order__thumbs img,
-  .nz-order__more {
+  .nz-order__more,
+  .nz-order__thumb-ph {
     width: 40px;
     height: 50px;
     object-fit: cover;
     border: 2px solid #ffffff;
+    border-radius: 3px;
     background: #f3f3f3;
+    flex-shrink: 0;
   }
 
   .nz-order__thumbs > * + * {
@@ -3067,7 +2869,7 @@
     align-items: center;
     justify-content: center;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
     color: #555555;
   }
 
@@ -3080,13 +2882,15 @@
 
   .nz-order__id {
     font-size: 14px;
-    font-weight: 600;
-    color: #111111;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--acc-ink);
   }
 
   .nz-order__date {
     font-size: 12px;
-    color: #6b6b6b;
+    font-weight: 400;
+    color: var(--acc-muted);
   }
 
   .nz-order__right {
@@ -3097,23 +2901,29 @@
   }
 
   .nz-order__status {
-    padding: 2px 8px;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
     border-radius: 999px;
     background: #e8f5ec;
     color: #1d6b3a;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
+    line-height: 1.25;
     white-space: nowrap;
   }
 
-  .nz-order.is-cancelled .nz-order__status {
+  .nz-order.is-cancelled .nz-order__status,
+  .nz-order__status.is-cancelled {
     background: #fdecea;
     color: #b3261e;
   }
 
   .nz-order__total {
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--acc-ink);
   }
 
   .nz-order__chev {
@@ -3128,7 +2938,7 @@
 
   .nz-order__body {
     padding: 4px 16px 16px;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--acc-line-soft);
   }
 
   .nz-order__items {
@@ -3139,16 +2949,18 @@
   .nz-order__item {
     display: grid;
     grid-template-columns: 56px minmax(0, 1fr) auto;
-    align-items: center;
+    align-items: start;
     gap: 12px;
     padding: 12px 0;
     border-bottom: 1px solid #f3f3f3;
   }
 
-  .nz-order__item img {
+  .nz-order__item img,
+  .nz-order__item-ph {
     width: 56px;
     height: 70px;
     object-fit: cover;
+    border-radius: 3px;
     background: #f3f3f3;
   }
 
@@ -3160,22 +2972,33 @@
   }
 
   .nz-order__item-info a {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    color: #111111;
-    font-size: 13px;
+    color: var(--acc-ink);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.35;
     text-decoration: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+
+  .nz-order__item-info a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .nz-order__item-info span {
     font-size: 12px;
-    color: #6b6b6b;
+    font-weight: 400;
+    color: var(--acc-muted);
   }
 
   .nz-order__item strong {
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 13.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .nz-order__info {
@@ -3186,19 +3009,39 @@
 
   .nz-order__info div {
     display: grid;
-    grid-template-columns: 110px minmax(0, 1fr);
+    grid-template-columns: 108px minmax(0, 1fr);
     gap: 12px;
+    align-items: baseline;
   }
 
   .nz-order__info dt {
     font-size: 12px;
-    color: #6b6b6b;
+    font-weight: 400;
+    color: var(--acc-muted);
   }
 
   .nz-order__info dd {
     margin: 0;
     font-size: 13px;
-    color: #111111;
+    font-weight: 400;
+    color: var(--acc-text);
+    overflow-wrap: anywhere;
+  }
+
+  .nz-order__addr-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #eef6f0;
+    color: #1d6b3a;
+    font-size: 11px;
+    font-weight: 500;
+    vertical-align: middle;
+  }
+
+  .nz-order__addr-missing {
+    color: var(--acc-muted);
   }
 
   .nz-order__actions {
@@ -3206,18 +3049,20 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 16px;
+    gap: 10px;
     margin-top: 16px;
   }
 
   .nz-orders__more-btn {
     align-self: center;
     margin-top: 4px;
-    padding: 10px 20px;
+    min-height: 40px;
+    padding: 0 20px;
     border: 1px solid #111111;
-    border-radius: 2px;
+    border-radius: var(--acc-radius-sm);
     background: #ffffff;
     color: #111111;
+    font-family: inherit;
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -3226,24 +3071,37 @@
   @media screen and (max-width: 559px) {
     .nz-order__summary {
       grid-template-columns: auto minmax(0, 1fr) 18px;
-      gap: 12px;
+      gap: 10px 12px;
       padding: 12px;
+    }
+
+    .nz-order__thumbs {
+      grid-row: 1 / 3;
+    }
+
+    .nz-order__thumbs img,
+    .nz-order__more,
+    .nz-order__thumb-ph {
+      width: 38px;
+      height: 48px;
+    }
+
+    .nz-order__thumbs > * + * {
+      margin-left: -16px;
     }
 
     .nz-order__right {
       grid-column: 2;
       grid-row: 2;
       flex-direction: row;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 6px 10px;
     }
 
     .nz-order__chev {
       grid-column: 3;
-      grid-row: 1 / 3;
-    }
-
-    .nz-order__thumbs {
       grid-row: 1 / 3;
     }
 
@@ -3252,116 +3110,255 @@
     }
 
     .nz-order__info div {
-      grid-template-columns: 90px minmax(0, 1fr);
+      grid-template-columns: 86px minmax(0, 1fr);
+      gap: 8px;
     }
 
     .nz-order__actions {
       justify-content: stretch;
+      gap: 8px;
     }
 
-    .nz-order__actions > * {
-      flex: 1;
+    .nz-order__actions .nazar-acc__btn-outline {
+      flex: 1 1 calc(50% - 4px);
+      min-width: 120px;
+    }
+
+    .nz-order__actions .nazar-acc__btn-text-danger {
+      flex: 1 1 100%;
     }
   }
 
-  /* Buttons */
-  .nazar-acc .nazar-acc__btn-outline {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 40px;
-    padding: 0 18px;
-    border: 1px solid #111111;
-    border-radius: 2px;
-    background: #ffffff;
-    color: #111111;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
+  /* ==========================================================================
+     Saved Addresses, Profile & Wishlist Panels
+     ========================================================================== */
+  .nazar-acc__addresses {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
 
-  .nazar-acc__btn-danger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 40px;
-    padding: 0 18px;
-    border: 1px solid #b3261e;
-    border-radius: 2px;
-    background: #b3261e;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
+  @media screen and (min-width: 650px) {
+    .nazar-acc__addresses {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
   }
 
-  .nazar-acc__btn-text-danger {
-    min-height: 40px;
-    padding: 0 6px;
-    border: 0;
-    background: none;
-    color: #b3261e;
-    font-size: 13px;
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    cursor: pointer;
+  .nazar-acc__addr-card,
+  .nazar-acc__profile-card {
+    border: 1px solid var(--acc-line);
+    border-radius: var(--acc-radius);
+    padding: 16px;
+    background: var(--acc-surface);
   }
 
-  .nazar-acc .nazar-acc__link-btn--danger {
-    color: #b3261e;
+  @media screen and (min-width: 750px) {
+    .nazar-acc__addr-card,
+    .nazar-acc__profile-card {
+      padding: 18px;
+    }
   }
 
-  /* Addresses */
-  .nazar-acc__form-title {
-    margin: 0 0 14px;
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .nazar-acc .nazar-acc__addr-card {
+  .nazar-acc__addr-card {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 16px;
-    border: 1px solid #e8e8e8;
-    border-radius: 4px;
   }
 
-  .nazar-acc .nazar-acc__addr-card.is-default {
+  .nazar-acc__addr-card.is-default {
     border-color: #111111;
+  }
+
+  .nazar-acc__addr-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 6px;
   }
 
   .nazar-acc__addr-label {
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #6b6b6b;
+    color: var(--acc-muted);
+  }
+
+  .nazar-acc__default-tag {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #f1f1f1;
+    color: #222222;
+    font-size: 11px;
+    font-weight: 500;
   }
 
   .nazar-acc__addr-name {
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--acc-ink);
   }
 
-  .nazar-acc .nazar-acc__addr-card p {
+  .nazar-acc__addr-card p {
     margin: 0;
     font-size: 13px;
+    font-weight: 400;
     line-height: 1.5;
-    color: #333333;
+    color: #444444;
+    overflow-wrap: anywhere;
   }
 
-  .nazar-acc .nazar-acc__addr-foot {
+  .nazar-acc__addr-phone {
+    color: var(--acc-ink);
+    font-weight: 500;
+    padding-top: 2px;
+  }
+
+  .nazar-acc__addr-foot {
     display: flex;
     flex-wrap: wrap;
-    gap: 18px;
+    align-items: center;
+    gap: 8px 18px;
     margin-top: 10px;
     padding-top: 10px;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--acc-line-soft);
   }
 
-  /* Confirm dialog — solid white card, centred, nothing from the page shows through */
+  .nazar-acc__addr-foot .nazar-acc__link-btn {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .nazar-acc__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+    margin-bottom: 16px;
+  }
+
+  .nazar-acc__field {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .nazar-acc__field--half {
+    grid-column: span 1;
+  }
+
+  @media screen and (max-width: 599px) {
+    .nazar-acc__fields {
+      grid-template-columns: 1fr;
+    }
+
+    .nazar-acc__field--half {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .nazar-acc__profile-submit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  @media screen and (max-width: 559px) {
+    .nazar-acc__profile-submit .button {
+      width: 100%;
+    }
+  }
+
+  .nazar-acc__saved-msg {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1c4e2a;
+  }
+
+  /* Wishlist */
+  .nazar-acc__wl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .nazar-acc__wl-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px 16px;
+    }
+  }
+
+  .nazar-acc__wl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .nazar-acc__wl-img {
+    display: block;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--acc-radius-sm);
+    border: 1px solid #efefef;
+    background: #f7f6f4;
+    overflow: hidden;
+  }
+
+  .nazar-acc__wl-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .nazar-acc__wl-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.7em;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--acc-ink);
+    text-decoration: none;
+  }
+
+  .nazar-acc__wl-price {
+    font-size: 13.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--acc-ink);
+  }
+
+  .nazar-acc__mini-btn {
+    margin-top: auto;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid #d4d4d4;
+    border-radius: var(--acc-radius-sm);
+    background: #ffffff;
+    color: #111111;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nazar-acc__mini-btn:hover {
+    border-color: #111111;
+  }
+
+  /* ==========================================================================
+     Confirm Dialog (Cancel Order / Delete Address / Sign Out)
+     ========================================================================== */
   .nazar-acc__confirm {
     position: fixed;
     inset: 0;
@@ -3372,12 +3369,9 @@
     margin: auto;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: 10px;
     background: #ffffff !important;
-    color: #111111;
-    opacity: 1 !important;
-    filter: none !important;
-    transform: none;
+    color: var(--acc-ink);
     box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
     overflow: hidden;
     isolation: isolate;
@@ -3389,7 +3383,6 @@
 
   .nazar-acc__confirm::backdrop {
     background: rgb(17 17 17 / 0.55);
-    backdrop-filter: none;
   }
 
   .nazar-acc__confirm-card {
@@ -3403,15 +3396,17 @@
 
   .nazar-acc__confirm-card h3 {
     margin: 0;
+    font-family: var(--acc-font-heading);
     font-size: 17px;
     font-weight: 500;
     line-height: 1.35;
-    color: #111111;
+    color: var(--acc-ink);
   }
 
   .nazar-acc__confirm-card p {
     margin: 0;
     font-size: 14px;
+    font-weight: 400;
     line-height: 1.5;
     color: #555555;
   }
@@ -3433,13 +3428,13 @@
     .nazar-acc__confirm {
       inset: auto 0 0 0;
       width: 100%;
-      max-height: 85vh;
+      max-height: 85dvh;
       margin: 0;
-      border-radius: 14px 14px 0 0;
+      border-radius: 16px 16px 0 0;
     }
 
     .nazar-acc__confirm-card {
-      padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
+      padding: 22px 16px max(18px, env(safe-area-inset-bottom));
     }
 
     .nazar-acc__confirm-actions {
@@ -3451,272 +3446,259 @@
     }
   }
 
-  /* ===== Lighter type: fewer bold weights, mobile-friendly ===== */
-  .nazar-acc .nazar-acc__panel-head h2 {
-    font-size: 17px;
+  /* ==========================================================================
+     Order Details Modal & Address Modal (.nz-od-dialog / .nz-addr-dialog)
+     ========================================================================== */
+  html.nz-od-open,
+  html.nz-od-open body {
+    overflow: hidden;
+  }
+
+  .nz-od-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--acc-line);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--acc-ink);
+    width: min(880px, calc(100vw - 32px));
+    max-width: 880px;
+    height: fit-content;
+    max-height: min(90dvh, 860px);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.22);
+    overflow: hidden;
+  }
+
+  .nz-addr-dialog {
+    width: min(540px, calc(100vw - 32px));
+    max-width: 540px;
+  }
+
+  .nz-addr-dialog__form {
+    margin: 0;
+    width: 100%;
+  }
+
+  .nz-addr-dialog .nazar-acc__fields {
+    margin-bottom: 0;
+  }
+
+  .nz-od-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nz-od-dialog:not([open]) {
+    display: none;
+  }
+
+  .nz-od-dialog::backdrop {
+    background: rgb(17 17 17 / 0.56);
+    backdrop-filter: blur(2px);
+  }
+
+  .nz-od-dialog__shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    max-height: min(90dvh, 860px);
+    background: #ffffff;
+  }
+
+  .nz-od-dialog__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px 24px;
+    border-bottom: 1px solid #ececec;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .nz-od__head-main {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .nz-od__eyebrow {
+    display: block;
+    font-size: 10.5px;
     font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--acc-muted);
+    margin-bottom: 4px;
   }
 
-  .nazar-acc .nazar-acc__panel-head .nazar-acc__link-btn {
-    font-size: 13px;
+  .nz-od__title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
   }
 
-  .nazar-acc .nazar-acc__btn-outline {
-    min-height: 38px;
-    padding: 0 14px;
-    font-size: 13px;
-    font-weight: 400;
-  }
-
-  .nz-order__id {
-    font-size: 14px;
+  .nz-od__title {
+    margin: 0;
+    font-family: var(--acc-font-heading);
+    font-size: 20px;
     font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--acc-ink);
   }
 
-  .nz-order__total {
-    font-size: 14px;
-    font-weight: 500;
+  .nz-od__badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
   }
 
-  .nz-order__status {
-    padding: 2px 8px;
-    font-size: 11px;
-    font-weight: 500;
-  }
-
-  .nz-order__item-info a,
-  .nz-order__item strong {
-    font-weight: 400;
-  }
-
-  .nz-order__info dd {
-    color: #333333;
-  }
-
-  .nazar-acc__addr-label {
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    color: #8a8a8a;
-  }
-
-  .nazar-acc__addr-name {
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-  .nazar-acc .nazar-acc__addr-card {
-    gap: 3px;
-  }
-
-  .nazar-acc .nazar-acc__addr-card.is-default {
-    border-color: #cfcfcf;
-  }
-
-  .nazar-acc .nazar-acc__addr-top {
-    padding-bottom: 6px;
-    border-bottom: 0;
-  }
-
-  .nazar-acc .nazar-acc__default-tag {
-    padding: 2px 8px;
-    border: 0;
+  .nz-od__pay-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
     border-radius: 999px;
-    background: #f1f1f1;
+    background: #f2f2f2;
     color: #333333;
     font-size: 11px;
     font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
   }
 
-  .nazar-acc .nazar-acc__addr-foot {
-    gap: 16px;
-    font-size: 13px;
-  }
-
-  .nazar-acc .nazar-acc__tab {
+  .nz-od__subtitle {
+    margin: 5px 0 0;
+    font-size: 12.5px;
     font-weight: 400;
+    color: var(--acc-muted);
+    line-height: 1.4;
   }
 
-  .nazar-acc .nazar-acc__tab-count {
-    font-weight: 500;
+  .nz-od-dialog__close {
+    appearance: none;
+    background: var(--acc-surface-soft);
+    border: 1px solid #e4e4e4;
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--acc-ink);
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
 
-  @media screen and (max-width: 819px) {
-    .nazar-acc .nazar-acc__panel-head {
-      align-items: center;
-      margin-bottom: 14px;
-    }
-
-    .nazar-acc .nazar-acc__panel-head h2 {
-      font-size: 16px;
-    }
-
-    .nazar-acc__back {
-      font-weight: 400;
-    }
-
-    .nz-order__summary {
-      gap: 10px 12px;
-    }
-
-    .nz-order__id,
-    .nz-order__total {
-      font-size: 13px;
-    }
-
-    .nz-order__date {
-      font-size: 12px;
-    }
-
-    .nz-order__thumbs img,
-    .nz-order__more {
-      width: 36px;
-      height: 45px;
-    }
-
-    .nz-order__thumbs > * + * {
-      margin-left: -16px;
-    }
+  .nz-od-dialog__close:hover,
+  .nz-od-dialog__close:focus-visible {
+    background: #efefef;
+    border-color: #111111;
   }
 
-  /* ===== Order Address Tag & Complete Order Detail View ===== */
-  .nz-order__addr-tag {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: #eef6f0;
-    color: #1d6b3a;
-    font-size: 11px;
-    font-weight: 500;
-    vertical-align: middle;
-  }
-
-  .nz-order__addr-missing {
-    color: #6b6b6b;
-  }
-
-  .nz-order-detail {
+  .nz-od-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 20px 24px;
     display: flex;
     flex-direction: column;
     gap: 16px;
   }
 
-  .nz-od__topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .nz-od__back {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 0;
-    border: 0;
-    background: transparent;
-    color: #111111;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .nz-od__back:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
   .nz-od__card {
-    border: 1px solid #e8e8e8;
-    border-radius: 4px;
+    border: 1px solid var(--acc-line);
+    border-radius: var(--acc-radius);
     background: #ffffff;
-    padding: 20px;
+    padding: 18px 20px;
   }
 
-  .nz-od__head-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .nz-od__eyebrow {
-    display: block;
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #6b6b6b;
-    margin-bottom: 4px;
-  }
-
-  .nz-od__title {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    color: #111111;
-  }
-
-  .nz-od__subtitle {
-    margin: 4px 0 0;
-    font-size: 13px;
-    color: #6b6b6b;
-  }
-
-  .nz-od__badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .nz-od__pay-badge {
-    padding: 2px 9px;
-    border-radius: 999px;
-    background: #f3f3f3;
-    color: #333333;
-    font-size: 11px;
-    font-weight: 500;
-  }
-
+  /* Order Progress Stepper */
   .nz-od__steps {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin: 18px 0 0;
-    padding: 16px 0 0;
-    border-top: 1px solid #f0f0f0;
+    gap: 4px;
+    margin: 0;
+    padding: 2px 0 0;
+    border-top: 0;
     list-style: none;
   }
 
   .nz-od__step {
+    position: relative;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
+    text-align: center;
     font-size: 12px;
+    font-weight: 400;
+    line-height: 1.25;
     color: #8a8a8a;
+    min-width: 0;
+  }
+
+  .nz-od__step:not(:first-child)::before,
+  .nz-od__step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 11px;
+    height: 2px;
+    background: #e5e5e5;
+    z-index: 0;
+  }
+
+  .nz-od__step:not(:first-child)::before {
+    left: 0;
+    right: 50%;
+  }
+
+  .nz-od__step:not(:last-child)::after {
+    left: 50%;
+    right: 0;
+  }
+
+  .nz-od__step.is-done:not(:first-child)::before,
+  .nz-od__step.is-passed:not(:last-child)::after {
+    background: #111111;
   }
 
   .nz-od__step.is-done {
-    color: #111111;
+    color: var(--acc-ink);
   }
 
   .nz-od__step.is-current {
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .nz-od__step-dot {
-    width: 22px;
-    height: 22px;
+    position: relative;
+    z-index: 1;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     display: inline-grid;
     place-items: center;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     border: 1px solid #d4d4d4;
     background: #ffffff;
     color: #8a8a8a;
     flex-shrink: 0;
+  }
+
+  .nz-od__header-card {
+    display: flex;
+    flex-direction: column;
   }
 
   .nz-od__step.is-done .nz-od__step-dot {
@@ -3725,10 +3707,15 @@
     color: #ffffff;
   }
 
+  .nz-od__step-label {
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
   .nz-od__cancelled-banner {
-    margin-top: 16px;
+    margin-top: 0;
     padding: 12px 14px;
-    border-radius: 4px;
+    border-radius: var(--acc-radius-sm);
     background: #fdecea;
     color: #8c2d2d;
     display: flex;
@@ -3737,10 +3724,14 @@
     font-size: 13px;
   }
 
+  .nz-od__cancelled-banner strong {
+    font-weight: 500;
+  }
+
   .nz-od__tracking {
     margin-top: 16px;
     padding-top: 14px;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--acc-line-soft);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -3754,12 +3745,17 @@
     gap: 10px;
   }
 
+  .nz-od__tracking-row strong {
+    font-weight: 500;
+  }
+
   .nz-od__muted-label {
     display: block;
     font-size: 11px;
+    font-weight: 500;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #6b6b6b;
+    color: var(--acc-muted);
     margin-bottom: 2px;
   }
 
@@ -3768,17 +3764,25 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid #f0f0f0;
+    gap: 10px 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--acc-line-soft);
     margin-bottom: 14px;
   }
 
   .nz-od__card-head h3 {
     margin: 0;
+    font-family: var(--acc-font-heading);
     font-size: 15px;
-    font-weight: 600;
-    color: #111111;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--acc-ink);
+  }
+
+  .nz-od__card-head .nazar-acc__btn-outline {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
   }
 
   .nz-od__updated-pill {
@@ -3792,6 +3796,7 @@
     font-weight: 500;
   }
 
+  /* Order Detail Items */
   .nz-od__items {
     display: flex;
     flex-direction: column;
@@ -3800,10 +3805,16 @@
   .nz-od__item {
     display: grid;
     grid-template-columns: 72px minmax(0, 1fr) auto;
-    gap: 14px;
-    align-items: center;
-    padding: 12px 0;
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    row-gap: 6px;
+    align-items: start;
+    padding: 14px 0;
     border-bottom: 1px solid #f3f3f3;
+  }
+
+  .nz-od__item:first-child {
+    padding-top: 2px;
   }
 
   .nz-od__item:last-child {
@@ -3812,14 +3823,19 @@
   }
 
   .nz-od__item-img {
+    grid-column: 1;
+    grid-row: 1 / 3;
     display: block;
     width: 72px;
     height: 90px;
-    background: #f3f3f3;
+    border-radius: var(--acc-radius-sm);
+    border: 1px solid #efefef;
+    background: #f5f5f5;
     overflow: hidden;
   }
 
-  .nz-od__item-img img {
+  .nz-od__item-img img,
+  .nz-od__item-img-ph {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -3827,6 +3843,8 @@
   }
 
   .nz-od__item-main {
+    grid-column: 2;
+    grid-row: 1;
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -3834,11 +3852,11 @@
   }
 
   .nz-od__item-title {
-    color: #111111;
+    color: var(--acc-ink);
     font-size: 14px;
     font-weight: 500;
     text-decoration: none;
-    line-height: 1.35;
+    line-height: 1.38;
   }
 
   .nz-od__item-title:hover {
@@ -3849,33 +3867,62 @@
   .nz-od__item-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 10px;
+    gap: 2px 10px;
     font-size: 12px;
-    color: #6b6b6b;
-  }
-
-  .nz-od__item-bag {
-    align-self: flex-start;
-    margin-top: 2px;
-    font-size: 12px;
+    font-weight: 400;
+    color: var(--acc-muted);
   }
 
   .nz-od__item-price {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: center;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 2px;
     font-size: 14px;
+    font-variant-numeric: tabular-nums;
   }
 
   .nz-od__item-price strong {
     font-weight: 500;
-    color: #111111;
+    color: var(--acc-ink);
   }
 
   .nz-od__item-price s {
     font-size: 12px;
+    font-weight: 400;
     color: #8a8a8a;
+  }
+
+  .nz-od__item-bag {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    align-self: start;
+    margin-top: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 11px;
+    border: 1px solid #d4d4d4;
+    border-radius: var(--acc-radius-sm);
+    background: #ffffff;
+    color: var(--acc-ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nz-od__item-bag:hover {
+    border-color: #111111;
+    background: var(--acc-surface-soft);
   }
 
   .nz-od__grid {
@@ -3896,6 +3943,7 @@
     flex-direction: column;
     gap: 3px;
     font-size: 13px;
+    font-weight: 400;
     line-height: 1.5;
     color: #333333;
   }
@@ -3903,11 +3951,12 @@
   .nz-od__addr-block strong {
     font-size: 14px;
     font-weight: 500;
-    color: #111111;
+    color: var(--acc-ink);
   }
 
   .nz-od__addr-phone {
-    color: #111111;
+    color: var(--acc-ink);
+    font-weight: 500;
     margin-top: 2px;
   }
 
@@ -3915,8 +3964,18 @@
   .nz-od__locked-note {
     margin: 0;
     font-size: 13px;
-    color: #6b6b6b;
+    font-weight: 400;
+    color: var(--acc-muted);
     line-height: 1.5;
+  }
+
+  .nz-od__missing-addr {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #444444;
   }
 
   .nz-od__locked-note {
@@ -3929,12 +3988,12 @@
     margin-top: 14px;
     padding: 12px 14px;
     border: 1px solid #e2e2e2;
-    border-radius: 4px;
-    background: #fafafa;
+    border-radius: var(--acc-radius-sm);
+    background: var(--acc-surface-soft);
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 12px;
+    font-size: 12.5px;
     color: #333333;
   }
 
@@ -3946,8 +4005,13 @@
   .nz-od__addr-notice-top {
     display: flex;
     justify-content: space-between;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
     font-size: 12px;
+  }
+
+  .nz-od__addr-notice-top strong {
+    font-weight: 500;
   }
 
   .nz-od__addr-notice p {
@@ -3982,8 +4046,10 @@
 
   .nz-od__addr-editor-head h4 {
     margin: 0;
+    font-family: var(--acc-font-heading);
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
+    line-height: 1.35;
   }
 
   .nz-od__saved-picks {
@@ -4001,36 +4067,62 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
+    gap: 3px;
+    width: 100%;
     padding: 10px 12px;
     border: 1px solid #dcdcdc;
-    border-radius: 4px;
+    border-radius: var(--acc-radius-sm);
     background: #ffffff;
     text-align: left;
     cursor: pointer;
-    font-size: 12px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 400;
     color: #333333;
+    overflow-wrap: anywhere;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .nz-od__saved-chip strong {
-    font-size: 12px;
-    font-weight: 600;
-    color: #111111;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--acc-ink);
   }
 
   .nz-od__saved-chip span {
-    color: #666666;
-    line-height: 1.35;
+    color: var(--acc-muted);
+    line-height: 1.4;
   }
 
   .nz-od__saved-chip:hover,
   .nz-od__saved-chip.is-selected {
     border-color: #111111;
-    background: #fafafa;
+    background: var(--acc-surface-soft);
+  }
+
+  .nazar-acc__addr-form {
+    padding: 16px;
+    border: 1px solid #e5e5e5;
+    border-radius: var(--acc-radius-sm);
+    background: var(--acc-surface-soft);
+    margin-bottom: 16px;
   }
 
   .nz-od__addr-form {
     margin-bottom: 0;
+  }
+
+  .nazar-acc__addr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .nazar-acc__addr-actions .button,
+  .nazar-acc__addr-actions .nazar-acc__btn-outline {
+    min-height: 42px;
+    height: auto;
+    padding: 10px 16px;
   }
 
   .nz-od__checkbox {
@@ -4038,15 +4130,17 @@
     align-items: center;
     gap: 8px;
     font-size: 13px;
+    font-weight: 400;
     color: #333333;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
     cursor: pointer;
   }
 
   .nz-od__checkbox input {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     accent-color: #111111;
+    flex-shrink: 0;
   }
 
   .nz-od__meta-list {
@@ -4060,26 +4154,34 @@
     grid-template-columns: 108px minmax(0, 1fr);
     gap: 10px;
     font-size: 13px;
+    align-items: baseline;
   }
 
   .nz-od__meta-list dt {
-    color: #6b6b6b;
+    font-weight: 400;
+    color: var(--acc-muted);
   }
 
   .nz-od__meta-list dd {
     margin: 0;
-    color: #111111;
-    word-break: break-word;
+    font-weight: 400;
+    color: var(--acc-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .nz-od__billing {
+    line-height: 1.5;
   }
 
   .nz-od__totals {
     margin-top: 16px;
     padding-top: 14px;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--acc-line-soft);
     display: flex;
     flex-direction: column;
     gap: 8px;
     font-size: 13px;
+    font-variant-numeric: tabular-nums;
     color: #333333;
   }
 
@@ -4096,170 +4198,16 @@
   .nz-od__total-row {
     margin-top: 4px;
     padding-top: 10px;
-    border-top: 1px solid #e6e6e6;
+    border-top: 1px solid var(--acc-line);
     font-size: 15px;
-    color: #111111;
+    color: var(--acc-ink);
   }
 
-  .nz-od__footer-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
+  .nz-od__total-row strong {
+    font-weight: 500;
   }
 
-  .nz-od__footer-actions .button {
-    min-height: 40px;
-    padding: 0 20px;
-    font-size: 13px;
-  }
-
-  @media screen and (max-width: 559px) {
-    .nz-od__card {
-      padding: 16px 14px;
-    }
-
-    .nz-od__steps {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px 8px;
-    }
-
-    .nz-od__item {
-      grid-template-columns: 60px minmax(0, 1fr);
-    }
-
-    .nz-od__item-img {
-      width: 60px;
-      height: 75px;
-    }
-
-    .nz-od__item-price {
-      grid-column: 2;
-      flex-direction: row;
-      align-items: baseline;
-      gap: 8px;
-    }
-
-    .nz-od__addr-form .nazar-acc__fields {
-      grid-template-columns: 1fr;
-    }
-
-    .nz-od__footer-actions > * {
-      flex: 1 1 auto;
-      text-align: center;
-    }
-  }
-
-  html.nz-od-open,
-  html.nz-od-open body {
-    overflow: hidden;
-  }
-
-  .nz-od-dialog {
-    margin: auto;
-    padding: 0;
-    border: 1px solid #e5e5e5;
-    border-radius: 6px;
-    background: #ffffff;
-    color: #111111;
-    width: min(880px, calc(100vw - 32px));
-    max-width: 880px;
-    max-height: min(90vh, 860px);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
-    overflow: hidden;
-  }
-
-  .nz-addr-dialog {
-    width: min(560px, calc(100vw - 32px));
-    max-width: 560px;
-  }
-
-  .nz-addr-dialog__form {
-    margin: 0;
-    width: 100%;
-  }
-
-  .nz-addr-dialog .nazar-acc__fields {
-    margin-bottom: 0;
-  }
-
-  .nz-od-dialog[open] {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .nz-od-dialog::backdrop {
-    background: rgba(17, 17, 17, 0.56);
-    backdrop-filter: blur(2px);
-  }
-
-  .nz-od-dialog__shell {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-    max-height: min(90vh, 860px);
-    background: #ffffff;
-  }
-
-  .nz-od-dialog__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 18px 24px;
-    border-bottom: 1px solid #ececec;
-    background: #ffffff;
-    flex-shrink: 0;
-  }
-
-  .nz-od__head-main {
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-
-  .nz-od__title-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 10px;
-  }
-
-  .nz-od-dialog__close {
-    appearance: none;
-    background: transparent;
-    border: 1px solid #e0e0e0;
-    border-radius: 4px;
-    width: 34px;
-    height: 34px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: #111111;
-    font-size: 18px;
-    line-height: 1;
-    flex-shrink: 0;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-  }
-
-  .nz-od-dialog__close:hover,
-  .nz-od-dialog__close:focus-visible {
-    background: #f5f5f5;
-    border-color: #111111;
-  }
-
-  .nz-od-dialog__body {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 20px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-
+  /* Dialog Sticky Footer */
   .nz-od-dialog__foot {
     display: flex;
     align-items: center;
@@ -4267,8 +4215,20 @@
     gap: 10px;
     padding: 14px 24px;
     border-top: 1px solid #ececec;
-    background: #fafafa;
+    background: var(--acc-surface-soft);
     flex-shrink: 0;
+  }
+
+  .nz-od-dialog__foot .button,
+  .nz-od-dialog__foot .nazar-acc__btn-outline {
+    min-height: 42px;
+    height: auto;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    border-radius: var(--acc-radius-sm);
   }
 
   .nz-od__dialog-msg {
@@ -4276,7 +4236,7 @@
     font-size: 13px;
     line-height: 1.45;
     padding: 9px 12px;
-    border-radius: 4px;
+    border-radius: var(--acc-radius-sm);
     border: 1px solid transparent;
   }
 
@@ -4300,65 +4260,205 @@
     margin-left: auto;
   }
 
-  .nz-od__missing-addr {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    font-size: 13px;
-    line-height: 1.5;
-    color: #444444;
-  }
+  /* ==========================================================================
+     Mobile Refinements (<= 749px and <= 559px)
+     ========================================================================== */
+  @media screen and (max-width: 749px) {
+    .nazar-acc__phone-box input,
+    .nazar-acc__form > input,
+    .nazar-acc__field input {
+      font-size: 16px;
+    }
 
-  @media (max-width: 749px) {
     .nz-od-dialog {
-      width: 100vw;
-      max-width: 100vw;
+      position: fixed;
+      inset: auto 0 0 0;
+      width: 100%;
+      max-width: 100%;
       max-height: 92dvh;
-      margin: auto 0 0;
-      border-radius: 12px 12px 0 0;
-      border-left: 0;
-      border-right: 0;
-      border-bottom: 0;
+      margin: 0;
+      border: 0;
+      border-radius: 16px 16px 0 0;
+      box-shadow: 0 -12px 40px rgb(0 0 0 / 0.22);
     }
 
     .nz-addr-dialog {
-      width: 100vw;
-      max-width: 100vw;
-    }
-
-    .nz-addr-dialog .nazar-acc__fields,
-    .nz-od__addr-form .nazar-acc__fields {
-      grid-template-columns: 1fr;
-    }
-
-    .nz-od-dialog .nazar-acc__field input {
-      font-size: 16px;
+      width: 100%;
+      max-width: 100%;
     }
 
     .nz-od-dialog__shell {
       max-height: 92dvh;
     }
 
+    .nz-od-dialog__shell::before {
+      content: '';
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: #dedede;
+      margin: 10px auto 0;
+      flex-shrink: 0;
+    }
+
     .nz-od-dialog__head {
-      padding: 16px;
+      padding: 12px max(16px, env(safe-area-inset-left)) 14px max(16px, env(safe-area-inset-right));
+    }
+
+    .nz-od__title {
+      font-size: 18px;
     }
 
     .nz-od-dialog__body {
-      padding: 16px;
+      padding: 14px max(16px, env(safe-area-inset-left)) 16px max(16px, env(safe-area-inset-right));
+      gap: 14px;
+    }
+
+    .nz-od__card {
+      padding: 16px 14px;
+    }
+
+    .nz-od__card-head h3 {
+      font-size: 14px;
+    }
+
+    .nz-od__step {
+      font-size: 11px;
     }
 
     .nz-od-dialog__foot {
-      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      padding: 12px max(16px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-right));
+      gap: 8px;
     }
 
-    .nz-od-dialog__foot > *:not(.nz-od__dialog-msg) {
-      flex: 1 1 auto;
-      text-align: center;
-      justify-content: center;
+    .nz-od-dialog__foot .button {
+      flex: 1 1 100%;
+      min-height: 44px;
+      height: auto;
+      padding: 11px 16px;
+    }
+
+    .nz-od-dialog__foot .nazar-acc__btn-outline {
+      flex: 1 1 0;
+      min-width: 112px;
+      min-height: 40px;
+      height: auto;
+      padding: 9px 12px;
+      font-size: 12.5px;
+    }
+
+    .nz-od-dialog__foot .nazar-acc__btn-text-danger {
+      flex: 1 1 100%;
+      min-height: 36px;
     }
 
     .nz-od-dialog__foot-close {
       margin-left: 0;
     }
+
+    .nz-addr-dialog__foot {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .nz-addr-dialog__foot .button,
+    .nz-addr-dialog__foot .nazar-acc__btn-outline {
+      width: 100%;
+      min-height: 44px;
+      height: 44px;
+    }
+
+    .nz-addr-dialog__foot .nz-od-dialog__foot-close {
+      order: -1;
+    }
+  }
+
+  @media screen and (max-width: 559px) {
+    .nazar-acc__return-banner {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      padding: 12px 14px;
+    }
+
+    .nazar-acc__return-btn {
+      width: 100%;
+    }
+
+    .nz-od__item {
+      grid-template-columns: 64px minmax(0, 1fr) auto;
+      grid-template-rows: auto auto;
+      column-gap: 12px;
+      row-gap: 8px;
+      padding: 12px 0;
+    }
+
+    .nz-od__item-img {
+      width: 64px;
+      height: 80px;
+    }
+
+    .nz-od__item-main {
+      grid-column: 2 / 4;
+      grid-row: 1;
+    }
+
+    .nz-od__item-title {
+      font-size: 13.5px;
+    }
+
+    .nz-od__item-price {
+      grid-column: 2;
+      grid-row: 2;
+      flex-direction: row;
+      align-items: baseline;
+      justify-self: start;
+      align-self: center;
+      gap: 6px;
+    }
+
+    .nz-od__item-bag {
+      grid-column: 3;
+      grid-row: 2;
+      justify-self: end;
+      align-self: center;
+      margin-top: 0;
+    }
+
+    .nz-od__meta-list div {
+      grid-template-columns: 94px minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .nazar-acc__addr-actions {
+      flex-direction: column;
+    }
+
+    .nazar-acc__addr-actions > * {
+      width: 100%;
+    }
+  }
+
+  @media screen and (max-width: 374px) {
+    .nz-od__step {
+      font-size: 10.5px;
+    }
+
+    .nz-od__step-dot {
+      width: 22px;
+      height: 22px;
+      font-size: 10px;
+    }
+
+    .nz-od__step:not(:first-child)::before,
+    .nz-od__step:not(:last-child)::after {
+      top: 10px;
+    }
   }
 {% endstylesheet %}
+
+
+
+
