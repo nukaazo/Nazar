@@ -1,32 +1,68 @@
 {%- doc -%}
-  Offer ribbon on the top-left of a product card. Dark strip with a pale folded corner.
+  Offer chip on the top-left of a product card.
 
-  1. Per product (set on the product in Shopify admin): metafield custom.offer_chip,
-     e.g. "Buy 2 Get 1 FREE". Optional custom.offer_chip_color sets the strip colour.
-     The same metafields drive the offer chip on the product page, so one entry shows both.
-  2. Otherwise the store-wide ribbon from Theme settings → Product card offer ribbon:
-     offer text, or a countdown "Ends In 29 : 59" through the visitor's daily 30-minute
-     window (same deadline as the deal bar), hidden once the window ends.
+  1. Per product (set in Shopify Admin): metafield `custom.offer_chip` (e.g. "Buy 2 Get 1 FREE"),
+     plus optional `custom.offer_chip_color`.
+  2. Automatic Buy 2 Get 1 offer chip: shows "BUY 2 GET 1" on products in the `buy-2-get-1`
+     collection (or tagged `buy-2-get-1` / `b2g1`), paired with the visitor's daily 30-minute
+     countdown (which hides cleanly once today's 30-min window ends and resets daily at midnight).
+  3. Otherwise the store-wide ribbon from Theme settings → Product card offer ribbon.
 
-  @param {product} [product] - Product on the card; enables the per-product offer
+  @param {product} [product] - Product on the card; enables per-product and Buy 2 Get 1 offer chips
 {%- enddoc -%}
 
 {%- liquid
   assign product_offer = product.metafields.custom.offer_chip.value | strip
   assign ribbon_bg = product.metafields.custom.offer_chip_color.value | default: settings.card_ribbon_bg | default: '#7C1515'
+
+  assign is_b2g1 = ''
+  if product != blank and product_offer == blank
+    capture is_b2g1
+      render 'nazar-is-deal-collection', product: product, deal_handle: 'buy-2-get-1'
+    endcapture
+    assign is_b2g1 = is_b2g1 | strip
+  endif
+
+  assign offer_label = ''
+  if product_offer != blank
+    assign offer_label = product_offer
+  elsif is_b2g1 == 'true'
+    assign offer_label = 'Buy 2 Get 1'
+  elsif settings.card_ribbon_enabled and settings.card_ribbon_offer_1 != blank
+    assign offer_label = settings.card_ribbon_offer_1 | strip
+  endif
+
+  assign show_ribbon = false
+  assign show_timer = false
+  assign timer_only = false
+
+  if offer_label != blank
+    assign show_ribbon = true
+    if product_offer != blank or is_b2g1 == 'true' or settings.card_ribbon_show_timer
+      assign show_timer = true
+    endif
+  elsif settings.card_ribbon_enabled and settings.card_ribbon_show_timer
+    assign show_ribbon = true
+    assign show_timer = true
+    assign timer_only = true
+  endif
 -%}
 
-{%- if product_offer != blank -%}
-  <div class="card-offer-ribbon" style="--ribbon-bg: {{ ribbon_bg }};">
-    <svg class="card-offer-ribbon__spark" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 0c.4 3.1 2.9 5.6 6 6-3.1.4-5.6 2.9-6 6-.4-3.1-2.9-5.6-6-6 3.1-.4 5.6-2.9 6-6Z"/></svg><span class="card-offer-ribbon__label card-offer-ribbon__label--offer">{{ product_offer | escape }}</span>
-  </div>
-{%- elsif settings.card_ribbon_enabled -%}
-  <div class="card-offer-ribbon" style="--ribbon-bg: {{ ribbon_bg }};">
-    {%- if settings.card_ribbon_show_timer -%}
-      <span class="card-offer-ribbon__label">Ends In</span>
-      <span class="card-offer-ribbon__clock" data-ribbon-clock>30&nbsp;:&nbsp;00</span>
+{%- if show_ribbon -%}
+  <div
+    class="card-offer-ribbon"
+    style="--ribbon-bg: {{ ribbon_bg }};"
+    {% if timer_only %}data-ribbon-timer-only="1"{% endif %}
+  >
+    {%- if timer_only -%}
+      <span class="card-offer-ribbon__label" data-ribbon-timer-wrap>Ends In</span>
+      <span class="card-offer-ribbon__clock" data-ribbon-clock data-ribbon-timer-wrap>30:00</span>
     {%- else -%}
-      <svg class="card-offer-ribbon__spark" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 0c.4 3.1 2.9 5.6 6 6-3.1.4-5.6 2.9-6 6-.4-3.1-2.9-5.6-6-6 3.1-.4 5.6-2.9 6-6Z"/></svg><span class="card-offer-ribbon__label card-offer-ribbon__label--offer">{{ settings.card_ribbon_offer_1 }}</span>
+      <svg class="card-offer-ribbon__spark" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M6 0c.4 3.1 2.9 5.6 6 6-3.1.4-5.6 2.9-6 6-.4-3.1-2.9-5.6-6-6 3.1-.4 5.6-2.9 6-6Z"/></svg><span class="card-offer-ribbon__label card-offer-ribbon__label--offer">{{ offer_label | escape }}</span>
+      {%- if show_timer -%}
+        <span class="card-offer-ribbon__sep" data-ribbon-timer-wrap aria-hidden="true">·</span>
+        <span class="card-offer-ribbon__clock" data-ribbon-clock data-ribbon-timer-wrap>30:00</span>
+      {%- endif -%}
     {%- endif -%}
   </div>
 {%- endif -%}
@@ -74,7 +110,8 @@
     pointer-events: none;
   }
 
-  .card-offer-ribbon[hidden] {
+  .card-offer-ribbon[hidden],
+  .card-offer-ribbon [hidden] {
     display: none;
   }
 
@@ -86,6 +123,8 @@
   }
 
   .card-offer-ribbon__label {
+    flex: 0 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: var(--nz-fs-xs, 10px);
@@ -95,17 +134,25 @@
 
   .card-offer-ribbon__label--offer {
     font-weight: 600;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     /* optical centring for caps */
     padding-top: 1px;
   }
 
+  .card-offer-ribbon__sep {
+    flex: none;
+    font-size: 9px;
+    opacity: 0.55;
+    line-height: 1;
+  }
+
   .card-offer-ribbon__clock {
-    font-size: calc(var(--nz-fs-xs, 10px) + 1px);
+    flex: none;
+    font-size: calc(var(--nz-fs-xs, 10px) + 0.5px);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     color: var(--ribbon-gold);
   }
 
@@ -114,10 +161,10 @@
       --ribbon-notch: 3px;
       top: 8px;
       left: 8px;
-      max-width: calc(100% - 44px);
-      gap: 5px;
+      max-width: calc(100% - 42px);
+      gap: 4px;
       height: 22px;
-      padding: 0 9px 0 8px;
+      padding: 0 8px 0 7px;
     }
 
     .card-offer-ribbon::after {
@@ -125,13 +172,18 @@
     }
 
     .card-offer-ribbon__spark {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
     }
 
     .card-offer-ribbon__label--offer {
-      letter-spacing: 0.12em;
+      letter-spacing: 0.07em;
+      font-size: 8.5px;
+    }
+
+    .card-offer-ribbon__clock {
       font-size: 9px;
+      letter-spacing: 0.02em;
     }
   }
 {% endstylesheet %}
@@ -190,17 +242,31 @@
       const left = Math.max(0, Math.floor((getEnd() - Date.now()) / 1000));
       const clocks = document.querySelectorAll('[data-ribbon-clock]');
       if (left <= 0) {
-        /* Offer over for today: hide the ribbons until tomorrow's window */
-        clocks.forEach((el) => el.closest('.card-offer-ribbon')?.setAttribute('hidden', ''));
+        /* 30-min daily window expired for today: hide timer-only ribbons, keep offer label visible */
+        clocks.forEach((el) => {
+          const ribbon = el.closest('.card-offer-ribbon');
+          if (!ribbon) return;
+          if (ribbon.hasAttribute('data-ribbon-timer-only')) {
+            ribbon.setAttribute('hidden', '');
+          } else {
+            ribbon.querySelectorAll('[data-ribbon-timer-wrap]').forEach((node) => {
+              node.setAttribute('hidden', '');
+            });
+          }
+        });
         clearInterval(timer);
         timer = null;
         return;
       }
-      clocks.forEach((el) => el.closest('.card-offer-ribbon')?.removeAttribute('hidden'));
       const h = Math.floor(left / 3600);
-      const mmss = `${pad(Math.floor((left % 3600) / 60))}\u00a0:\u00a0${pad(left % 60)}`;
-      const text = h > 0 ? `${pad(h)}\u00a0:\u00a0${mmss}` : mmss;
+      const mmss = `${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`;
+      const text = h > 0 ? `${pad(h)}:${mmss}` : mmss;
       clocks.forEach((el) => {
+        const ribbon = el.closest('.card-offer-ribbon');
+        ribbon?.removeAttribute('hidden');
+        ribbon?.querySelectorAll('[data-ribbon-timer-wrap]').forEach((node) => {
+          node.removeAttribute('hidden');
+        });
         if (el.textContent !== text) el.textContent = text;
       });
     };

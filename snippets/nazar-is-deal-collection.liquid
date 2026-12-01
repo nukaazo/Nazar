@@ -1,0 +1,74 @@
+{%- doc -%}
+  Checks whether a product belongs to a deal collection (default: buy-2-get-1).
+  Outputs 'true' when matched, otherwise empty string.
+
+  @param {product} product - Product to evaluate
+  @param {collection} [deal_collection] - Optional Shopify collection Drop
+  @param {string} [deal_handle] - Optional collection handle (defaults to 'buy-2-get-1')
+{%- enddoc -%}
+{%- liquid
+  assign matched = false
+  if product != blank
+    assign handle_norm = deal_handle | default: 'buy-2-get-1' | strip | handleize
+    assign configured_col = nil
+    if deal_collection != blank and deal_collection.id != blank
+      assign configured_col = deal_collection
+      assign handle_norm = deal_collection.handle | downcase
+    elsif handle_norm != blank
+      if collections[handle_norm].id != blank
+        assign configured_col = collections[handle_norm]
+      elsif handle_norm == 'buy-2-get-1'
+        if collections['b2g1'].id != blank
+          assign configured_col = collections['b2g1']
+        elsif collections['buy-2-get-1-free'].id != blank
+          assign configured_col = collections['buy-2-get-1-free']
+        endif
+      endif
+    endif
+
+    for col in product.collections
+      assign col_h = col.handle | downcase
+      if col_h == handle_norm
+        assign matched = true
+        break
+      endif
+      if handle_norm == 'buy-2-get-1'
+        if col_h == 'b2g1' or col_h == 'buy2get1' or col_h contains 'buy-2-get-1' or col_h contains 'buy2get1'
+          assign matched = true
+          break
+        endif
+      endif
+    endfor
+
+    unless matched
+      if configured_col != nil and configured_col.products_count > 0
+        for t in product.tags
+          assign th = t | strip | handleize
+          if th == handle_norm
+            assign matched = true
+            break
+          elsif handle_norm == 'buy-2-get-1'
+            if th == 'b2g1' or th == 'buy2get1'
+              assign matched = true
+              break
+            endif
+          endif
+        endfor
+      else
+        capture prod_cats
+          render 'nazar-product-categories', product: product
+        endcapture
+        assign prod_cats_wrapped = '|' | append: prod_cats | strip | append: '|'
+        assign deal_needle = '|' | append: handle_norm | append: '|'
+        if prod_cats_wrapped contains deal_needle
+          assign matched = true
+        elsif handle_norm == 'buy-2-get-1'
+          if prod_cats_wrapped contains '|b2g1|' or prod_cats_wrapped contains '|buy2get1|'
+            assign matched = true
+          endif
+        endif
+      endif
+    endunless
+  endif
+-%}
+{%- if matched -%}true{%- endif -%}

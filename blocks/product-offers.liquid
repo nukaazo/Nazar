@@ -24,70 +24,19 @@
     assign deal_col_handle = 'buy-2-get-1'
   endif
 
-  assign configured_deal_col = nil
-  if s.deal_collection != blank and s.deal_collection.id != blank
-    assign configured_deal_col = s.deal_collection
-  elsif deal_col_handle != blank
-    if collections[deal_col_handle].id != blank
-      assign configured_deal_col = collections[deal_col_handle]
-    elsif deal_col_handle == 'buy-2-get-1'
-      if collections['b2g1'].id != blank
-        assign configured_deal_col = collections['b2g1']
-      elsif collections['buy-2-get-1-free'].id != blank
-        assign configured_deal_col = collections['buy-2-get-1-free']
-      endif
-    endif
-  endif
-
   assign in_deal_collection = false
   if current_product.metafields.custom.deal_coupon.value != blank
     assign in_deal_collection = true
   elsif deal_col_handle == blank
     assign in_deal_collection = true
   else
-    for col in current_product.collections
-      assign col_h = col.handle | downcase
-      if col_h == deal_col_handle
-        assign in_deal_collection = true
-        break
-      endif
-      if deal_col_handle == 'buy-2-get-1'
-        if col_h == 'b2g1' or col_h == 'buy2get1' or col_h contains 'buy-2-get-1' or col_h contains 'buy2get1'
-          assign in_deal_collection = true
-          break
-        endif
-      endif
-    endfor
-
-    unless in_deal_collection
-      if configured_deal_col != nil and configured_deal_col.products_count > 0
-        for t in current_product.tags
-          assign th = t | strip | handleize
-          if th == deal_col_handle
-            assign in_deal_collection = true
-            break
-          elsif deal_col_handle == 'buy-2-get-1'
-            if th == 'b2g1' or th == 'buy2get1'
-              assign in_deal_collection = true
-              break
-            endif
-          endif
-        endfor
-      else
-        capture prod_cats
-          render 'nazar-product-categories', product: current_product
-        endcapture
-        assign prod_cats_wrapped = '|' | append: prod_cats | strip | append: '|'
-        assign deal_needle = '|' | append: deal_col_handle | append: '|'
-        if prod_cats_wrapped contains deal_needle
-          assign in_deal_collection = true
-        elsif deal_col_handle == 'buy-2-get-1'
-          if prod_cats_wrapped contains '|b2g1|' or prod_cats_wrapped contains '|buy2get1|'
-            assign in_deal_collection = true
-          endif
-        endif
-      endif
-    endunless
+    capture is_deal_match
+      render 'nazar-is-deal-collection', product: current_product, deal_collection: s.deal_collection, deal_handle: deal_col_handle
+    endcapture
+    assign is_deal_match = is_deal_match | strip
+    if is_deal_match == 'true'
+      assign in_deal_collection = true
+    endif
   endif
 
   # Prices are in paise. "Get at" = effective price per piece when the deal is used.
