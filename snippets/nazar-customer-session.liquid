@@ -39,31 +39,82 @@
     ],
     orders: [
       {%- for ord in customer.orders limit: 20 -%}
+      {%- assign first_ship = ord.shipping_methods | first -%}
+      {%- assign first_tx = ord.transactions | first -%}
       {
         id: {{ ord.name | json }},
+        orderNumber: {{ ord.order_number | json }},
+        rawId: {{ ord.id | json }},
         date: {{ ord.created_at | date: '%d %b %Y' | json }},
-        status: {{ ord.fulfillment_status_label | default: ord.financial_status_label | default: 'Confirmed' | json }},
-        pay: {{ ord.financial_status_label | default: 'Shopify Checkout' | json }},
-        total: {{ ord.total_price | divided_by: 100.0 | round | json }},
-        orderUrl: {{ ord.customer_url | json }},
+        dateTime: {{ ord.created_at | date: '%d %b %Y, %I:%M %p' | json }},
+        cancelled: {{ ord.cancelled | json }},
+        cancelReason: {{ ord.cancel_reason_label | json }},
+        status: {% if ord.cancelled %}'Cancelled'{% else %}{{ ord.fulfillment_status_label | default: ord.financial_status_label | default: 'Confirmed' | json }}{% endif %},
+        fulfillmentStatus: {{ ord.fulfillment_status | json }},
+        financialStatus: {{ ord.financial_status_label | json }},
+        pay: {{ first_tx.gateway_display_name | default: ord.financial_status_label | default: 'Shopify Checkout' | json }},
+        subtotal: {{ ord.subtotal_price | divided_by: 100.0 | round: 2 | json }},
+        shipping: {{ ord.shipping_price | divided_by: 100.0 | round: 2 | json }},
+        shippingMethod: {{ first_ship.title | json }},
+        tax: {{ ord.tax_price | divided_by: 100.0 | round: 2 | json }},
+        discount: {{ ord.total_discounts | divided_by: 100.0 | round: 2 | json }},
+        total: {{ ord.total_price | divided_by: 100.0 | round: 2 | json }},
+        refunded: {{ ord.total_refunded_amount | divided_by: 100.0 | round: 2 | json }},
+        discounts: [
+          {%- for disc in ord.discount_applications -%}
+          {
+            title: {{ disc.title | json }},
+            amount: {{ disc.total_allocated_amount | divided_by: 100.0 | round: 2 | json }}
+          }{% unless forloop.last %},{% endunless %}
+          {%- endfor -%}
+        ],
+        email: {{ ord.email | default: customer.email | json }},
+        phone: {{ ord.phone | default: ord.shipping_address.phone | default: customer.phone | json }},
+        note: {{ ord.note | json }},
+        shopifyOrderUrl: {{ ord.customer_url | json }},
         fromShopify: true,
         itemsCount: {{ ord.item_count | json }},
         address: {% if ord.shipping_address %}{
           name: {{ ord.shipping_address.name | json }},
           line: {{ ord.shipping_address.address1 | json }},
+          address2: {{ ord.shipping_address.address2 | json }},
           city: {{ ord.shipping_address.city | json }},
-          pincode: {{ ord.shipping_address.zip | json }}
+          province: {{ ord.shipping_address.province | default: ord.shipping_address.province_code | json }},
+          pincode: {{ ord.shipping_address.zip | json }},
+          country: {{ ord.shipping_address.country | default: 'India' | json }},
+          phone: {{ ord.shipping_address.phone | default: ord.phone | json }}
+        }{% else %}null{% endif %},
+        billingAddress: {% if ord.billing_address %}{
+          name: {{ ord.billing_address.name | json }},
+          line: {{ ord.billing_address.address1 | json }},
+          address2: {{ ord.billing_address.address2 | json }},
+          city: {{ ord.billing_address.city | json }},
+          province: {{ ord.billing_address.province | default: ord.billing_address.province_code | json }},
+          pincode: {{ ord.billing_address.zip | json }},
+          country: {{ ord.billing_address.country | default: 'India' | json }},
+          phone: {{ ord.billing_address.phone | default: ord.phone | json }}
         }{% else %}null{% endif %},
         items: [
           {%- for li in ord.line_items -%}
           {
-            slug: {{ li.product.handle | default: li.product_id | json }},
-            title: {{ li.title | json }},
+            variantId: {{ li.variant_id | json }},
+            productId: {{ li.product_id | json }},
+            slug: {{ li.product.handle | json }},
+            title: {{ li.product.title | default: li.title | json }},
+            sku: {{ li.sku | json }},
             qty: {{ li.quantity | json }},
-            price: {{ li.final_line_price | divided_by: 100.0 | divided_by: li.quantity | round | json }},
+            price: {{ li.final_price | divided_by: 100.0 | round: 2 | json }},
+            originalPrice: {{ li.original_price | divided_by: 100.0 | round: 2 | json }},
+            lineTotal: {{ li.final_line_price | divided_by: 100.0 | round: 2 | json }},
+            originalLineTotal: {{ li.original_line_price | divided_by: 100.0 | round: 2 | json }},
             option: {{ li.variant_title | json }},
             url: {{ li.url | json }},
-            image: {% if li.image %}{{ li.image | image_url: width: 200 | json }}{% else %}""{% endif %}
+            image: {% if li.image %}{{ li.image | image_url: width: 240 | json }}{% else %}""{% endif %},
+            tracking: {% if li.fulfillment %}{
+              company: {{ li.fulfillment.tracking_company | json }},
+              number: {{ li.fulfillment.tracking_number | json }},
+              url: {{ li.fulfillment.tracking_url | json }}
+            }{% else %}null{% endif %}
           }{% unless forloop.last %},{% endunless %}
           {%- endfor -%}
         ]

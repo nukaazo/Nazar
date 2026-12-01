@@ -2,7 +2,11 @@
   Dedicated Account, Orders, Saved Addresses, Profile & Wishlist Hub (/pages/account).
 {%- endcomment -%}
 
-{% render 'nazar-account-hub' %}
+{% render 'nazar-account-hub',
+  order_address_webhook_url: section.settings.order_address_webhook_url,
+  support_email: section.settings.support_email,
+  support_whatsapp: section.settings.support_whatsapp
+%}
 
 {% schema %}
 {
@@ -10,7 +14,25 @@
   "enabled_on": {
     "templates": ["collection", "page"]
   },
-  "settings": [],
+  "settings": [
+    {
+      "type": "url",
+      "id": "order_address_webhook_url",
+      "label": "Order address update endpoint (optional)",
+      "info": "Optional App Proxy or webhook URL to sync per-order address changes directly with your order backend."
+    },
+    {
+      "type": "text",
+      "id": "support_email",
+      "label": "Order support email (optional)"
+    },
+    {
+      "type": "text",
+      "id": "support_whatsapp",
+      "label": "Order support WhatsApp number (optional)",
+      "info": "10-digit number or country code + number (e.g. 919876543210)."
+    }
+  ],
   "presets": [
     {
       "name": "Account & orders page"

@@ -6,6 +6,9 @@
 
 {%- liquid
   assign editorial_img = 'preview-saree-1.jpg' | asset_url
+  assign order_address_webhook_url = order_address_webhook_url | default: ''
+  assign support_email = support_email | default: ''
+  assign support_whatsapp = support_whatsapp | default: ''
 -%}
 
 {% render 'price-styles' %}
@@ -159,11 +162,12 @@
           </button>
           <!-- Panel 1: Orders -->
           <div class="nazar-acc__panel" data-acc-panel="orders">
-            <div class="nazar-acc__panel-head">
+            <div class="nazar-acc__panel-head" id="AccOrdersHead">
               <h2>My Orders</h2>
               <a href="{{ routes.all_products_collection_url }}" class="nazar-acc__link-btn">Shop Sarees →</a>
             </div>
             <div id="AccOrdersList" class="nazar-acc__orders"></div>
+            <div id="AccOrderDetail" class="nz-order-detail" hidden></div>
           </div>
 
           <!-- Panel 2: Saved Addresses -->
@@ -379,12 +383,25 @@
       returnCheckoutLink.href = explicitReturnTo;
     }
 
+    const ORDER_ADDR_WEBHOOK = {{ order_address_webhook_url | json }};
+    const SUPPORT_EMAIL = {{ support_email | json }};
+    const SUPPORT_WHATSAPP = {{ support_whatsapp | json }};
+
     const setPanelOpen = (open) => {
       hub?.classList.toggle('is-panel-open', open);
     };
 
+    const getOrderIdNorm = (id) =>
+      window.NazarStore?.normalizeOrderId ? window.NazarStore.normalizeOrderId(id) : String(id || '').trim().replace(/^#/, '');
+
+    let selectedOrderId = urlParams.get('order') || '';
+    let orderAddrEditorOpen = urlParams.get('edit_address') === '1';
+
     const hashTab = window.location.hash.replace('#', '');
-    if (['orders', 'addresses', 'profile', 'wishlist'].includes(hashTab)) {
+    if (selectedOrderId) {
+      activeTab = 'orders';
+      setPanelOpen(true);
+    } else if (['orders', 'addresses', 'profile', 'wishlist'].includes(hashTab)) {
       activeTab = hashTab;
       setPanelOpen(true);
     }
@@ -399,22 +416,510 @@
       });
     };
 
-    const renderOrders = (store) => {
+    const getAllOrders = (store) => {
       const shopifyOrders = store.getShopifyOrders ? store.getShopifyOrders() : [];
-      const localOrders = store.getOrders();
-      const seenIds = new Set(shopifyOrders.map((o) => o.id));
-      const list = [...shopifyOrders, ...localOrders.filter((o) => !seenIds.has(o.id))];
+      const localOrders = store.getOrders ? store.getOrders() : [];
+      const seenNorm = new Set(shopifyOrders.map((o) => getOrderIdNorm(o.id)));
+      return [...shopifyOrders, ...localOrders.filter((o) => !seenNorm.has(getOrderIdNorm(o.id)))];
+    };
+
+    const findOrderById = (store, targetId) => {
+      if (!targetId) return null;
+      const targetNorm = getOrderIdNorm(targetId);
+      return getAllOrders(store).find((o) => o.id === targetId || getOrderIdNorm(o.id) === targetNorm) || null;
+    };
+
+    const isOrderAddressEditable = (ord) => {
+      if (!ord) return false;
+      const statusStr = String(ord.status || '').toLowerCase();
+      const fulfillStr = String(ord.fulfillmentStatus || '').toUpperCase();
+      return (
+        !ord.cancelled &&
+        !statusStr.includes('cancel') &&
+        !statusStr.includes('deliver') &&
+        statusStr !== 'fulfilled' &&
+        fulfillStr !== 'FULFILLED'
+      );
+    };
+
+    const formatAddressParts = (addr) => {
+      if (!addr || typeof addr !== 'object') return [];
+      const clean = (v) => (window.NazarStore?.cleanFieldValue ? window.NazarStore.cleanFieldValue(v) : String(v || '').trim());
+      const name = clean(addr.name);
+      const street = clean(addr.address || [addr.line, addr.address2].filter(Boolean).join(', '));
+      const city = clean(addr.city);
+      const prov = clean(addr.province);
+      const loc = [city, prov && !city.toLowerCase().includes(prov.toLowerCase()) ? prov : ''].filter(Boolean).join(', ');
+      const pin = clean(addr.pincode);
+      const locPin = [loc, pin].filter(Boolean).join(' – ');
+      const country = clean(addr.country);
+      const phone = clean(addr.phone);
+      return [
+        name ? `<strong>${esc(name)}</strong>` : '',
+        street ? `<span>${esc(street)}</span>` : '',
+        locPin ? `<span>${esc(locPin)}</span>` : '',
+        country ? `<span>${esc(country)}</span>` : '',
+        phone ? `<span class="nz-od__addr-phone">${esc(phone)}</span>` : '',
+      ].filter(Boolean);
+    };
+
+    const getOrderProgressStep = (ord) => {
+      const status = String(ord?.status || '').toLowerCase();
+      const fulfill = String(ord?.fulfillmentStatus || '').toUpperCase();
+      if (ord?.cancelled || status.includes('cancel')) return -1;
+      if (status.includes('deliver')) return 4;
+      if (fulfill === 'FULFILLED' || status === 'fulfilled' || status.includes('ship') || (ord?.fulfillments?.length || 0) > 0) return 3;
+      if (fulfill === 'IN_PROGRESS' || fulfill === 'PARTIAL' || fulfill === 'PARTIALLY_FULFILLED' || status.includes('progress')) return 2;
+      return 1;
+    };
+
+    const updateOrderQueryUrl = (orderId, { push = true } = {}) => {
+      try {
+        const url = new URL(window.location.href);
+        if (orderId) {
+          url.searchParams.set('order', getOrderIdNorm(orderId));
+        } else {
+          url.searchParams.delete('order');
+          url.searchParams.delete('edit_address');
+        }
+        url.hash = '#orders';
+        const nextUrl = url.pathname + url.search + url.hash;
+        if (push) history.pushState({ orderId: orderId || '' }, '', nextUrl);
+        else history.replaceState({ orderId: orderId || '' }, '', nextUrl);
+      } catch {}
+    };
+
+    const enrichOrderDetailLinks = (store, ord) => {
+      const detailEl = document.getElementById('AccOrderDetail');
+      if (!detailEl || !ord || !Array.isArray(ord.items)) return;
+      ord.items.forEach((it, idx) => {
+        if (it.slug || (it.url && it.url !== '/collections/all')) return;
+        store.resolveProductDetails?.(it).then((resolved) => {
+          if (!resolved?.url || resolved.url === '/collections/all') return;
+          it.slug = resolved.slug || it.slug;
+          it.url = resolved.url;
+          if (resolved.variantId && !it.variantId) it.variantId = resolved.variantId;
+          detailEl.querySelectorAll(`[data-od-item-link="${idx}"]`).forEach((link) => {
+            link.setAttribute('href', resolved.url);
+          });
+        });
+      });
+    };
+
+    const renderOrderDetail = (store, ord, { force = false } = {}) => {
+      const listEl = document.getElementById('AccOrdersList');
+      const headEl = document.getElementById('AccOrdersHead');
+      const detailEl = document.getElementById('AccOrderDetail');
+      if (!detailEl || !listEl) return;
+
+      if (!ord) {
+        headEl.hidden = false;
+        listEl.hidden = false;
+        detailEl.hidden = true;
+        detailEl.innerHTML = '';
+        return;
+      }
+
+      headEl.hidden = true;
+      listEl.hidden = true;
+      detailEl.hidden = false;
+
+      if (
+        !force &&
+        orderAddrEditorOpen &&
+        detailEl.dataset.orderId === ord.id &&
+        detailEl.querySelector('#OrderChangeAddrForm')
+      ) {
+        return;
+      }
+
+      detailEl.dataset.orderId = ord.id;
+      const items = Array.isArray(ord.items) ? ord.items : [];
+      const count = items.reduce((n, it) => n + Number(it.qty || 1), 0) || ord.itemsCount || 1;
+      const status = ord.status || 'Confirmed';
+      const isCancelled = Boolean(ord.cancelled || status === 'Cancelled');
+      const editableAddr = isOrderAddressEditable(ord);
+      const effectiveAddr = store.getOrderEffectiveAddress ? store.getOrderEffectiveAddress(ord) : ord.address;
+      const override = ord.addressOverride || store.getOrderAddressOverride?.(ord.id) || null;
+      const addrLines = formatAddressParts(effectiveAddr);
+      const billingLines = formatAddressParts(ord.billingAddress);
+      const step = getOrderProgressStep(ord);
+      const user = store.getUser ? store.getUser() : null;
+
+      const subtotal = Number(ord.subtotal || 0) || items.reduce((s, it) => s + Number(it.lineTotal ?? Number(it.price || 0) * Number(it.qty || 1)), 0);
+      const shipping = Number(ord.shipping || 0);
+      const tax = Number(ord.tax || 0);
+      const discount = Number(ord.discount || 0);
+      const refunded = Number(ord.refunded || 0);
+      const total = Number(ord.total || 0) || Math.max(0, subtotal + shipping + tax - discount);
+
+      const stepsHtml = isCancelled
+        ? `<div class="nz-od__cancelled-banner">
+            <strong>Order Cancelled</strong>
+            <span>${esc(ord.cancelReason ? `Reason: ${ord.cancelReason}` : 'This order has been cancelled.')}</span>
+          </div>`
+        : `<ol class="nz-od__steps" aria-label="Order status">
+            ${[
+              { n: 1, label: 'Order Placed' },
+              { n: 2, label: 'Processing' },
+              { n: 3, label: 'Shipped' },
+              { n: 4, label: 'Delivered' },
+            ]
+              .map(
+                (st) => `
+              <li class="nz-od__step ${step >= st.n ? 'is-done' : ''} ${step === st.n ? 'is-current' : ''}">
+                <span class="nz-od__step-dot" aria-hidden="true">${step >= st.n ? '✓' : st.n}</span>
+                <span>${st.label}</span>
+              </li>`
+              )
+              .join('')}
+          </ol>`;
+
+      const fulfillments = Array.isArray(ord.fulfillments) ? ord.fulfillments : [];
+      const trackingHtml = fulfillments.length
+        ? `<div class="nz-od__tracking">
+            ${fulfillments
+              .map(
+                (f) => `
+              <div class="nz-od__tracking-row">
+                <div>
+                  <span class="nz-od__muted-label">Shipment Tracking</span>
+                  <strong>${esc([f.company, f.number].filter(Boolean).join(' · ') || 'Tracking Available')}</strong>
+                </div>
+                ${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener" class="nazar-acc__btn-outline">Track Package ↗</a>` : ''}
+              </div>`
+              )
+              .join('')}
+          </div>`
+        : '';
+
+      const itemsHtml = items.length
+        ? items
+            .map((it, idx) => {
+              const qty = Math.max(1, Number(it.qty || 1));
+              const unitPrice = Number(it.price || 0);
+              const lineTotal = Number(it.lineTotal ?? unitPrice * qty);
+              const origLineTotal = Number(it.originalLineTotal || lineTotal);
+              const itemHref = esc(it.url || '/collections/all');
+              const opt = it.option && !/^default title$/i.test(it.option) ? it.option : '';
+              return `
+                <div class="nz-od__item">
+                  <a href="${itemHref}" class="nz-od__item-img" data-od-item-link="${idx}">
+                    ${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.title || 'Saree')}" width="72" height="90" loading="lazy">` : ''}
+                  </a>
+                  <div class="nz-od__item-main">
+                    <a href="${itemHref}" class="nz-od__item-title" data-od-item-link="${idx}">${esc(it.title || 'Saree')}</a>
+                    <div class="nz-od__item-meta">
+                      <span>Qty ${qty}${unitPrice ? ` × ${store.formatINR(unitPrice)}` : ''}</span>
+                      ${opt ? `<span>${esc(opt)}</span>` : ''}
+                      ${it.sku ? `<span>SKU: ${esc(it.sku)}</span>` : ''}
+                    </div>
+                    <button type="button" class="nazar-acc__link-btn nz-od__item-bag" data-od-add-item="${esc(ord.id)}" data-od-item-idx="${idx}">+ Add to Bag</button>
+                  </div>
+                  <div class="nz-od__item-price">
+                    <strong>${store.formatINR(lineTotal)}</strong>
+                    ${origLineTotal > lineTotal ? `<s>${store.formatINR(origLineTotal)}</s>` : ''}
+                  </div>
+                </div>`;
+            })
+            .join('')
+        : '<p class="nz-od__empty-note">No line item details were returned for this order.</p>';
+
+      const savedAddrs = store.getAddresses ? store.getAddresses() : [];
+      const fallbackDefault = store.getDefaultAddress ? store.getDefaultAddress() : null;
+      const prefillSource = effectiveAddr || fallbackDefault || {};
+      const prefillName = store.cleanFieldValue?.(prefillSource.name) || store.cleanFieldValue?.(user?.name) || '';
+      const prefillPhone =
+        cleanAddrInput(prefillSource.phone) || (user?.phone ? `+91 ${user.phone}` : '') || cleanAddrInput(ord.phone) || '';
+      const prefillPin = cleanAddrInput(prefillSource.pincode);
+      const prefillCity = [
+        store.cleanFieldValue?.(prefillSource.city),
+        store.cleanFieldValue?.(prefillSource.province) &&
+        !String(prefillSource.city || '').toLowerCase().includes(String(prefillSource.province || '').toLowerCase())
+          ? store.cleanFieldValue?.(prefillSource.province)
+          : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
+      const prefillStreet =
+        store.cleanFieldValue?.(prefillSource.address) ||
+        [store.cleanFieldValue?.(prefillSource.line), store.cleanFieldValue?.(prefillSource.address2)]
+          .filter(Boolean)
+          .join(', ');
+      const prefillEmail = cleanAddrInput(effectiveAddr?.email) || cleanAddrInput(ord.email) || cleanAddrInput(user?.email) || '';
+
+      const savedChipsHtml =
+        savedAddrs.length > 0
+          ? `<div class="nz-od__saved-picks">
+              <span class="nz-od__muted-label">Use a saved address:</span>
+              <div class="nz-od__saved-chips">
+                ${savedAddrs
+                  .map(
+                    (a) =>
+                      `<button type="button" class="nz-od__saved-chip" data-od-pick-saved="${esc(a.id)}">
+                        <strong>${esc(a.label || 'Home')}</strong>
+                        <span>${esc([a.name, a.address, a.pincode].filter(Boolean).join(' · '))}</span>
+                      </button>`
+                  )
+                  .join('')}
+              </div>
+            </div>`
+          : '';
+
+      const whatsappDigits = String(SUPPORT_WHATSAPP || '').replace(/\D/g, '');
+      const formattedNewAddr = store.formatOrderAddressLine ? store.formatOrderAddressLine(effectiveAddr) : '';
+      const supportText = encodeURIComponent(
+        `Hi NAZAR team, please update the delivery address for Order ${ord.id} to: ${formattedNewAddr}${override?.note ? ` (Note: ${override.note})` : ''}`
+      );
+      const whatsappHref = whatsappDigits
+        ? `https://wa.me/${whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits}?text=${supportText}`
+        : '';
+      const contactFallbackHtml =
+        override && override.syncState === 'local'
+          ? `<div class="nz-od__addr-assist">
+              <button type="button" class="nazar-acc__link-btn" data-od-copy-addr="${esc(ord.id)}">Copy address update message</button>
+              ${whatsappHref ? `<a href="${esc(whatsappHref)}" target="_blank" rel="noopener" class="nazar-acc__link-btn">Send on WhatsApp ↗</a>` : ''}
+              ${SUPPORT_EMAIL ? `<a href="mailto:${esc(SUPPORT_EMAIL)}?subject=${encodeURIComponent(`Address Change Request for Order ${ord.id}`)}&body=${supportText}" class="nazar-acc__link-btn">Email Support ↗</a>` : ''}
+              <a href="/pages/contact" class="nazar-acc__link-btn">Contact Us →</a>
+            </div>`
+          : '';
+
+      const overrideNoticeHtml = override
+        ? `<div class="nz-od__addr-notice ${override.syncState === 'local' ? 'is-local' : 'is-synced'}">
+            <div class="nz-od__addr-notice-top">
+              <strong>${override.syncState === 'local' ? 'Saved for your order view' : 'Address update submitted'}</strong>
+              <span>${override.updatedAt ? esc(new Date(override.updatedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : ''}</span>
+            </div>
+            <p>${esc(override.syncMessage || '')}</p>
+            ${override.note ? `<p class="nz-od__addr-note">Note: ${esc(override.note)}</p>` : ''}
+            ${contactFallbackHtml}
+            ${ord.address ? `<button type="button" class="nazar-acc__link-btn" data-od-reset-addr="${esc(ord.id)}">Revert to original checkout address</button>` : ''}
+          </div>`
+        : '';
+
+      const editorHtml =
+        editableAddr && orderAddrEditorOpen
+          ? `<div id="OrderChangeAddrPanel" class="nz-od__addr-editor">
+              <div class="nz-od__addr-editor-head">
+                <h4>Change delivery address for Order ${esc(ord.id)}</h4>
+                <button type="button" class="nazar-acc__link-btn" data-od-toggle-addr="close">Close</button>
+              </div>
+              ${savedChipsHtml}
+              <form id="OrderChangeAddrForm" class="nazar-acc__addr-form nz-od__addr-form" novalidate>
+                <div class="nazar-acc__fields">
+                  <div class="nazar-acc__field nazar-acc__field--half">
+                    <label for="OrdAddrName">Recipient Full Name</label>
+                    <input id="OrdAddrName" type="text" required value="${esc(prefillName)}" placeholder="Full name">
+                  </div>
+                  <div class="nazar-acc__field nazar-acc__field--half">
+                    <label for="OrdAddrPhone">Mobile Number</label>
+                    <input id="OrdAddrPhone" type="tel" maxlength="15" required value="${esc(prefillPhone)}" placeholder="+91 9876543210">
+                  </div>
+                  <div class="nazar-acc__field nazar-acc__field--half">
+                    <label for="OrdAddrPin">6-Digit Pincode</label>
+                    <input id="OrdAddrPin" type="text" inputmode="numeric" maxlength="6" required value="${esc(prefillPin)}" placeholder="110001">
+                  </div>
+                  <div class="nazar-acc__field nazar-acc__field--half">
+                    <label for="OrdAddrCity">City &amp; State</label>
+                    <input id="OrdAddrCity" type="text" required value="${esc(prefillCity)}" placeholder="City, State">
+                  </div>
+                  <div class="nazar-acc__field">
+                    <label for="OrdAddrLine">Flat / House No. / Street / Landmark</label>
+                    <input id="OrdAddrLine" type="text" required value="${esc(prefillStreet)}" placeholder="Complete street address">
+                  </div>
+                  <div class="nazar-acc__field nazar-acc__field--half">
+                    <label for="OrdAddrEmail">Email for Confirmation (Optional)</label>
+                    <input id="OrdAddrEmail" type="email" value="${esc(prefillEmail)}" placeholder="you@example.com">
+                  </div>
+                  <div class="nazar-acc__field nazar-acc__field--half">
+                    <label for="OrdAddrNote">Delivery / Change Note (Optional)</label>
+                    <input id="OrdAddrNote" type="text" value="${esc(override?.note || '')}" placeholder="e.g. Updated flat / office address">
+                  </div>
+                </div>
+                <label class="nz-od__checkbox">
+                  <input type="checkbox" id="OrdAddrSaveBook" ${savedAddrs.length === 0 ? 'checked' : ''}>
+                  <span>Also save this address to my Saved Addresses</span>
+                </label>
+                <p id="OrdAddrErr" class="nazar-acc__err" hidden></p>
+                <div class="nazar-acc__addr-actions">
+                  <button type="submit" class="button" id="OrdAddrSubmitBtn">Save Address for This Order</button>
+                  <button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="close">Cancel</button>
+                </div>
+              </form>
+            </div>`
+          : '';
+
+      const discountsList = Array.isArray(ord.discounts) ? ord.discounts : [];
+      const discountLabel = discountsList.length
+        ? `Discount (${discountsList.map((d) => esc(d.title)).join(', ')})`
+        : 'Discount';
+
+      detailEl.innerHTML = `
+        <div class="nz-od__topbar">
+          <button type="button" class="nz-od__back" data-acc-orders-back>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Back to My Orders</span>
+          </button>
+        </div>
+
+        <div class="nz-od__card nz-od__header-card">
+          <div class="nz-od__head-row">
+            <div>
+              <span class="nz-od__eyebrow">Order Details</span>
+              <h2 class="nz-od__title">Order ${esc(ord.id)}</h2>
+              <p class="nz-od__subtitle">Placed on ${esc(ord.dateTime || ord.date || 'Recent')} · ${count} item${count === 1 ? '' : 's'}</p>
+            </div>
+            <div class="nz-od__badges">
+              <span class="nz-order__status ${isCancelled ? 'is-cancelled' : ''}">${esc(status)}</span>
+              ${ord.financialStatus && ord.financialStatus.toLowerCase() !== status.toLowerCase() ? `<span class="nz-od__pay-badge">${esc(ord.financialStatus)}</span>` : ''}
+            </div>
+          </div>
+          ${stepsHtml}
+          ${trackingHtml}
+        </div>
+
+        <div class="nz-od__card">
+          <div class="nz-od__card-head">
+            <h3>Items in This Order (${count})</h3>
+            ${items.length > 0 ? `<button type="button" class="nazar-acc__btn-outline" data-acc-reorder="${esc(ord.id)}">Reorder All Items</button>` : ''}
+          </div>
+          <div class="nz-od__items">${itemsHtml}</div>
+        </div>
+
+        <div class="nz-od__grid">
+          <div class="nz-od__card">
+            <div class="nz-od__card-head">
+              <div>
+                <h3>Delivery Address</h3>
+                ${override ? '<span class="nz-od__updated-pill">Updated for this order</span>' : ''}
+              </div>
+              ${
+                editableAddr
+                  ? `<button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="${orderAddrEditorOpen ? 'close' : 'open'}">${effectiveAddr ? 'Change Address' : 'Set Address'}</button>`
+                  : ''
+              }
+            </div>
+            <div class="nz-od__addr-block">
+              ${
+                addrLines.length > 0
+                  ? addrLines.join('')
+                  : '<p class="nz-od__empty-note">Delivery address was not included in checkout sync for this order. Use <strong>Set Address</strong> to record or update the address for this order.</p>'
+              }
+            </div>
+            ${!editableAddr ? '<p class="nz-od__locked-note">This order is already fulfilled or cancelled, so the delivery address can no longer be changed here.</p>' : ''}
+            ${overrideNoticeHtml}
+            ${editorHtml}
+          </div>
+
+          <div class="nz-od__card">
+            <div class="nz-od__card-head">
+              <h3>Payment &amp; Price Summary</h3>
+            </div>
+            <dl class="nz-od__meta-list">
+              <div><dt>Payment</dt><dd>${esc(ord.pay || 'Shopify / KwikPass')}</dd></div>
+              ${ord.financialStatus ? `<div><dt>Payment status</dt><dd>${esc(ord.financialStatus)}</dd></div>` : ''}
+              ${ord.email ? `<div><dt>Email</dt><dd>${esc(ord.email)}</dd></div>` : ''}
+              ${ord.phone ? `<div><dt>Phone</dt><dd>${esc(ord.phone)}</dd></div>` : ''}
+              ${ord.note ? `<div><dt>Order note</dt><dd>${esc(ord.note)}</dd></div>` : ''}
+              ${billingLines.length > 0 ? `<div><dt>Billing address</dt><dd class="nz-od__billing">${billingLines.join('<br>')}</dd></div>` : ''}
+            </dl>
+            <div class="nz-od__totals">
+              <div><span>Items Subtotal</span><span>${store.formatINR(subtotal)}</span></div>
+              ${discount > 0 ? `<div class="is-discount"><span>${discountLabel}</span><span>-${store.formatINR(discount)}</span></div>` : ''}
+              <div><span>Shipping${ord.shippingMethod ? ` (${esc(ord.shippingMethod)})` : ''}</span><span>${shipping > 0 ? store.formatINR(shipping) : 'FREE'}</span></div>
+              ${tax > 0 ? `<div><span>Estimated Tax</span><span>${store.formatINR(tax)}</span></div>` : ''}
+              ${refunded > 0 ? `<div class="is-discount"><span>Refunded</span><span>-${store.formatINR(refunded)}</span></div>` : ''}
+              <div class="nz-od__total-row"><strong>Order Total</strong><strong>${store.formatINR(total)}</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="nz-od__footer-actions">
+          ${items.length > 0 ? `<button type="button" class="button" data-acc-reorder="${esc(ord.id)}">Reorder All Items</button>` : ''}
+          ${editableAddr && !orderAddrEditorOpen ? `<button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="open">${effectiveAddr ? 'Change Address' : 'Set Delivery Address'}</button>` : ''}
+          ${ord.shopifyOrderUrl ? `<a href="${esc(ord.shopifyOrderUrl)}" target="_blank" rel="noopener" class="nazar-acc__btn-outline">Shopify Order Status ↗</a>` : ''}
+          ${!isCancelled && !ord.fromShopify ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
+        </div>
+      `;
+
+      const pinInput = detailEl.querySelector('#OrdAddrPin');
+      const cityInput = detailEl.querySelector('#OrdAddrCity');
+      if (pinInput && cityInput) {
+        const resolvePinCity = async () => {
+          const pin = (pinInput.value || '').replace(/\D/g, '').trim();
+          if (!/^[1-9][0-9]{5}$/.test(pin) || cleanAddrInput(cityInput.value)) return;
+          const geo = await store.lookupPincode?.(pin);
+          if (!geo?.city || cleanAddrInput(cityInput.value)) return;
+          cityInput.value = [geo.city, geo.state && geo.city.toLowerCase() !== geo.state.toLowerCase() ? geo.state : '']
+            .filter(Boolean)
+            .join(', ');
+        };
+        pinInput.addEventListener('blur', resolvePinCity);
+        pinInput.addEventListener('input', () => {
+          if (/^[1-9][0-9]{5}$/.test((pinInput.value || '').replace(/\D/g, '').trim())) resolvePinCity();
+        });
+      }
+
+      enrichOrderDetailLinks(store, ord);
+    };
+
+    const renderOrders = (store) => {
+      const list = getAllOrders(store);
       document.getElementById('TabOrdersCount').textContent = String(list.length);
       document.getElementById('StatOrdersCount').textContent = String(list.length);
       const container = document.getElementById('AccOrdersList');
+      const headEl = document.getElementById('AccOrdersHead');
+      const detailEl = document.getElementById('AccOrderDetail');
+
+      if (selectedOrderId) {
+        const matched = findOrderById(store, selectedOrderId);
+        if (matched) {
+          renderOrderDetail(store, matched);
+          return;
+        }
+        if (store.isOrdersSyncing?.()) {
+          if (headEl) headEl.hidden = true;
+          container.hidden = true;
+          if (detailEl) {
+            detailEl.hidden = false;
+            detailEl.innerHTML = `
+              <div class="nz-od__topbar">
+                <button type="button" class="nz-od__back" data-acc-orders-back>← Back to My Orders</button>
+              </div>
+              <div class="nazar-acc__empty">
+                <h3>Loading Order ${esc(selectedOrderId.startsWith('#') ? selectedOrderId : '#' + selectedOrderId)}…</h3>
+                <p>Fetching your order items and delivery information.</p>
+              </div>`;
+          }
+          return;
+        }
+        if (list.length > 0) {
+          selectedOrderId = '';
+          orderAddrEditorOpen = false;
+          updateOrderQueryUrl('', { push: false });
+        }
+      }
+
+      if (headEl) headEl.hidden = false;
+      container.hidden = false;
+      if (detailEl) {
+        detailEl.hidden = true;
+        detailEl.innerHTML = '';
+      }
+
       if (list.length === 0) {
-        container.innerHTML = `
-          <div class="nazar-acc__empty">
-            <span class="nazar-acc__empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5h14l-1 12.5H6z"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/></svg></span>
-            <h3>No orders placed yet</h3>
-            <p>Once you place an order, your tracking &amp; saree details appear here automatically.</p>
-            <a href="{{ routes.all_products_collection_url }}" class="button">Explore Sarees</a>
-          </div>`;
+        const syncing = Boolean(store.isOrdersSyncing?.());
+        container.innerHTML = syncing
+          ? `<div class="nazar-acc__empty">
+              <h3>Loading your orders…</h3>
+              <p>Syncing your recent orders from KwikPass &amp; Shopify.</p>
+            </div>`
+          : `<div class="nazar-acc__empty">
+              <span class="nazar-acc__empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5h14l-1 12.5H6z"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/></svg></span>
+              <h3>No orders placed yet</h3>
+              <p>Once you place an order, your tracking &amp; saree details appear here automatically.</p>
+              <a href="{{ routes.all_products_collection_url }}" class="button">Explore Sarees</a>
+            </div>`;
         return;
       }
 
@@ -425,7 +930,7 @@
         const items = Array.isArray(ord.items) ? ord.items : [];
         const count = items.reduce((n, it) => n + Number(it.qty || 1), 0) || ord.itemsCount || 1;
         const status = ord.status || 'Confirmed · COD';
-        const isCancelled = status === 'Cancelled';
+        const isCancelled = Boolean(ord.cancelled || status === 'Cancelled');
         const thumbs =
           items
             .slice(0, 3)
@@ -438,22 +943,24 @@
               <img src="${esc(it.image)}" alt="" width="64" height="80" loading="lazy">
               <div class="nz-order__item-info">
                 <a href="${esc(it.url || '/collections/all')}">${esc(it.title || 'Saree')}</a>
-                <span>Qty ${esc(it.qty || 1)}${it.option ? ' · ' + esc(it.option) : ''}</span>
+                <span>Qty ${esc(it.qty || 1)}${it.option && !/^default title$/i.test(it.option) ? ' · ' + esc(it.option) : ''}</span>
               </div>
-              <strong>${store.formatINR((it.price || 0) * (it.qty || 1))}</strong>
+              <strong>${store.formatINR(it.lineTotal ?? (it.price || 0) * (it.qty || 1))}</strong>
             </div>`
           )
           .join('');
-        const addr = ord.address
-          ? `${esc(ord.address.name)}, ${esc(ord.address.line)}, ${esc(ord.address.city)} – ${esc(ord.address.pincode)}`
-          : esc(ord.city || '');
+        const effectiveAddr = store.getOrderEffectiveAddress ? store.getOrderEffectiveAddress(ord) : ord.address;
+        const addrText = store.formatOrderAddressLine ? store.formatOrderAddressLine(effectiveAddr) : '';
+        const addrCell = addrText
+          ? `${esc(addrText)}${ord.addressOverride ? ' <span class="nz-order__addr-tag">Updated</span>' : ''}`
+          : `<span class="nz-order__addr-missing">Not synced · <button type="button" class="nazar-acc__link-btn" data-acc-order-detail="${esc(ord.id)}" data-open-change-addr="1">Set address</button></span>`;
         return `
           <details class="nz-order${isCancelled ? ' is-cancelled' : ''}" data-order-id="${esc(ord.id)}" ${openOrders.has(ord.id) ? 'open' : ''}>
             <summary class="nz-order__summary">
               <span class="nz-order__thumbs">${thumbs}</span>
               <span class="nz-order__meta">
                 <span class="nz-order__id">Order ${esc(ord.id)}</span>
-                <span class="nz-order__date">${esc(ord.date || 'Today')} · ${count} item${count === 1 ? '' : 's'}</span>
+                <span class="nz-order__date">${esc(ord.date || 'Recent')} · ${count} item${count === 1 ? '' : 's'}</span>
               </span>
               <span class="nz-order__right">
                 <span class="nz-order__status">${esc(status)}</span>
@@ -464,12 +971,12 @@
             <div class="nz-order__body">
               ${itemsHtml ? `<div class="nz-order__items">${itemsHtml}</div>` : ''}
               <dl class="nz-order__info">
-                <div><dt>Deliver to</dt><dd>${addr}</dd></div>
-                <div><dt>Payment</dt><dd>${esc(ord.pay || 'Cash on Delivery (COD)')}</dd></div>
+                <div><dt>Deliver to</dt><dd>${addrCell}</dd></div>
+                <div><dt>Payment</dt><dd>${esc(ord.pay || 'Shopify / KwikPass')}</dd></div>
                 <div><dt>Order total</dt><dd>${store.formatINR(ord.total || 0)}</dd></div>
               </dl>
               <div class="nz-order__actions">
-                ${ord.orderUrl ? `<a href="${esc(ord.orderUrl)}" class="nazar-acc__btn-outline">Order Details</a>` : ''}
+                <button type="button" class="nazar-acc__btn-outline" data-acc-order-detail="${esc(ord.id)}">Order Details</button>
                 ${items.length > 0 ? `<button type="button" class="nazar-acc__btn-outline" data-acc-reorder="${esc(ord.id)}">Reorder</button>` : ''}
                 ${!isCancelled && !ord.fromShopify ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
               </div>
@@ -837,24 +1344,271 @@
       renderAddresses(window.NazarStore);
     });
 
+    const openOrderDetail = (orderId, { openChangeAddr = false, pushHistory = true } = {}) => {
+      const store = window.NazarStore;
+      if (!store || !orderId) return;
+      selectedOrderId = String(orderId);
+      orderAddrEditorOpen = Boolean(openChangeAddr);
+      switchTab('orders');
+      setPanelOpen(true);
+      updateOrderQueryUrl(selectedOrderId, { push: pushHistory });
+      const ord = findOrderById(store, selectedOrderId);
+      renderOrderDetail(store, ord, { force: true });
+      const detailEl = document.getElementById('AccOrderDetail');
+      if (orderAddrEditorOpen) {
+        requestAnimationFrame(() => {
+          const panel = detailEl?.querySelector('#OrderChangeAddrPanel');
+          panel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          detailEl?.querySelector('#OrdAddrName')?.focus({ preventScroll: true });
+        });
+      } else {
+        detailEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    const closeOrderDetail = ({ pushHistory = true } = {}) => {
+      const store = window.NazarStore;
+      selectedOrderId = '';
+      orderAddrEditorOpen = false;
+      updateOrderQueryUrl('', { push: pushHistory });
+      if (store) renderOrders(store);
+    };
+
+    document.addEventListener('submit', async (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || form.id !== 'OrderChangeAddrForm') return;
+      event.preventDefault();
+      const store = window.NazarStore;
+      if (!store) return;
+      const ord = findOrderById(store, selectedOrderId);
+      if (!ord) return;
+
+      const errEl = document.getElementById('OrdAddrErr');
+      const submitBtn = document.getElementById('OrdAddrSubmitBtn');
+      const name = cleanAddrInput(document.getElementById('OrdAddrName')?.value);
+      const phoneRaw = String(document.getElementById('OrdAddrPhone')?.value || '').trim();
+      const phoneDigits = phoneRaw.replace(/\D/g, '').slice(-10);
+      const pincode = String(document.getElementById('OrdAddrPin')?.value || '').replace(/\D/g, '').trim();
+      const city = cleanAddrInput(document.getElementById('OrdAddrCity')?.value);
+      const address = cleanAddrInput(document.getElementById('OrdAddrLine')?.value);
+      const contactEmail = String(document.getElementById('OrdAddrEmail')?.value || '').trim();
+      const note = cleanAddrInput(document.getElementById('OrdAddrNote')?.value);
+      const saveToAddressBook = Boolean(document.getElementById('OrdAddrSaveBook')?.checked);
+
+      if (!name || !/^[6-9][0-9]{9}$/.test(phoneDigits) || !/^[1-9][0-9]{5}$/.test(pincode) || !city || !address) {
+        if (errEl) {
+          errEl.textContent = 'Please enter full name, valid 10-digit mobile number, street address, city/state, and a valid 6-digit pincode.';
+          errEl.hidden = false;
+        }
+        return;
+      }
+      if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+        if (errEl) {
+          errEl.textContent = 'Please enter a valid email address or leave it blank.';
+          errEl.hidden = false;
+        }
+        return;
+      }
+      if (errEl) errEl.hidden = true;
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving Address…';
+      }
+      try {
+        const res = await store.submitOrderAddressChange(
+          ord,
+          {
+            name,
+            phone: `+91 ${phoneDigits}`,
+            pincode,
+            city,
+            line: address,
+            address,
+            email: contactEmail,
+          },
+          {
+            note,
+            contactEmail,
+            saveToAddressBook,
+            webhookUrl: ORDER_ADDR_WEBHOOK,
+          }
+        );
+        if (!res?.ok) {
+          if (errEl) {
+            errEl.textContent = res?.error || 'Could not update address. Please check your details.';
+            errEl.hidden = false;
+          }
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Save Address for This Order';
+          }
+          return;
+        }
+        orderAddrEditorOpen = false;
+        const updatedOrd = findOrderById(store, ord.id) || ord;
+        renderOrderDetail(store, updatedOrd, { force: true });
+        store.showToast?.(
+          res.syncState === 'local'
+            ? `Delivery address saved for Order ${esc(ord.id)}`
+            : `Address updated for Order ${esc(ord.id)}`
+        );
+      } catch {
+        if (errEl) {
+          errEl.textContent = 'Something went wrong saving the address. Please try again.';
+          errEl.hidden = false;
+        }
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Save Address for This Order';
+        }
+      }
+    });
+
     document.addEventListener('click', (event) => {
       const store = window.NazarStore;
       if (!store) return;
 
       const tabBtn = event.target.closest('[data-acc-tab]');
       if (tabBtn) {
-        switchTab(tabBtn.dataset.accTab);
+        const targetTab = tabBtn.dataset.accTab;
+        if (targetTab === 'orders' && selectedOrderId) {
+          closeOrderDetail({ pushHistory: false });
+        } else {
+          selectedOrderId = '';
+          orderAddrEditorOpen = false;
+        }
+        switchTab(targetTab);
         setPanelOpen(true);
-        history.replaceState(null, '', `#${tabBtn.dataset.accTab}`);
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.delete('order');
+          u.searchParams.delete('edit_address');
+          u.hash = `#${targetTab}`;
+          history.replaceState(null, '', u.pathname + u.search + u.hash);
+        } catch {}
         if (isMobile()) window.scrollTo({ top: 0 });
         return;
       }
 
       if (event.target.closest('[data-acc-back]')) {
+        selectedOrderId = '';
+        orderAddrEditorOpen = false;
         setPanelOpen(false);
-        history.replaceState(null, '', window.location.pathname + window.location.search);
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.delete('order');
+          u.searchParams.delete('edit_address');
+          u.hash = '';
+          history.replaceState(null, '', u.pathname + u.search);
+        } catch {}
         window.scrollTo({ top: 0 });
         document.querySelector(`[data-acc-tab="${activeTab}"]`)?.focus({ preventScroll: true });
+        return;
+      }
+
+      if (event.target.closest('[data-acc-orders-back]')) {
+        closeOrderDetail({ pushHistory: true });
+        return;
+      }
+
+      const detailBtn = event.target.closest('[data-acc-order-detail]');
+      if (detailBtn) {
+        openOrderDetail(detailBtn.dataset.accOrderDetail, {
+          openChangeAddr: detailBtn.dataset.openChangeAddr === '1',
+          pushHistory: true,
+        });
+        return;
+      }
+
+      const toggleAddrBtn = event.target.closest('[data-od-toggle-addr]');
+      if (toggleAddrBtn) {
+        const mode = toggleAddrBtn.dataset.odToggleAddr;
+        orderAddrEditorOpen = mode === 'open';
+        const ord = findOrderById(store, selectedOrderId);
+        renderOrderDetail(store, ord, { force: true });
+        if (orderAddrEditorOpen) {
+          requestAnimationFrame(() => {
+            const detailEl = document.getElementById('AccOrderDetail');
+            detailEl?.querySelector('#OrderChangeAddrPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            detailEl?.querySelector('#OrdAddrName')?.focus({ preventScroll: true });
+          });
+        }
+        return;
+      }
+
+      const pickSavedBtn = event.target.closest('[data-od-pick-saved]');
+      if (pickSavedBtn) {
+        const saved = store.getAddresses().find((a) => a.id === pickSavedBtn.dataset.odPickSaved);
+        if (saved) {
+          const setVal = (id, v) => {
+            const el = document.getElementById(id);
+            if (el) el.value = v || '';
+          };
+          setVal('OrdAddrName', cleanAddrInput(saved.name));
+          setVal('OrdAddrPhone', saved.phone || '');
+          setVal('OrdAddrPin', saved.pincode || '');
+          setVal('OrdAddrCity', cleanAddrInput(saved.city));
+          setVal('OrdAddrLine', cleanAddrInput(saved.address));
+          document.querySelectorAll('[data-od-pick-saved]').forEach((b) => {
+            b.classList.toggle('is-selected', b === pickSavedBtn);
+          });
+          const errEl = document.getElementById('OrdAddrErr');
+          if (errEl) errEl.hidden = true;
+        }
+        return;
+      }
+
+      const resetAddrBtn = event.target.closest('[data-od-reset-addr]');
+      if (resetAddrBtn) {
+        const id = resetAddrBtn.dataset.odResetAddr;
+        askConfirm({
+          title: 'Revert delivery address?',
+          text: `Restore the original checkout address shown for Order ${id}?`,
+          yes: 'Revert address',
+          no: 'Keep updated',
+          danger: false,
+        }).then((ok) => {
+          if (!ok) return;
+          store.clearOrderAddressOverride(id);
+          orderAddrEditorOpen = false;
+          const ord = findOrderById(store, id);
+          renderOrderDetail(store, ord, { force: true });
+        });
+        return;
+      }
+
+      const copyAddrBtn = event.target.closest('[data-od-copy-addr]');
+      if (copyAddrBtn) {
+        const ord = findOrderById(store, copyAddrBtn.dataset.odCopyAddr);
+        const eff = store.getOrderEffectiveAddress?.(ord);
+        const formatted = store.formatOrderAddressLine?.(eff) || '';
+        const text = `Order ${ord?.id || ''} — Address Update Request:\n${formatted}${ord?.addressOverride?.note ? `\nNote: ${ord.addressOverride.note}` : ''}`;
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => store.showToast?.('Address update details copied'),
+            () => store.showToast?.('Please copy the address from above')
+          );
+        } else {
+          store.showToast?.('Please copy the address from above');
+        }
+        return;
+      }
+
+      const addSingleBtn = event.target.closest('[data-od-add-item]');
+      if (addSingleBtn) {
+        const ord = findOrderById(store, addSingleBtn.dataset.odAddItem);
+        const idx = Number(addSingleBtn.dataset.odItemIdx);
+        const item = ord?.items?.[idx];
+        if (item && !addSingleBtn.disabled) {
+          const orig = addSingleBtn.textContent;
+          addSingleBtn.disabled = true;
+          addSingleBtn.textContent = 'Adding…';
+          store.addToBag(item, { openToast: true }).finally(() => {
+            addSingleBtn.disabled = false;
+            addSingleBtn.textContent = orig;
+          });
+        }
         return;
       }
 
@@ -917,16 +1671,38 @@
 
       const reorderBtn = event.target.closest('[data-acc-reorder]');
       if (reorderBtn) {
-        const allOrders = [
-          ...(store.getShopifyOrders ? store.getShopifyOrders() : []),
-          ...store.getOrders(),
-        ];
-        const ord = allOrders.find((o) => o.id === reorderBtn.dataset.accReorder);
-        if (ord && Array.isArray(ord.items)) {
-          // Add one by one (each is a real cart request), then open the bag
+        if (reorderBtn.disabled) return;
+        const ord = findOrderById(store, reorderBtn.dataset.accReorder);
+        if (ord && Array.isArray(ord.items) && ord.items.length > 0) {
+          const origLabel = reorderBtn.textContent;
+          reorderBtn.disabled = true;
+          reorderBtn.textContent = 'Adding items…';
           (async () => {
-            for (const it of ord.items) await store.addToBag(it, { openToast: false });
-            window.location.href = '{{ routes.cart_url }}';
+            try {
+              const result = store.reorderOrder
+                ? await store.reorderOrder(ord)
+                : { addedCount: 0, failedItems: [], totalCount: ord.items.length };
+              if (result.addedCount > 0) {
+                if (result.failedItems.length > 0) {
+                  store.showToast?.(
+                    `Added ${result.addedCount} of ${result.totalCount} items to bag (${result.failedItems.length} unavailable).`
+                  );
+                  setTimeout(() => {
+                    window.location.href = '{{ routes.cart_url }}';
+                  }, 700);
+                } else {
+                  window.location.href = '{{ routes.cart_url }}';
+                }
+                return;
+              }
+              reorderBtn.disabled = false;
+              reorderBtn.textContent = origLabel;
+              store.showToast?.(`Sorry, items from Order ${esc(ord.id)} are currently unavailable.`);
+            } catch {
+              reorderBtn.disabled = false;
+              reorderBtn.textContent = origLabel;
+              store.showToast?.('Could not reorder right now. Please try again.');
+            }
           })();
         }
         return;
@@ -944,6 +1720,17 @@
           });
         }
       }
+    });
+
+    window.addEventListener('popstate', () => {
+      const sp = new URLSearchParams(window.location.search);
+      selectedOrderId = sp.get('order') || '';
+      orderAddrEditorOpen = false;
+      if (selectedOrderId) {
+        activeTab = 'orders';
+        setPanelOpen(true);
+      }
+      renderAccount();
     });
 
     window.addEventListener('nazar:ready', renderAccount);
@@ -2602,6 +3389,577 @@
 
     .nz-order__thumbs > * + * {
       margin-left: -16px;
+    }
+  }
+
+  /* ===== Order Address Tag & Complete Order Detail View ===== */
+  .nz-order__addr-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #eef6f0;
+    color: #1d6b3a;
+    font-size: 11px;
+    font-weight: 500;
+    vertical-align: middle;
+  }
+
+  .nz-order__addr-missing {
+    color: #6b6b6b;
+  }
+
+  .nz-order-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .nz-od__topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nz-od__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: #111111;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .nz-od__back:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .nz-od__card {
+    border: 1px solid #e8e8e8;
+    border-radius: 4px;
+    background: #ffffff;
+    padding: 20px;
+  }
+
+  .nz-od__head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .nz-od__eyebrow {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #6b6b6b;
+    margin-bottom: 4px;
+  }
+
+  .nz-od__title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #111111;
+  }
+
+  .nz-od__subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #6b6b6b;
+  }
+
+  .nz-od__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nz-od__pay-badge {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #f3f3f3;
+    color: #333333;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .nz-od__steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 18px 0 0;
+    padding: 16px 0 0;
+    border-top: 1px solid #f0f0f0;
+    list-style: none;
+  }
+
+  .nz-od__step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #8a8a8a;
+  }
+
+  .nz-od__step.is-done {
+    color: #111111;
+  }
+
+  .nz-od__step.is-current {
+    font-weight: 600;
+  }
+
+  .nz-od__step-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid #d4d4d4;
+    background: #ffffff;
+    color: #8a8a8a;
+    flex-shrink: 0;
+  }
+
+  .nz-od__step.is-done .nz-od__step-dot {
+    border-color: #111111;
+    background: #111111;
+    color: #ffffff;
+  }
+
+  .nz-od__cancelled-banner {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 4px;
+    background: #fdecea;
+    color: #8c2d2d;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
+  }
+
+  .nz-od__tracking {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #f0f0f0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .nz-od__tracking-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .nz-od__muted-label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #6b6b6b;
+    margin-bottom: 2px;
+  }
+
+  .nz-od__card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #f0f0f0;
+    margin-bottom: 14px;
+  }
+
+  .nz-od__card-head h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #111111;
+  }
+
+  .nz-od__updated-pill {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e8f5ec;
+    color: #1d6b3a;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .nz-od__items {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nz-od__item {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #f3f3f3;
+  }
+
+  .nz-od__item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .nz-od__item-img {
+    display: block;
+    width: 72px;
+    height: 90px;
+    background: #f3f3f3;
+    overflow: hidden;
+  }
+
+  .nz-od__item-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .nz-od__item-main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .nz-od__item-title {
+    color: #111111;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    line-height: 1.35;
+  }
+
+  .nz-od__item-title:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .nz-od__item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    font-size: 12px;
+    color: #6b6b6b;
+  }
+
+  .nz-od__item-bag {
+    align-self: flex-start;
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .nz-od__item-price {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    font-size: 14px;
+  }
+
+  .nz-od__item-price strong {
+    font-weight: 500;
+    color: #111111;
+  }
+
+  .nz-od__item-price s {
+    font-size: 12px;
+    color: #8a8a8a;
+  }
+
+  .nz-od__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .nz-od__grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      align-items: start;
+    }
+  }
+
+  .nz-od__addr-block {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #333333;
+  }
+
+  .nz-od__addr-block strong {
+    font-size: 14px;
+    font-weight: 500;
+    color: #111111;
+  }
+
+  .nz-od__addr-phone {
+    color: #111111;
+    margin-top: 2px;
+  }
+
+  .nz-od__empty-note,
+  .nz-od__locked-note {
+    margin: 0;
+    font-size: 13px;
+    color: #6b6b6b;
+    line-height: 1.5;
+  }
+
+  .nz-od__locked-note {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #f2f2f2;
+  }
+
+  .nz-od__addr-notice {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid #e2e2e2;
+    border-radius: 4px;
+    background: #fafafa;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: #333333;
+  }
+
+  .nz-od__addr-notice.is-synced {
+    border-color: #cde3d3;
+    background: #f5fbf7;
+  }
+
+  .nz-od__addr-notice-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .nz-od__addr-notice p {
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  .nz-od__addr-note {
+    color: #555555;
+  }
+
+  .nz-od__addr-assist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 2px;
+  }
+
+  .nz-od__addr-editor {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #ececec;
+  }
+
+  .nz-od__addr-editor-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .nz-od__addr-editor-head h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .nz-od__saved-picks {
+    margin-bottom: 12px;
+  }
+
+  .nz-od__saved-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .nz-od__saved-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid #dcdcdc;
+    border-radius: 4px;
+    background: #ffffff;
+    text-align: left;
+    cursor: pointer;
+    font-size: 12px;
+    color: #333333;
+  }
+
+  .nz-od__saved-chip strong {
+    font-size: 12px;
+    font-weight: 600;
+    color: #111111;
+  }
+
+  .nz-od__saved-chip span {
+    color: #666666;
+    line-height: 1.35;
+  }
+
+  .nz-od__saved-chip:hover,
+  .nz-od__saved-chip.is-selected {
+    border-color: #111111;
+    background: #fafafa;
+  }
+
+  .nz-od__addr-form {
+    margin-bottom: 0;
+  }
+
+  .nz-od__checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #333333;
+    margin-bottom: 12px;
+    cursor: pointer;
+  }
+
+  .nz-od__checkbox input {
+    width: 16px;
+    height: 16px;
+    accent-color: #111111;
+  }
+
+  .nz-od__meta-list {
+    margin: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .nz-od__meta-list div {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 10px;
+    font-size: 13px;
+  }
+
+  .nz-od__meta-list dt {
+    color: #6b6b6b;
+  }
+
+  .nz-od__meta-list dd {
+    margin: 0;
+    color: #111111;
+    word-break: break-word;
+  }
+
+  .nz-od__totals {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #f0f0f0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    color: #333333;
+  }
+
+  .nz-od__totals > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .nz-od__totals > div.is-discount {
+    color: #1d6b3a;
+  }
+
+  .nz-od__total-row {
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid #e6e6e6;
+    font-size: 15px;
+    color: #111111;
+  }
+
+  .nz-od__footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .nz-od__footer-actions .button {
+    min-height: 40px;
+    padding: 0 20px;
+    font-size: 13px;
+  }
+
+  @media screen and (max-width: 559px) {
+    .nz-od__card {
+      padding: 16px 14px;
+    }
+
+    .nz-od__steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 8px;
+    }
+
+    .nz-od__item {
+      grid-template-columns: 60px minmax(0, 1fr);
+    }
+
+    .nz-od__item-img {
+      width: 60px;
+      height: 75px;
+    }
+
+    .nz-od__item-price {
+      grid-column: 2;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .nz-od__addr-form .nazar-acc__fields {
+      grid-template-columns: 1fr;
+    }
+
+    .nz-od__footer-actions > * {
+      flex: 1 1 auto;
+      text-align: center;
     }
   }
 {% endstylesheet %}
