@@ -648,6 +648,9 @@ const getStorefrontEndpointContext = () => {
   const sfToken = cleanFieldValue(window.__NAZAR_STOREFRONT_TOKEN__ || '');
   const acsTkn = readKwikValue('acs_tkn');
   if (!sfToken || !acsTkn) return null;
+  // KwikPass stores an encrypted GoKwik token (JWE, dot-separated) here, not a Shopify
+  // customer access token. Shopify rejects it, so skip the Storefront API entirely.
+  if (decodeURIComponent(acsTkn).includes('.')) return null;
   const root = (window.Shopify?.routes?.root || '/').replace(/\/+$/, '');
   return {
     sfToken,
@@ -2060,7 +2063,7 @@ const NazarStore = {
       const latestAcsTkn = readKwikValue('acs_tkn') || acsTkn;
       const latestAccessToken = readKwikValue('ELRTOKEN') || readKwikValue('KWIKUSERTOKEN') || accessToken;
       const ordersTokenKey = `${latestAccessToken || sessionToken}|${latestAcsTkn || ''}`;
-      if (latestAcsTkn && window.__NAZAR_STOREFRONT_TOKEN__) {
+      if (latestAcsTkn && getStorefrontEndpointContext()) {
         const sfAddrData = await fetchStorefrontCustomerAddresses().catch(() => null);
         if (sfAddrData?.items?.length) {
           this.mergeRemoteAddresses(sfAddrData.items);
@@ -2076,7 +2079,7 @@ const NazarStore = {
           kpOrdersSyncPromise = (async () => {
             try {
               let rawList = null;
-              const sfToken = cleanFieldValue(window.__NAZAR_STOREFRONT_TOKEN__ || '');
+              const sfToken = getStorefrontEndpointContext() ? cleanFieldValue(window.__NAZAR_STOREFRONT_TOKEN__ || '') : '';
               if (sfToken) {
                 try {
                   const root = (window.Shopify?.routes?.root || '/').replace(/\/+$/, '');
