@@ -515,9 +515,15 @@ const normalizeRemoteAddress = (raw, { fallbackName = '', fallbackPhone = '', is
     .map((part) => cleanFieldValue(part))
     .filter(Boolean);
 
+  const rawIdStr = String(raw.id || raw.addressId || '').trim();
+  const isShopifyGid = rawIdStr.startsWith('gid://shopify/MailingAddress/');
+  const numericShopifyId = isShopifyGid ? extractNumericId(rawIdStr) : /^\d+$/.test(rawIdStr) ? rawIdStr : '';
+
   return sanitizeAddressRecord({
-    id: `kp-${raw.id || raw.addressId || `${pincode}-${street.slice(0, 16)}`}`,
-    label: cleanFieldValue(raw.label) || (isDefault ? 'Saved Default' : 'Saved Address'),
+    id: numericShopifyId ? `sp-${numericShopifyId}` : `kp-${rawIdStr || `${pincode}-${street.slice(0, 16)}`}`,
+    ...(numericShopifyId ? { shopifyAddressId: numericShopifyId } : {}),
+    ...(isShopifyGid ? { shopifyGid: rawIdStr, fromShopify: true } : {}),
+    label: cleanFieldValue(raw.label || raw.company) || (isDefault ? 'Saved Default' : 'Saved Address'),
     name: fullName,
     phone: phoneDigits ? `+91 ${phoneDigits}` : '',
     pincode,
@@ -525,6 +531,447 @@ const normalizeRemoteAddress = (raw, { fallbackName = '', fallbackPhone = '', is
     address: street,
     isDefault: Boolean(isDefault || raw.isDefault || raw.default),
   });
+};
+
+const extractShopifyAddressNumericId = (addr) => {
+  if (!addr) return '';
+  const candidate =
+    typeof addr === 'string'
+      ? addr
+      : addr.shopifyAddressId || addr.shopifyGid || addr.id || '';
+  const str = String(candidate).trim();
+  if (!str) return '';
+  const prefixMatch = str.match(/^(?:sp|kp)-(\d+)$/i);
+  if (prefixMatch) return prefixMatch[1];
+  const gidOrNum = extractNumericId(str);
+  return gidOrNum || '';
+};
+
+const toShopifyMailingAddressInput = (record) => {
+  const nameTokens = cleanFieldValue(record?.name).split(/\s+/).filter(Boolean);
+  const firstName = nameTokens[0] || '';
+  const lastName = nameTokens.slice(1).join(' ');
+  const cityParts = String(record?.city || '')
+    .split(',')
+    .map((part) => cleanFieldValue(part))
+    .filter(Boolean);
+  const zip = normalizePincode(record?.pincode || record?.zip);
+  const city = cityParts[0] || inferIndiaCity('', zip) || '';
+  const province = inferIndiaProvince(cityParts.join(', '), zip) || cityParts[1] || '';
+  const digits10 = decodeKwikPhone(record?.phone || '');
+  const phone = digits10 ? `+91${digits10}` : '';
+  const address1 = cleanFieldValue(record?.address || record?.address1);
+  const address2 = cleanFieldValue(record?.address2 || '');
+  const company = cleanFieldValue(record?.label || record?.company || '');
+
+  return {
+    firstName,
+    lastName,
+    company,
+    address1,
+    address2,
+    city,
+    ...(province ? { province } : {}),
+    country: 'India',
+    zip,
+    ...(phone ? { phone } : {}),
+  };
+};
+
+const getStorefrontEndpointContext = () => {
+  const sfToken = cleanFieldValue(window.__NAZAR_STOREFRONT_TOKEN__ || '');
+  const acsTkn = readKwikValue('acs_tkn');
+  if (!sfToken || !acsTkn) return null;
+  const root = (window.Shopify?.routes?.root || '/').replace(/\/+$/, '');
+  return {
+    sfToken,
+    acsTkn,
+    endpoint: `${root}/api/2025-01/graphql.json`,
+  };
+};
+
+const runStorefrontGraphql = async (query, variables = {}) => {
+  const ctx = getStorefrontEndpointContext();
+  if (!ctx) return { ok: false, reason: 'missing_token' };
+  const res = await fetch(ctx.endpoint, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-Shopify-Storefront-Access-Token': ctx.sfToken,
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json) {
+    return { ok: false, reason: res.status === 401 || res.status === 403 ? 'unauthenticated' : 'network' };
+  }
+  if (Array.isArray(json.errors) && json.errors.length > 0) {
+    return { ok: false, reason: 'graphql', error: json.errors[0]?.message || 'Shopify GraphQL error' };
+  }
+  return { ok: true, data: json.data, ctx };
+};
+
+const fetchStorefrontCustomerAddresses = async () => {
+  const ctx = getStorefrontEndpointContext();
+  if (!ctx) return null;
+  const res = await runStorefrontGraphql(
+    `query NazarCustomerAddresses($token: String!) {
+      customer(customerAccessToken: $token) {
+        defaultAddress { id }
+        addresses(first: 20) {
+          edges {
+            node {
+              id
+              name
+              firstName
+              lastName
+              company
+              address1
+              address2
+              city
+              province
+              zip
+              country
+              phone
+            }
+          }
+        }
+      }
+    }`,
+    { token: ctx.acsTkn }
+  );
+  if (!res.ok || !res.data?.customer) return null;
+  const defaultId = res.data.customer.defaultAddress?.id || '';
+  const edges = res.data.customer.addresses?.edges || [];
+  const items = [];
+  edges.forEach((edge) => {
+    const node = edge?.node;
+    if (!node) return;
+    const norm = normalizeRemoteAddress(node, {
+      isDefault: Boolean(defaultId && node.id === defaultId),
+    });
+    if (norm) items.push(norm);
+  });
+  return { defaultId, items };
+};
+
+const resolveStorefrontAddressGid = async (addr) => {
+  if (addr?.shopifyGid && String(addr.shopifyGid).startsWith('gid://shopify/MailingAddress/')) {
+    return String(addr.shopifyGid);
+  }
+  const targetNum = extractShopifyAddressNumericId(addr);
+  const remote = await fetchStorefrontCustomerAddresses().catch(() => null);
+  if (!remote || !Array.isArray(remote.items)) return '';
+  if (targetNum) {
+    const byNum = remote.items.find((item) => extractShopifyAddressNumericId(item) === targetNum);
+    if (byNum?.shopifyGid) return byNum.shopifyGid;
+  }
+  const targetPin = normalizePincode(addr?.pincode || addr?.zip);
+  const targetAddr = cleanFieldValue(addr?.address || addr?.address1).toLowerCase();
+  if (targetPin && targetAddr) {
+    const byMatch = remote.items.find(
+      (item) => item.pincode === targetPin && item.address.toLowerCase() === targetAddr
+    );
+    if (byMatch?.shopifyGid) return byMatch.shopifyGid;
+  }
+  return '';
+};
+
+const syncAddressViaStorefront = async (action, addr) => {
+  const ctx = getStorefrontEndpointContext();
+  if (!ctx) return { ok: false, unauthenticated: true, reason: 'missing_token' };
+
+  if (action === 'delete') {
+    const gid = await resolveStorefrontAddressGid(addr);
+    if (!gid) return { ok: true, synced: false, reason: 'local_only' };
+    const delRes = await runStorefrontGraphql(
+      `mutation NazarAddressDelete($token: String!, $id: ID!) {
+        customerAddressDelete(customerAccessToken: $token, id: $id) {
+          deletedCustomerAddressId
+          customerUserErrors { field message code }
+        }
+      }`,
+      { token: ctx.acsTkn, id: gid }
+    );
+    if (!delRes.ok) return delRes;
+    const payload = delRes.data?.customerAddressDelete;
+    const errs = payload?.customerUserErrors || [];
+    if (errs.length > 0) return { ok: false, validation: true, error: errs[0].message };
+    return { ok: true, synced: true, provider: 'shopify_storefront' };
+  }
+
+  if (action === 'setDefault') {
+    let gid = await resolveStorefrontAddressGid(addr);
+    if (!gid) {
+      const created = await syncAddressViaStorefront('create', { ...addr, isDefault: true });
+      return created;
+    }
+    const defRes = await runStorefrontGraphql(
+      `mutation NazarDefaultAddress($token: String!, $addressId: ID!) {
+        customerDefaultAddressUpdate(customerAccessToken: $token, addressId: $addressId) {
+          customer { defaultAddress { id } }
+          customerUserErrors { field message code }
+        }
+      }`,
+      { token: ctx.acsTkn, addressId: gid }
+    );
+    if (!defRes.ok) return defRes;
+    const payload = defRes.data?.customerDefaultAddressUpdate;
+    const errs = payload?.customerUserErrors || [];
+    if (errs.length > 0) return { ok: false, validation: true, error: errs[0].message };
+    return {
+      ok: true,
+      synced: true,
+      provider: 'shopify_storefront',
+      shopifyGid: gid,
+      shopifyAddressId: extractNumericId(gid),
+    };
+  }
+
+  const input = toShopifyMailingAddressInput(addr);
+  let gid = action === 'update' ? await resolveStorefrontAddressGid(addr) : '';
+
+  if (action === 'update' && gid) {
+    const updRes = await runStorefrontGraphql(
+      `mutation NazarAddressUpdate($token: String!, $id: ID!, $address: MailingAddressInput!) {
+        customerAddressUpdate(customerAccessToken: $token, id: $id, address: $address) {
+          customerAddress { id }
+          customerUserErrors { field message code }
+        }
+      }`,
+      { token: ctx.acsTkn, id: gid, address: input }
+    );
+    if (!updRes.ok) return updRes;
+    const payload = updRes.data?.customerAddressUpdate;
+    const errs = payload?.customerUserErrors || [];
+    if (errs.length > 0) return { ok: false, validation: true, error: errs[0].message };
+    gid = payload?.customerAddress?.id || gid;
+  } else {
+    const crRes = await runStorefrontGraphql(
+      `mutation NazarAddressCreate($token: String!, $address: MailingAddressInput!) {
+        customerAddressCreate(customerAccessToken: $token, address: $address) {
+          customerAddress { id }
+          customerUserErrors { field message code }
+        }
+      }`,
+      { token: ctx.acsTkn, address: input }
+    );
+    if (!crRes.ok) return crRes;
+    const payload = crRes.data?.customerAddressCreate;
+    const errs = payload?.customerUserErrors || [];
+    if (errs.length > 0) return { ok: false, validation: true, error: errs[0].message };
+    gid = payload?.customerAddress?.id || '';
+  }
+
+  if (addr.isDefault && gid) {
+    await runStorefrontGraphql(
+      `mutation NazarDefaultAddress($token: String!, $addressId: ID!) {
+        customerDefaultAddressUpdate(customerAccessToken: $token, addressId: $addressId) {
+          customer { defaultAddress { id } }
+          customerUserErrors { field message code }
+        }
+      }`,
+      { token: ctx.acsTkn, addressId: gid }
+    ).catch(() => null);
+  }
+
+  return {
+    ok: true,
+    synced: Boolean(gid),
+    provider: 'shopify_storefront',
+    shopifyGid: gid,
+    shopifyAddressId: extractNumericId(gid),
+  };
+};
+
+let shopifyClassicUnsupported = false;
+
+const buildClassicAddressFormData = (fields, { method = '', isDefault = false } = {}) => {
+  const fd = new FormData();
+  fd.set('form_type', 'customer_address');
+  fd.set('utf8', '✓');
+  if (method) fd.set('_method', method);
+  if (method !== 'delete') {
+    fd.set('address[first_name]', fields.firstName || '');
+    fd.set('address[last_name]', fields.lastName || '');
+    fd.set('address[company]', fields.company || '');
+    fd.set('address[address1]', fields.address1 || '');
+    fd.set('address[address2]', fields.address2 || '');
+    fd.set('address[city]', fields.city || '');
+    if (fields.province) fd.set('address[province]', fields.province);
+    fd.set('address[country]', fields.country || 'India');
+    fd.set('address[zip]', fields.zip || '');
+    fd.set('address[phone]', fields.phone || '');
+    fd.set('address[default]', isDefault ? '1' : '0');
+  }
+  return fd;
+};
+
+const inspectClassicAddressesResponse = async (res) => {
+  const resUrl = String(res?.url || '');
+  if (/\/challenge/i.test(resUrl)) {
+    return { blocked: true, reason: 'challenge', error: 'Security verification required. Please try again on Shopify account.' };
+  }
+  if (/\/account\/login|shopify\.com\/authentication/i.test(resUrl) || res.status === 401 || res.status === 403 || res.status === 404) {
+    return { unauthenticated: true, reason: res.status === 404 ? 'classic_route_missing' : 'unauthenticated' };
+  }
+  const html = await res.text().catch(() => '');
+  if (/shopify-challenge|g-recaptcha|h-captcha|cdn-cgi\/challenge/i.test(html)) {
+    return { blocked: true, reason: 'challenge', error: 'Security verification required.' };
+  }
+  let validationError = '';
+  const entries = [];
+  if (html && typeof DOMParser === 'function') {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const errNode = doc.querySelector('.errors, [data-address-errors], .form-status--error, .alert--error');
+    const errText = cleanFieldValue(errNode?.textContent || '');
+    if (errText && (res.status === 422 || /error|invalid|blank|required|province|zip|postal|phone/i.test(errText))) {
+      validationError = errText;
+    }
+    doc.querySelectorAll('form[action*="/account/addresses/"]').forEach((form) => {
+      const m = String(form.getAttribute('action') || '').match(/\/account\/addresses\/(\d+)/);
+      if (!m) return;
+      const box = form.closest('li, .address-card, .customer-address, article, section, div') || form.parentElement;
+      entries.push({
+        numericId: m[1],
+        text: String(box?.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase(),
+      });
+    });
+  }
+  if (validationError) return { validation: true, error: validationError };
+  if (!res.ok) return { failed: true, status: res.status };
+  return { ok: true, resUrl, entries };
+};
+
+const syncAddressViaClassic = async (action, addr, beforeList = []) => {
+  if (shopifyClassicUnsupported && !window.__NAZAR_SHOPIFY_CUSTOMER__?.id) {
+    return { ok: false, unauthenticated: true, reason: 'unauthenticated' };
+  }
+  const root = (window.Shopify?.routes?.root || '/').replace(/\/+$/, '');
+  const numericId = extractShopifyAddressNumericId(addr);
+
+  if (action === 'delete') {
+    if (!numericId) return { ok: true, synced: false, reason: 'local_only' };
+    try {
+      const res = await fetch(`${root}/account/addresses/${numericId}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'text/html,application/xhtml+xml' },
+        body: buildClassicAddressFormData({}, { method: 'delete' }),
+      });
+      const parsed = await inspectClassicAddressesResponse(res);
+      if (parsed.blocked) return { ok: false, blocked: true, reason: parsed.reason, error: parsed.error };
+      if (parsed.unauthenticated) {
+        shopifyClassicUnsupported = true;
+        return { ok: false, unauthenticated: true, reason: parsed.reason };
+      }
+      if (parsed.validation) return { ok: false, validation: true, error: parsed.error };
+      if (!parsed.ok) return { ok: false, reason: 'network' };
+      return { ok: true, synced: true, provider: 'shopify_classic' };
+    } catch {
+      return { ok: false, reason: 'network' };
+    }
+  }
+
+  const fields = toShopifyMailingAddressInput(addr);
+  const useUpdate = (action === 'update' || action === 'setDefault') && Boolean(numericId);
+  const targetUrl = useUpdate ? `${root}/account/addresses/${numericId}` : `${root}/account/addresses`;
+  const beforeIds = new Set(
+    [
+      ...beforeList.map(extractShopifyAddressNumericId),
+      ...((window.__NAZAR_SHOPIFY_CUSTOMER__?.addresses || []).map((a) => extractShopifyAddressNumericId(a.id))),
+    ].filter(Boolean)
+  );
+
+  try {
+    const res = await fetch(targetUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'text/html,application/xhtml+xml' },
+      body: buildClassicAddressFormData(fields, {
+        method: useUpdate ? 'put' : '',
+        isDefault: Boolean(addr?.isDefault || action === 'setDefault'),
+      }),
+    });
+    const parsed = await inspectClassicAddressesResponse(res);
+    if (parsed.blocked) return { ok: false, blocked: true, reason: parsed.reason, error: parsed.error };
+    if (parsed.unauthenticated) {
+      shopifyClassicUnsupported = true;
+      return { ok: false, unauthenticated: true, reason: parsed.reason };
+    }
+    if (parsed.validation) return { ok: false, validation: true, error: parsed.error };
+    if (!parsed.ok) return { ok: false, reason: 'network' };
+
+    let resolvedId = useUpdate ? numericId : '';
+    if (!resolvedId && Array.isArray(parsed.entries) && parsed.entries.length > 0) {
+      const zipNeedle = String(fields.zip || '').toLowerCase();
+      const streetNeedle = String(fields.address1 || '').slice(0, 14).toLowerCase();
+      const exactNew = parsed.entries.find(
+        (entry) =>
+          !beforeIds.has(entry.numericId) &&
+          (!zipNeedle || entry.text.includes(zipNeedle)) &&
+          (!streetNeedle || entry.text.includes(streetNeedle))
+      );
+      const anyNew = parsed.entries.find((entry) => !beforeIds.has(entry.numericId));
+      const matchedExisting = parsed.entries.find(
+        (entry) => zipNeedle && entry.text.includes(zipNeedle) && (!streetNeedle || entry.text.includes(streetNeedle))
+      );
+      resolvedId = (exactNew || anyNew || matchedExisting)?.numericId || '';
+    }
+
+    return {
+      ok: true,
+      synced: true,
+      provider: 'shopify_classic',
+      ...(resolvedId ? { shopifyAddressId: resolvedId } : {}),
+    };
+  } catch {
+    return { ok: false, reason: 'network' };
+  }
+};
+
+const syncAddressWithShopifyDB = async (action, addr, beforeList = []) => {
+  if (getStorefrontEndpointContext()) {
+    const sfRes = await syncAddressViaStorefront(action, addr).catch(() => ({ ok: false, reason: 'network' }));
+    if (sfRes.ok && sfRes.synced) return sfRes;
+    if (sfRes.validation) return sfRes;
+    if (sfRes.reason === 'local_only' && action === 'delete' && !extractShopifyAddressNumericId(addr)) return sfRes;
+  }
+  return syncAddressViaClassic(action, addr, beforeList);
+};
+
+const updateInMemoryShopifyCustomerAddresses = (action, record) => {
+  const sc = window.__NAZAR_SHOPIFY_CUSTOMER__;
+  if (!sc || typeof sc !== 'object') return;
+  const list = Array.isArray(sc.addresses) ? [...sc.addresses] : [];
+  const targetNum = extractShopifyAddressNumericId(record);
+
+  if (action === 'delete') {
+    sc.addresses = list.filter((a) => extractShopifyAddressNumericId(a) !== targetNum && a.id !== record?.id);
+    if (sc.defaultAddress && extractShopifyAddressNumericId(sc.defaultAddress) === targetNum) {
+      sc.defaultAddress = sc.addresses[0] || null;
+    }
+    return;
+  }
+
+  const nextEntry = {
+    ...(record || {}),
+    id: targetNum ? `sp-${targetNum}` : record?.id,
+    shopifyAddressId: targetNum || record?.shopifyAddressId || '',
+    fromShopify: true,
+  };
+  const idx = list.findIndex((a) => (targetNum && extractShopifyAddressNumericId(a) === targetNum) || a.id === nextEntry.id);
+  const updated = list.map((a) => (nextEntry.isDefault ? { ...a, isDefault: false } : a));
+  if (idx !== -1) {
+    updated[idx] = { ...updated[idx], ...nextEntry };
+  } else {
+    updated.unshift(nextEntry);
+  }
+  sc.addresses = updated;
+  if (nextEntry.isDefault || !sc.defaultAddress) {
+    sc.defaultAddress = { ...nextEntry, isDefault: true };
+  }
 };
 
 const CUSTOM_CHECKOUT_URL = '/checkout';
@@ -1233,15 +1680,15 @@ const NazarStore = {
           ea.address.toLowerCase() === normalized.address.toLowerCase()
       );
       if (dup) {
-        this.saveAddress({
+        await this.saveAddressRemote({
           ...dup,
           name: normalized.name,
           phone: normalized.phone || dup.phone,
           city: cityState || dup.city,
           address: normalized.address,
-        });
+        }).catch(() => null);
       } else {
-        this.saveAddress({
+        await this.saveAddressRemote({
           label: rawAddr?.label || 'Order Address',
           name: normalized.name,
           phone: normalized.phone,
@@ -1249,7 +1696,7 @@ const NazarStore = {
           city: cityState,
           address: normalized.address,
           isDefault: existing.length === 0,
-        });
+        }).catch(() => null);
       }
     }
 
@@ -1515,6 +1962,12 @@ const NazarStore = {
       const latestAcsTkn = readKwikValue('acs_tkn') || acsTkn;
       const latestAccessToken = readKwikValue('ELRTOKEN') || readKwikValue('KWIKUSERTOKEN') || accessToken;
       const ordersTokenKey = `${latestAccessToken || sessionToken}|${latestAcsTkn || ''}`;
+      if (latestAcsTkn && window.__NAZAR_STOREFRONT_TOKEN__) {
+        const sfAddrData = await fetchStorefrontCustomerAddresses().catch(() => null);
+        if (sfAddrData?.items?.length) {
+          this.mergeRemoteAddresses(sfAddrData.items);
+        }
+      }
       if (includeOrders && latestAcsTkn && (latestAccessToken || window.__NAZAR_STOREFRONT_TOKEN__) && (force || kpLastOrdersToken !== ordersTokenKey)) {
         if (!kpOrdersSyncPromise) {
           kpOrdersSyncPromise = (async () => {
@@ -1938,14 +2391,34 @@ const NazarStore = {
     candidates.forEach((raw) => {
       const sa = sanitizeAddressRecord(raw);
       if (!sa) return;
-      const dup = existing.some(
-        (ea) =>
-          ea.id === sa.id ||
-          (ea.pincode === sa.pincode && ea.address.toLowerCase() === sa.address.toLowerCase())
-      );
-      if (!dup) {
+      const saNum = extractShopifyAddressNumericId(sa);
+      const dupIdx = existing.findIndex((ea) => {
+        if (ea.id === sa.id) return true;
+        const eaNum = extractShopifyAddressNumericId(ea);
+        if (saNum && eaNum && saNum === eaNum) return true;
+        return ea.pincode === sa.pincode && ea.address.toLowerCase() === sa.address.toLowerCase();
+      });
+      if (dupIdx === -1) {
         existing.push({ ...sa, isDefault: existing.length === 0 ? Boolean(sa.isDefault) : false });
         changed = true;
+      } else {
+        const cur = existing[dupIdx];
+        const nextId = sa.fromShopify && saNum ? `sp-${saNum}` : cur.id;
+        if (
+          nextId !== cur.id ||
+          (saNum && !cur.shopifyAddressId) ||
+          (sa.shopifyGid && sa.shopifyGid !== cur.shopifyGid) ||
+          (sa.fromShopify && !cur.fromShopify)
+        ) {
+          existing[dupIdx] = {
+            ...cur,
+            id: nextId,
+            ...(saNum ? { shopifyAddressId: saNum } : {}),
+            ...(sa.shopifyGid ? { shopifyGid: sa.shopifyGid } : {}),
+            ...(sa.fromShopify ? { fromShopify: true } : {}),
+          };
+          changed = true;
+        }
       }
     });
     if (existing.length > 0 && !existing.some((a) => a.isDefault)) {
@@ -1960,16 +2433,17 @@ const NazarStore = {
     return changed;
   },
 
-  saveAddress(addr) {
+  saveAddress(addr, options = {}) {
     const record = sanitizeAddressRecord(addr);
     if (!record) return null;
     let list = this.getAddresses();
-    const id = record.id || `addr-${Date.now()}`;
-    const makeDefault = Boolean(addr.isDefault) || list.length === 0;
+    const id = String(options.replaceId ? record.id : addr?.id || record.id || `addr-${Date.now()}`);
+    const makeDefault = Boolean(addr?.isDefault) || list.length === 0;
     if (makeDefault) {
       list = list.map((a) => ({ ...a, isDefault: false }));
     }
-    const existingIdx = list.findIndex((a) => a.id === id);
+    const replaceTargetId = options.replaceId || id;
+    const existingIdx = list.findIndex((a) => a.id === replaceTargetId || a.id === id);
     const saved = { ...record, id, isDefault: makeDefault };
     if (existingIdx !== -1) {
       list[existingIdx] = saved;
@@ -1979,22 +2453,153 @@ const NazarStore = {
     const trimmed = list.slice(0, 8);
     writeStore(ADDRESSES_KEY, trimmed);
     window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: trimmed }));
+    if (!options.skipRemote) {
+      const action = addr?.id && extractShopifyAddressNumericId(addr) ? 'update' : 'create';
+      void this.syncSavedAddressBackground(action, saved, list);
+    }
     return saved;
   },
 
-  setDefaultAddress(id) {
-    const list = this.getAddresses().map((a) => ({ ...a, isDefault: a.id === id }));
-    writeStore(ADDRESSES_KEY, list);
-    window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: list }));
+  async syncSavedAddressBackground(action, addr, beforeList = []) {
+    try {
+      const remote = await syncAddressWithShopifyDB(action, addr, beforeList);
+      if (!remote?.ok || !remote?.synced) return remote;
+      const numericId = remote.shopifyAddressId || extractShopifyAddressNumericId(addr);
+      const upgraded = {
+        ...addr,
+        id: numericId ? `sp-${numericId}` : addr.id,
+        ...(numericId ? { shopifyAddressId: numericId } : {}),
+        ...(remote.shopifyGid ? { shopifyGid: remote.shopifyGid } : {}),
+        fromShopify: true,
+      };
+      if (action !== 'delete') {
+        this.saveAddress(upgraded, { skipRemote: true, replaceId: addr.id });
+      }
+      updateInMemoryShopifyCustomerAddresses(action, upgraded);
+      return remote;
+    } catch {
+      return null;
+    }
   },
 
-  removeAddress(id) {
-    let list = this.getAddresses().filter((a) => a.id !== id);
+  async saveAddressRemote(addr) {
+    const record = sanitizeAddressRecord(addr);
+    if (!record) {
+      return {
+        ok: false,
+        validation: true,
+        error: 'Please enter your full name, street address, city/state, and a valid 6-digit pincode.',
+      };
+    }
+    const beforeList = this.getAddresses();
+    const isDefault = Boolean(addr?.isDefault) || beforeList.length === 0;
+    const payload = { ...record, isDefault };
+    const action = addr?.id && extractShopifyAddressNumericId(addr) ? 'update' : 'create';
+    const remote = await syncAddressWithShopifyDB(action, payload, beforeList);
+
+    if (remote?.validation) {
+      return { ok: false, validation: true, synced: false, error: remote.error || 'Please check the address details.' };
+    }
+
+    if (remote?.ok && remote?.synced) {
+      const numericId = remote.shopifyAddressId || extractShopifyAddressNumericId(payload);
+      const upgraded = {
+        ...payload,
+        id: numericId ? `sp-${numericId}` : payload.id,
+        ...(numericId ? { shopifyAddressId: numericId } : {}),
+        ...(remote.shopifyGid ? { shopifyGid: remote.shopifyGid } : {}),
+        fromShopify: true,
+      };
+      const saved = this.saveAddress(upgraded, { skipRemote: true, replaceId: addr?.id || payload.id });
+      updateInMemoryShopifyCustomerAddresses(action, saved);
+      return { ok: true, synced: true, provider: remote.provider, saved };
+    }
+
+    const saved = this.saveAddress(payload, { skipRemote: true });
+    return {
+      ok: true,
+      synced: false,
+      provider: 'local',
+      reason: remote?.reason || 'unauthenticated',
+      saved,
+    };
+  },
+
+  setDefaultAddress(id, options = {}) {
+    const beforeList = this.getAddresses();
+    const target = beforeList.find((a) => a.id === id) || null;
+    const list = beforeList.map((a) => ({ ...a, isDefault: a.id === id }));
+    writeStore(ADDRESSES_KEY, list);
+    window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: list }));
+    if (!options.skipRemote && target) {
+      void this.syncSavedAddressBackground('setDefault', { ...target, isDefault: true }, beforeList);
+    }
+  },
+
+  async setDefaultAddressRemote(id) {
+    const beforeList = this.getAddresses();
+    const target = beforeList.find((a) => a.id === id);
+    if (!target) return { ok: false, error: 'Address not found.' };
+    const remote = await syncAddressWithShopifyDB('setDefault', { ...target, isDefault: true }, beforeList);
+    if (remote?.validation) {
+      return { ok: false, validation: true, synced: false, error: remote.error || 'Could not update default address.' };
+    }
+    if (remote?.ok && remote?.synced) {
+      const numericId = remote.shopifyAddressId || extractShopifyAddressNumericId(target);
+      const nextId = numericId ? `sp-${numericId}` : target.id;
+      const upgraded = {
+        ...target,
+        id: nextId,
+        ...(numericId ? { shopifyAddressId: numericId } : {}),
+        ...(remote.shopifyGid ? { shopifyGid: remote.shopifyGid } : {}),
+        fromShopify: true,
+        isDefault: true,
+      };
+      const saved = this.saveAddress(upgraded, { skipRemote: true, replaceId: target.id });
+      updateInMemoryShopifyCustomerAddresses('setDefault', saved);
+      return { ok: true, synced: true, provider: remote.provider, saved };
+    }
+    this.setDefaultAddress(id, { skipRemote: true });
+    return {
+      ok: true,
+      synced: false,
+      provider: 'local',
+      reason: remote?.reason || 'unauthenticated',
+    };
+  },
+
+  removeAddress(id, options = {}) {
+    const beforeList = this.getAddresses();
+    const target = beforeList.find((a) => a.id === id) || null;
+    let list = beforeList.filter((a) => a.id !== id);
     if (list.length > 0 && !list.some((a) => a.isDefault)) {
       list[0].isDefault = true;
     }
     writeStore(ADDRESSES_KEY, list);
     window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: list }));
+    if (!options.skipRemote && target && extractShopifyAddressNumericId(target)) {
+      void this.syncSavedAddressBackground('delete', target, beforeList);
+    }
+  },
+
+  async removeAddressRemote(id) {
+    const beforeList = this.getAddresses();
+    const target = beforeList.find((a) => a.id === id);
+    if (!target) return { ok: false, error: 'Address not found.' };
+    const remote = await syncAddressWithShopifyDB('delete', target, beforeList);
+    if (remote?.validation) {
+      return { ok: false, validation: true, synced: false, error: remote.error || 'Could not delete address.' };
+    }
+    if (remote?.ok && remote?.synced) {
+      updateInMemoryShopifyCustomerAddresses('delete', target);
+    }
+    this.removeAddress(id, { skipRemote: true });
+    return {
+      ok: true,
+      synced: Boolean(remote?.synced),
+      provider: remote?.provider || 'local',
+      reason: remote?.reason,
+    };
   },
 
   syncUI() {

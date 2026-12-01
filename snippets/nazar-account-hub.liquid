@@ -686,67 +686,9 @@
             .join('')
         : '<p class="nz-od__empty-note">No items found for this order.</p>';
 
-      const savedAddrs = store.getAddresses ? store.getAddresses() : [];
-      const fallbackDefault = store.getDefaultAddress ? store.getDefaultAddress() : null;
-      const prefillSource = effectiveAddr || fallbackDefault || {};
-      const prefillName = store.cleanFieldValue?.(prefillSource.name) || store.cleanFieldValue?.(user?.name) || '';
-      const prefillPhone =
-        cleanAddrInput(prefillSource.phone) || (user?.phone ? `+91 ${user.phone}` : '') || cleanAddrInput(ord.phone) || '';
-      const prefillPin = cleanAddrInput(prefillSource.pincode);
-      const prefillCity = [
-        store.cleanFieldValue?.(prefillSource.city),
-        store.cleanFieldValue?.(prefillSource.province) &&
-        !String(prefillSource.city || '').toLowerCase().includes(String(prefillSource.province || '').toLowerCase())
-          ? store.cleanFieldValue?.(prefillSource.province)
-          : '',
-      ]
-        .filter(Boolean)
-        .join(', ');
-      const prefillStreet =
-        store.cleanFieldValue?.(prefillSource.address) ||
-        [store.cleanFieldValue?.(prefillSource.line), store.cleanFieldValue?.(prefillSource.address2)]
-          .filter(Boolean)
-          .join(', ');
-      const prefillEmail = cleanAddrInput(effectiveAddr?.email) || cleanAddrInput(ord.email) || cleanAddrInput(user?.email) || '';
-
-      const savedChipsHtml =
-        savedAddrs.length > 0
-          ? `<div class="nz-od__saved-picks">
-              <span class="nz-od__muted-label">Saved addresses</span>
-              <div class="nz-od__saved-chips">
-                ${savedAddrs
-                  .map(
-                    (a) =>
-                      `<button type="button" class="nz-od__saved-chip" data-od-pick-saved="${esc(a.id)}">
-                        <strong>${esc(a.label || 'Home')}</strong>
-                        <span>${esc([a.name, a.address, a.city, a.pincode].filter(Boolean).join(' · '))}</span>
-                      </button>`
-                  )
-                  .join('')}
-              </div>
-            </div>`
-          : '';
-
       const missingAddressQuickHtml =
         addrLines.length === 0
-          ? `<div class="nz-od__missing-addr">
-              <p class="nz-od__empty-note">${savedAddrs.length > 0 ? 'Select a saved address or add one below:' : 'No delivery address added yet.'}</p>
-              ${
-                editableAddr && !orderAddrEditorOpen && savedAddrs.length > 0
-                  ? `<div class="nz-od__saved-chips">
-                      ${savedAddrs
-                        .map(
-                          (a) =>
-                            `<button type="button" class="nz-od__saved-chip" data-od-quick-use-saved="${esc(a.id)}">
-                              <strong>${esc(a.label || 'Saved Address')} →</strong>
-                              <span>${esc([a.name, a.address, a.city, a.pincode].filter(Boolean).join(' · '))}</span>
-                            </button>`
-                        )
-                        .join('')}
-                    </div>`
-                  : ''
-              }
-            </div>`
+          ? '<div class="nz-od__missing-addr"><p class="nz-od__empty-note">No delivery address recorded for this order.</p></div>'
           : '';
 
       const whatsappDigits = String(SUPPORT_WHATSAPP || '').replace(/\D/g, '');
@@ -784,43 +726,43 @@
         editableAddr && orderAddrEditorOpen
           ? `<div id="OrderChangeAddrPanel" class="nz-od__addr-editor">
               <div class="nz-od__addr-editor-head">
-                <h4>Delivery Address</h4>
+                <h4>Add New Delivery Address</h4>
                 <button type="button" class="nazar-acc__link-btn" data-od-toggle-addr="close">Close</button>
               </div>
-              ${savedChipsHtml}
+              <p class="nz-od__editor-hint">Enter a new delivery address for this order.</p>
               <form id="OrderChangeAddrForm" class="nazar-acc__addr-form nz-od__addr-form" novalidate>
                 <div class="nazar-acc__fields">
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrName">Full Name</label>
-                    <input id="OrdAddrName" type="text" required value="${esc(prefillName)}" placeholder="Full name">
+                    <input id="OrdAddrName" type="text" required value="" placeholder="Full name">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrPhone">Mobile Number</label>
-                    <input id="OrdAddrPhone" type="tel" maxlength="15" required value="${esc(prefillPhone)}" placeholder="+91 9876543210">
+                    <input id="OrdAddrPhone" type="tel" maxlength="15" required value="" placeholder="+91 9876543210">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrPin">Pincode</label>
-                    <input id="OrdAddrPin" type="text" inputmode="numeric" maxlength="6" required value="${esc(prefillPin)}" placeholder="110001">
+                    <input id="OrdAddrPin" type="text" inputmode="numeric" maxlength="6" required value="" placeholder="110001">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrCity">City &amp; State</label>
-                    <input id="OrdAddrCity" type="text" required value="${esc(prefillCity)}" placeholder="City, State">
+                    <input id="OrdAddrCity" type="text" required value="" placeholder="City, State">
                   </div>
                   <div class="nazar-acc__field">
                     <label for="OrdAddrLine">Address &amp; Landmark</label>
-                    <input id="OrdAddrLine" type="text" required value="${esc(prefillStreet)}" placeholder="House / flat no., street, landmark">
+                    <input id="OrdAddrLine" type="text" required value="" placeholder="House / flat no., street, landmark">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrEmail">Email (Optional)</label>
-                    <input id="OrdAddrEmail" type="email" value="${esc(prefillEmail)}" placeholder="you@example.com">
+                    <input id="OrdAddrEmail" type="email" value="" placeholder="you@example.com">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrNote">Note (Optional)</label>
-                    <input id="OrdAddrNote" type="text" value="${esc(override?.note || '')}" placeholder="e.g. Gate code / landmark">
+                    <input id="OrdAddrNote" type="text" value="" placeholder="e.g. Gate code / landmark">
                   </div>
                 </div>
                 <label class="nz-od__checkbox">
-                  <input type="checkbox" id="OrdAddrSaveBook" ${savedAddrs.length === 0 ? 'checked' : ''}>
+                  <input type="checkbox" id="OrdAddrSaveBook">
                   <span>Save to Saved Addresses</span>
                 </label>
                 <p id="OrdAddrErr" class="nazar-acc__err" hidden></p>
@@ -1427,8 +1369,10 @@
       closeAddressDialogElement();
     });
 
-    document.getElementById('AccAddressForm')?.addEventListener('submit', (e) => {
+    document.getElementById('AccAddressForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const submitBtn = document.getElementById('AccAddrSubmitBtn');
+      if (submitBtn?.disabled) return;
       const err = document.getElementById('AccAddrErr');
       const label = document.getElementById('AddrLabel').value.trim() || 'Home';
       const name = cleanAddrInput(document.getElementById('AddrName').value);
@@ -1445,26 +1389,57 @@
       }
       err.hidden = true;
       const editId = e.currentTarget.dataset.editId;
-      if (editId) {
-        const existing = window.NazarStore?.getAddresses().find((a) => a.id === editId);
-        window.NazarStore?.saveAddress({ id: editId, label, name, phone, pincode, city, address, isDefault: Boolean(existing?.isDefault) });
-        closeAddressDialogElement();
-        renderAddresses(window.NazarStore);
-        window.NazarStore?.showToast?.('Address updated');
+      const origLabel = submitBtn?.textContent || 'Save Address';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving…';
+      }
+
+      const store = window.NazarStore;
+      let res = null;
+      try {
+        const existing = editId ? store?.getAddresses?.().find((a) => a.id === editId) : null;
+        const payload = editId
+          ? { id: editId, label, name, phone, pincode, city, address, isDefault: Boolean(existing?.isDefault) }
+          : { label, name, phone, pincode, city, address, isDefault: true };
+        if (store?.saveAddressRemote) {
+          res = await store.saveAddressRemote(payload);
+        } else {
+          const saved = store?.saveAddress?.(payload);
+          res = saved ? { ok: true, synced: false, saved } : { ok: false, error: 'Could not save address.' };
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origLabel;
+        }
+      }
+
+      if (!res || res.ok === false) {
+        err.textContent = res?.error || 'Could not save address. Please check details.';
+        err.hidden = false;
+        err.scrollIntoView?.({ block: 'nearest' });
         return;
       }
-      window.NazarStore?.saveAddress({ label, name, phone, pincode, city, address, isDefault: true });
+
+      if (editId) {
+        closeAddressDialogElement();
+        renderAddresses(store);
+        store?.showToast?.(res.synced ? 'Address updated' : 'Updated on this device (account sync unavailable)');
+        return;
+      }
+
       if (explicitReturnTo) {
         clearPostLoginReturn();
         const nextUrl = /^\/checkout(\/|$)/.test(explicitReturnTo)
-          ? window.NazarStore?.buildCheckoutUrl?.() || explicitReturnTo
+          ? store?.buildCheckoutUrl?.() || explicitReturnTo
           : explicitReturnTo;
         window.location.href = nextUrl;
         return;
       }
       closeAddressDialogElement();
-      renderAddresses(window.NazarStore);
-      window.NazarStore?.showToast?.('Address saved');
+      renderAddresses(store);
+      store?.showToast?.(res.synced ? 'Address saved' : 'Saved on this device (account sync unavailable)');
     });
 
     const openOrderDetail = (orderId, { openChangeAddr = false, pushHistory = true } = {}) => {
@@ -1576,7 +1551,7 @@
           }
           if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Save Address for This Order';
+            submitBtn.textContent = 'Save Address';
           }
           return;
         }
@@ -1595,7 +1570,7 @@
         }
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Save Address for This Order';
+          submitBtn.textContent = 'Save Address';
         }
       }
     });
@@ -1675,56 +1650,6 @@
         return;
       }
 
-      const pickSavedBtn = event.target.closest('[data-od-pick-saved]');
-      if (pickSavedBtn) {
-        const saved = store.getAddresses().find((a) => a.id === pickSavedBtn.dataset.odPickSaved);
-        if (saved) {
-          const setVal = (id, v) => {
-            const el = document.getElementById(id);
-            if (el) el.value = v || '';
-          };
-          setVal('OrdAddrName', cleanAddrInput(saved.name));
-          setVal('OrdAddrPhone', saved.phone || '');
-          setVal('OrdAddrPin', saved.pincode || '');
-          setVal('OrdAddrCity', cleanAddrInput(saved.city));
-          setVal('OrdAddrLine', cleanAddrInput(saved.address));
-          document.querySelectorAll('[data-od-pick-saved]').forEach((b) => {
-            b.classList.toggle('is-selected', b === pickSavedBtn);
-          });
-          const errEl = document.getElementById('OrdAddrErr');
-          if (errEl) errEl.hidden = true;
-        }
-        return;
-      }
-
-      const quickUseBtn = event.target.closest('[data-od-quick-use-saved]');
-      if (quickUseBtn) {
-        const savedId = quickUseBtn.dataset.odQuickUseSaved;
-        const saved = store.getAddresses().find((a) => a.id === savedId);
-        const ord = findOrderById(store, selectedOrderId);
-        if (ord && saved) {
-          orderAddrEditorOpen = true;
-          renderOrderDetail(store, ord, { force: true });
-          requestAnimationFrame(() => {
-            const setVal = (id, v) => {
-              const el = document.getElementById(id);
-              if (el) el.value = v || '';
-            };
-            setVal('OrdAddrName', cleanAddrInput(saved.name));
-            setVal('OrdAddrPhone', saved.phone || '');
-            setVal('OrdAddrPin', saved.pincode || '');
-            setVal('OrdAddrCity', cleanAddrInput(saved.city));
-            setVal('OrdAddrLine', cleanAddrInput(saved.address));
-            document.querySelectorAll('[data-od-pick-saved]').forEach((b) => {
-              b.classList.toggle('is-selected', b.dataset.odPickSaved === savedId);
-            });
-            document.getElementById('OrderChangeAddrPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            document.getElementById('OrdAddrSubmitBtn')?.focus({ preventScroll: true });
-          });
-        }
-        return;
-      }
-
       const resetAddrBtn = event.target.closest('[data-od-reset-addr]');
       if (resetAddrBtn) {
         const id = resetAddrBtn.dataset.odResetAddr;
@@ -1799,28 +1724,55 @@
 
       const defBtn = event.target.closest('[data-addr-default]');
       if (defBtn) {
-        store.setDefaultAddress(defBtn.dataset.addrDefault);
-        if (explicitReturnTo) {
-          clearPostLoginReturn();
-          window.location.href = explicitReturnTo;
-          return;
-        }
-        renderAddresses(store);
+        if (defBtn.disabled) return;
+        const addrId = defBtn.dataset.addrDefault;
+        defBtn.disabled = true;
+        defBtn.textContent = 'Saving…';
+        (async () => {
+          const res = store.setDefaultAddressRemote
+            ? await store.setDefaultAddressRemote(addrId)
+            : (store.setDefaultAddress(addrId), { ok: true, synced: false });
+          if (res?.ok === false) {
+            defBtn.disabled = false;
+            defBtn.textContent = 'Set as default';
+            store.showToast?.(res.error || 'Could not update default address.');
+            return;
+          }
+          if (explicitReturnTo) {
+            clearPostLoginReturn();
+            window.location.href = explicitReturnTo;
+            return;
+          }
+          renderAddresses(store);
+          store.showToast?.(res?.synced ? 'Default address updated' : 'Updated on this device (account sync unavailable)');
+        })();
         return;
       }
 
       const delBtn = event.target.closest('[data-addr-del]');
       if (delBtn) {
+        if (delBtn.disabled) return;
         const id = delBtn.dataset.addrDel;
         askConfirm({
           title: 'Delete this address?',
           text: 'It will be removed from your saved addresses.',
           yes: 'Delete',
           no: 'Keep it',
-        }).then((ok) => {
+        }).then(async (ok) => {
           if (!ok) return;
-          store.removeAddress(id);
+          delBtn.disabled = true;
+          delBtn.textContent = 'Removing…';
+          const res = store.removeAddressRemote
+            ? await store.removeAddressRemote(id)
+            : (store.removeAddress(id), { ok: true, synced: false });
+          if (res?.ok === false) {
+            delBtn.disabled = false;
+            delBtn.textContent = 'Delete';
+            store.showToast?.(res.error || 'Could not delete address.');
+            return;
+          }
           renderAddresses(store);
+          store.showToast?.(res?.synced ? 'Address deleted' : 'Removed from this device');
         });
         return;
       }
@@ -2478,6 +2430,9 @@
   .nazar-acc__avatar {
     width: 54px;
     height: 54px;
+    min-width: 54px;
+    min-height: 54px;
+    aspect-ratio: 1 / 1;
     border-radius: 50%;
     display: grid;
     place-items: center;
@@ -2487,7 +2442,7 @@
     font-size: 16px;
     font-weight: 500;
     letter-spacing: 0.04em;
-    flex-shrink: 0;
+    flex: 0 0 54px;
   }
 
   .nazar-acc__banner-tag {
@@ -2605,6 +2560,12 @@
   }
 
   .nazar-acc__tab-icon {
+    width: 20px;
+    height: 20px;
+    display: block;
+    flex-shrink: 0;
+    justify-self: center;
+    align-self: center;
     color: #333333;
   }
 
@@ -2639,6 +2600,12 @@
   }
 
   .nazar-acc__tab-chev {
+    width: 18px;
+    height: 18px;
+    display: block;
+    flex-shrink: 0;
+    justify-self: center;
+    align-self: center;
     color: #9a9a9a;
   }
 
@@ -2685,9 +2652,17 @@
       padding: 18px 16px;
     }
 
+    .nazar-acc__banner-left {
+      flex: 0 0 auto;
+      width: 100%;
+    }
+
     .nazar-acc__avatar {
       width: 48px;
       height: 48px;
+      min-width: 48px;
+      min-height: 48px;
+      flex: 0 0 48px;
       font-size: 15px;
     }
 
@@ -2740,6 +2715,13 @@
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
+
+    .nazar-acc__back svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+      flex-shrink: 0;
+    }
   }
 
   /* Panel Headers & Empty States */
@@ -2786,11 +2768,20 @@
     justify-content: center;
     width: 56px;
     height: 56px;
+    flex-shrink: 0;
+    aspect-ratio: 1 / 1;
     margin-bottom: 4px;
     border-radius: 50%;
     background: #ffffff;
     border: 1px solid var(--acc-line);
     color: var(--acc-ink);
+  }
+
+  .nazar-acc__empty-icon svg {
+    width: 28px;
+    height: 28px;
+    display: block;
+    flex-shrink: 0;
   }
 
   .nazar-acc__empty h3 {
@@ -2928,8 +2919,18 @@
 
   .nz-order__chev {
     display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     color: #8a8a8a;
     transition: transform 0.2s ease;
+  }
+
+  .nz-order__chev svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+    flex-shrink: 0;
   }
 
   .nz-order[open] .nz-order__chev {
@@ -3597,6 +3598,13 @@
     transition: background-color 0.15s ease, border-color 0.15s ease;
   }
 
+  .nz-od-dialog__close svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+    flex-shrink: 0;
+  }
+
   .nz-od-dialog__close:hover,
   .nz-od-dialog__close:focus-visible {
     background: #efefef;
@@ -4052,52 +4060,11 @@
     line-height: 1.35;
   }
 
-  .nz-od__saved-picks {
-    margin-bottom: 12px;
-  }
-
-  .nz-od__saved-chips {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 6px;
-  }
-
-  .nz-od__saved-chip {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid #dcdcdc;
-    border-radius: var(--acc-radius-sm);
-    background: #ffffff;
-    text-align: left;
-    cursor: pointer;
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 400;
-    color: #333333;
-    overflow-wrap: anywhere;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .nz-od__saved-chip strong {
-    font-size: 12.5px;
-    font-weight: 500;
-    color: var(--acc-ink);
-  }
-
-  .nz-od__saved-chip span {
+  .nz-od__editor-hint {
+    margin: 0 0 12px;
+    font-size: 13px;
     color: var(--acc-muted);
-    line-height: 1.4;
-  }
-
-  .nz-od__saved-chip:hover,
-  .nz-od__saved-chip.is-selected {
-    border-color: #111111;
-    background: var(--acc-surface-soft);
+    line-height: 1.45;
   }
 
   .nazar-acc__addr-form {
