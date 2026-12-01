@@ -2015,8 +2015,10 @@ const NazarStore = {
     });
 
     const user = this.getUser();
+    const kp = getKwikPassSession();
     const signedIn = Boolean(
       window.__NAZAR_SHOPIFY_CUSTOMER__?.id ||
+        (kp && (kp.phone || kp.token || kp.customerId || kp.email)) ||
         (user && (user.phone || user.customerId || user.email || user.source === 'shopify' || user.source === 'kwikpass'))
     );
     document.querySelectorAll('[data-open-account-modal], .header-actions__account-trigger, .nazar-drawer-account-btn').forEach((btn) => {
@@ -2087,6 +2089,80 @@ const NazarStore = {
             <a href="/pages/account?return_to=${returnToCheckout}#addresses" class="nz-cart-delivery__action">+ Add Address</a>
           </div>
         `;
+      }
+    });
+
+    const shopifyOrdersList = typeof this.getShopifyOrders === 'function' ? this.getShopifyOrders() : [];
+    const localOrdersList = typeof this.getOrders === 'function' ? this.getOrders() : [];
+    const seenOrderIds = new Set(shopifyOrdersList.map((o) => normalizeOrderId(o.id)));
+    const totalOrdersCount =
+      shopifyOrdersList.length + localOrdersList.filter((o) => !seenOrderIds.has(normalizeOrderId(o.id))).length;
+    const addrsCount = addrs.length;
+    const sc = window.__NAZAR_SHOPIFY_CUSTOMER__ || null;
+    const cleanName =
+      cleanFieldValue(user?.name) ||
+      cleanFieldValue(kp?.name) ||
+      cleanFieldValue(sc?.firstName || sc?.name);
+    const firstName = cleanName ? cleanName.split(/\s+/)[0] : '';
+    const identity =
+      cleanName ||
+      (user?.phone ? `+91 ${user.phone}` : '') ||
+      (kp?.phone ? `+91 ${kp.phone}` : '') ||
+      cleanFieldValue(user?.email || kp?.email || sc?.email) ||
+      'Member';
+
+    document.querySelectorAll('[data-nz-cart-empty]').forEach((box) => {
+      const textEl = box.querySelector('[data-cart-empty-text]');
+      const guestEl = box.querySelector('[data-cart-empty-guest]');
+      const memberEl = box.querySelector('[data-cart-empty-member]');
+      const wishlistUrl = box.dataset?.wishlistUrl || '/collections/all?view=wishlist';
+      const ordersUrl = box.dataset?.ordersUrl || '/pages/account#orders';
+      const loginUrl = box.dataset?.loginUrl || '/pages/account';
+      const cartUrl = box.dataset?.cartUrl || '/cart';
+
+      if (signedIn) {
+        if (guestEl) guestEl.hidden = true;
+        if (textEl) {
+          if (wlCount > 0) {
+            textEl.textContent = `You have ${wlCount} saved ${wlCount === 1 ? 'saree' : 'sarees'} waiting in your wishlist — add your favourites anytime.`;
+          } else if (totalOrdersCount > 0) {
+            textEl.textContent = `Your shopping bag is empty${firstName ? `, ${firstName}` : ''}. Explore our latest sarees or reorder from your past orders.`;
+          } else {
+            textEl.textContent = `Welcome back${firstName ? `, ${firstName}` : ''}! Your shopping bag is empty — explore our latest sarees and find something you love.`;
+          }
+        }
+        if (memberEl) {
+          const parts = [`Signed in as <strong>${escapeHtml(identity)}</strong>`];
+          parts.push(
+            wlCount > 0
+              ? `<a href="${escapeHtml(wishlistUrl)}">Saved Wishlist (${wlCount})</a>`
+              : `<a href="${escapeHtml(wishlistUrl)}">Saved Wishlist</a>`
+          );
+          if (totalOrdersCount > 0) {
+            parts.push(`<a href="${escapeHtml(ordersUrl)}">My Orders (${totalOrdersCount})</a>`);
+          } else if (addrsCount > 0) {
+            parts.push(`<a href="${escapeHtml(`${loginUrl}#addresses`)}">Saved Addresses (${addrsCount})</a>`);
+          } else {
+            parts.push(`<a href="${escapeHtml(loginUrl)}">My Account</a>`);
+          }
+          memberEl.innerHTML = parts.join(' · ');
+          memberEl.hidden = false;
+        }
+      } else {
+        if (memberEl) memberEl.hidden = true;
+        if (textEl) {
+          textEl.textContent =
+            wlCount > 0
+              ? `You have ${wlCount} saved ${wlCount === 1 ? 'saree' : 'sarees'} in your wishlist. Sign in anytime to sync them with your account.`
+              : 'Looks like you haven’t added anything yet. Explore our latest sarees and find something you love.';
+        }
+        if (guestEl) {
+          guestEl.innerHTML =
+            wlCount > 0
+              ? `<a href="${escapeHtml(wishlistUrl)}">View Saved Wishlist (${wlCount})</a> · Have an account? <a href="${escapeHtml(loginUrl)}" data-nazar-login-link data-nazar-login-target="${escapeHtml(cartUrl)}">Log in</a>`
+              : `Have an account? <a href="${escapeHtml(loginUrl)}" data-nazar-login-link data-nazar-login-target="${escapeHtml(cartUrl)}">Log in</a> to see your saved items.`;
+          guestEl.hidden = false;
+        }
       }
     });
   },
@@ -2255,6 +2331,7 @@ if (!window.__nazarGlobalStoreEvents) {
         .catch(() => {})
         .finally(() => {
           kpIdbHydrated = true;
+          NazarStore.syncUI();
         });
     } else {
       kpIdbHydrated = true;
@@ -2300,6 +2377,8 @@ if (!window.__nazarGlobalStoreEvents) {
 
   window.addEventListener('nazar:user-updated', () => NazarStore.syncUI());
   window.addEventListener('nazar:addresses-updated', () => NazarStore.syncUI());
+  window.addEventListener('nazar:wishlist-updated', () => NazarStore.syncUI());
+  window.addEventListener('nazar:orders-updated', () => NazarStore.syncUI());
   document.addEventListener('cart:update', () => {
     setTimeout(() => NazarStore.syncUI(), 120);
     setTimeout(() => NazarStore.syncUI(), 380);

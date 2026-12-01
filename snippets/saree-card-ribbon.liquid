@@ -140,24 +140,52 @@
   if (!window.__nazarRibbonClock) {
     window.__nazarRibbonClock = true;
     const pad = (n) => String(n).padStart(2, '0');
+    const memWin = Object.create(null);
 
-    /* Deadline = the visitor's daily 30-minute window (shared with the deal bar).
-       Without a deal bar on the page, keep an equivalent window for the cards alone. */
+    /* Deadline = the visitor's daily 30-minute window (shared with the deal bar & PDP deals).
+       Automatically resets on every new calendar day at local midnight. */
     const getEnd = () => {
-      if (window.__nazarOffer) return window.__nazarOffer.end;
       const d = new Date();
       const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-      const key = 'nazar-offer:cards:window';
+      const now = Date.now();
+      const offer = window.__nazarOffer;
+      const mins = Math.max(1, Number(offer?.durationMinutes || 30) || 30);
+      const key = offer?.campaignId ? `nazar-offer:${offer.campaignId}:window` : 'nazar-offer:daily-deals:window';
+
       let rec = null;
-      try { rec = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
-      if (!rec || rec.day !== today || typeof rec.start !== 'number') {
-        rec = { day: today, start: Date.now() };
-        try { localStorage.setItem(key, JSON.stringify(rec)); } catch (e) {}
+      const readValid = (k) => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+          if (parsed && parsed.day === today && typeof parsed.start === 'number' && Number.isFinite(parsed.start) && parsed.start > 0 && parsed.start <= now + 5000) {
+            return parsed;
+          }
+        } catch (e) {}
+        return null;
+      };
+      rec = readValid(key) || readValid('nazar-offer:cards:window');
+      if (!rec) {
+        if (offer && offer.day === today && typeof offer.start === 'number' && offer.start <= now + 5000) {
+          rec = { day: today, start: offer.start };
+        } else if (memWin[key] && memWin[key].day === today) {
+          rec = memWin[key];
+        } else {
+          rec = { day: today, start: now };
+        }
       }
-      return rec.start + 30 * 60000;
+      memWin[key] = rec;
+      try { localStorage.setItem(key, JSON.stringify(rec)); } catch (e) {}
+      return rec.start + mins * 60000;
     };
 
-    let timer;
+    let timer = null;
+    let midnightTimer = null;
+    const scheduleMidnight = () => {
+      clearTimeout(midnightTimer);
+      const d = new Date();
+      d.setHours(24, 0, 0, 0);
+      midnightTimer = setTimeout(start, Math.min(Math.max(500, d.getTime() - Date.now() + 250), 86405000));
+    };
+
     const tick = () => {
       const left = Math.max(0, Math.floor((getEnd() - Date.now()) / 1000));
       const clocks = document.querySelectorAll('[data-ribbon-clock]');
@@ -165,8 +193,10 @@
         /* Offer over for today: hide the ribbons until tomorrow's window */
         clocks.forEach((el) => el.closest('.card-offer-ribbon')?.setAttribute('hidden', ''));
         clearInterval(timer);
+        timer = null;
         return;
       }
+      clocks.forEach((el) => el.closest('.card-offer-ribbon')?.removeAttribute('hidden'));
       const h = Math.floor(left / 3600);
       const mmss = `${pad(Math.floor((left % 3600) / 60))}\u00a0:\u00a0${pad(left % 60)}`;
       const text = h > 0 ? `${pad(h)}\u00a0:\u00a0${mmss}` : mmss;
@@ -174,8 +204,23 @@
         if (el.textContent !== text) el.textContent = text;
       });
     };
-    tick();
-    timer = setInterval(tick, 1000);
-    document.addEventListener('nazar:cards-added', tick);
+
+    function start() {
+      clearInterval(timer);
+      scheduleMidnight();
+      tick();
+      if (Math.floor((getEnd() - Date.now()) / 1000) > 0) {
+        timer = setInterval(tick, 1000);
+      }
+    }
+
+    start();
+    document.addEventListener('nazar:cards-added', start);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) start();
+    });
+    window.addEventListener('pageshow', start);
+    window.addEventListener('storage', start);
+    window.addEventListener('nazar:offer-window-updated', start);
   }
 </script>

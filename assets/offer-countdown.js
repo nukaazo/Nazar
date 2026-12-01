@@ -17,6 +17,7 @@
 
 const MINUTE = 60 * 1000;
 const URGENT_THRESHOLD = 5 * MINUTE;
+const MEMORY_WINDOW = Object.create(null);
 
 /** @param {Date} date */
 function dayKey(date = new Date()) {
@@ -37,13 +38,14 @@ const storage = {
   get(key) {
     try {
       const raw = window.localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : null;
+      return raw ? JSON.parse(raw) : (MEMORY_WINDOW[key] || null);
     } catch {
-      return null;
+      return MEMORY_WINDOW[key] || null;
     }
   },
   /** @param {string} key @param {unknown} value */
   set(key, value) {
+    MEMORY_WINDOW[key] = value;
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
     } catch {
@@ -52,24 +54,83 @@ const storage = {
   },
 };
 
+/**
+ * Resolves the visitor's daily offer window record, migrating any pre-existing today record
+ * from `legacyKey` so first-visit 30-min timers never drift across reloads or components.
+ * @param {{ windowKey: string, legacyWindowKey?: string, durationMs: number }} opts
+ */
+function resolveDailyWindow({ windowKey, legacyWindowKey = '', durationMs }) {
+  const now = Date.now();
+  const today = dayKey();
+
+  /** @param {unknown} rec */
+  const isValidToday = (rec) =>
+    Boolean(
+      rec &&
+        typeof rec === 'object' &&
+        /** @type {{ day?: unknown }} */ (rec).day === today &&
+        typeof (/** @type {{ start?: unknown }} */ (rec).start) === 'number' &&
+        Number.isFinite(/** @type {{ start: number }} */ (rec).start) &&
+        /** @type {{ start: number }} */ (rec).start > 0 &&
+        /** @type {{ start: number }} */ (rec).start <= now + 5000
+    );
+
+  let record = storage.get(windowKey);
+  if (!isValidToday(record) && legacyWindowKey) {
+    const legacyRec = storage.get(legacyWindowKey);
+    if (isValidToday(legacyRec)) record = legacyRec;
+  }
+  if (!isValidToday(record)) {
+    const pre = window.__nazarOffer;
+    if (
+      pre &&
+      pre.day === today &&
+      typeof pre.start === 'number' &&
+      Number.isFinite(pre.start) &&
+      pre.start <= now + 5000 &&
+      pre.windowKey === windowKey
+    ) {
+      record = { day: today, start: pre.start };
+    }
+  }
+  if (!isValidToday(record)) {
+    record = { day: today, start: now };
+  }
+  storage.set(windowKey, record);
+  const start = /** @type {{ start: number }} */ (record).start;
+  return {
+    day: today,
+    start,
+    end: start + durationMs,
+    now,
+  };
+}
+
 class OfferCountdownBar extends HTMLElement {
   /** @type {number | undefined} */
   #tick;
   /** @type {number | undefined} */
   #rotation;
+  /** @type {number | undefined} */
+  #midnightReset;
   #current = 0;
   /** @type {number} */
   #deadline = 0;
 
   connectedCallback() {
     this.mode = this.dataset.mode || 'first_visit';
-    this.durationMs = Number(this.dataset.duration || 30) * MINUTE;
+    this.durationMinutes = Math.max(1, Number(this.dataset.duration || 30) || 30);
+    this.durationMs = this.durationMinutes * MINUTE;
     this.afterExpiry = this.dataset.afterExpiry || 'midnight';
+    this.campaignId = this.dataset.campaignId || 'daily-deals';
     this.storageKey = this.dataset.storageKey || 'nazar-offer';
+    this.windowKey = `nazar-offer:${this.campaignId}:window`;
+    this.legacyWindowKey = `${this.storageKey}:window`;
     this.designMode = this.hasAttribute('data-design-mode');
 
     this.timer = /** @type {HTMLElement | null} */ (this.querySelector('[data-timer]'));
     this.timerLabel = this.querySelector('[data-timer-label]');
+    this.initialTimerLabel = this.timerLabel?.textContent?.trim() || 'Ends in';
     this.messages = /** @type {HTMLElement[]} */ (Array.from(this.querySelectorAll('[data-offer-index]')));
     this.units = {
       h: this.querySelector('[data-unit="h"]'),
@@ -77,11 +138,6 @@ class OfferCountdownBar extends HTMLElement {
       s: this.querySelector('[data-unit="s"]'),
     };
     this.hourParts = Array.from(this.querySelectorAll('[data-unit-wrap="h"]'));
-
-    if (!this.designMode && this.#isDismissedToday()) {
-      this.dataset.state = 'hidden';
-      return;
-    }
 
     this.#bindEvents();
     this.#startRotation();
@@ -91,36 +147,64 @@ class OfferCountdownBar extends HTMLElement {
   disconnectedCallback() {
     window.clearInterval(this.#tick);
     window.clearInterval(this.#rotation);
+    window.clearTimeout(this.#midnightReset);
     document.removeEventListener('visibilitychange', this.#onVisibilityChange);
+    window.removeEventListener('pageshow', this.#onVisibilityChange);
+    window.removeEventListener('storage', this.#onStorageChange);
   }
 
   /* ---------------------------------------------------------------- timer */
 
+  #scheduleMidnightReset() {
+    window.clearTimeout(this.#midnightReset);
+    const delay = Math.min(Math.max(500, nextMidnight() - Date.now() + 250), 24 * 60 * 60 * 1000 + 5000);
+    this.#midnightReset = window.setTimeout(() => {
+      this.#resolveDeadline();
+    }, delay);
+  }
+
   #resolveDeadline() {
     window.clearInterval(this.#tick);
+    this.#scheduleMidnightReset();
+
+    if (!this.designMode && this.#isDismissedToday()) {
+      this.dataset.state = 'hidden';
+      return;
+    }
+
+    if (this.dataset.state === 'hidden' || this.dataset.state === 'closing') {
+      delete this.dataset.state;
+    }
+    if (this.timerLabel && this.initialTimerLabel) {
+      this.timerLabel.textContent = this.initialTimerLabel;
+    }
 
     if (this.mode === 'none') return;
 
     if (this.mode === 'midnight') {
-      this.#runCountdown(nextMidnight());
+      this.#runCountdown(nextMidnight(), () => this.#resolveDeadline());
       return;
     }
 
-    // first_visit: one window per browser per day.
-    const now = Date.now();
-    const today = dayKey();
-    const windowKey = `${this.storageKey}:window`;
-    let record = storage.get(windowKey);
+    // first_visit: one personal window per browser per calendar day (resets daily).
+    const { day, start, end, now } = resolveDailyWindow({
+      windowKey: this.windowKey,
+      legacyWindowKey: this.legacyWindowKey,
+      durationMs: this.durationMs,
+    });
 
-    if (!record || record.day !== today || typeof record.start !== 'number') {
-      record = { day: today, start: now };
-      storage.set(windowKey, record);
-    }
+    window.__nazarOffer = {
+      campaignId: this.campaignId,
+      durationMinutes: this.durationMinutes,
+      windowKey: this.windowKey,
+      day,
+      start,
+      end,
+    };
+    window.dispatchEvent(new CustomEvent('nazar:offer-window-updated', { detail: window.__nazarOffer }));
 
-    const windowEnd = record.start + this.durationMs;
-
-    if (now < windowEnd) {
-      this.#runCountdown(windowEnd, () => this.#resolveDeadline());
+    if (now < end) {
+      this.#runCountdown(end, () => this.#resolveDeadline());
       return;
     }
 
@@ -214,6 +298,8 @@ class OfferCountdownBar extends HTMLElement {
   #bindEvents() {
     this.addEventListener('click', this.#onClick);
     document.addEventListener('visibilitychange', this.#onVisibilityChange);
+    window.addEventListener('pageshow', this.#onVisibilityChange);
+    window.addEventListener('storage', this.#onStorageChange);
 
     // Theme editor: show the selected block.
     this.addEventListener('shopify:block:select', (event) => {
@@ -247,9 +333,16 @@ class OfferCountdownBar extends HTMLElement {
     }
   };
 
-  // Timers are throttled in background tabs; re-sync on return.
+  // Timers are throttled in background tabs and frozen across bfcache/midnight; always re-sync.
   #onVisibilityChange = () => {
-    if (!document.hidden && this.dataset.state !== 'hidden') this.#resolveDeadline();
+    if (!document.hidden) this.#resolveDeadline();
+  };
+
+  /** @param {StorageEvent} event */
+  #onStorageChange = (event) => {
+    if (!event.key || event.key === this.windowKey || event.key === `${this.storageKey}:dismissed`) {
+      this.#resolveDeadline();
+    }
   };
 
   #isDismissedToday() {

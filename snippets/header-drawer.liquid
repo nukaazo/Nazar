@@ -106,7 +106,7 @@
               <circle cx="10" cy="6.75" r="3"/>
               <path d="M4.5 16.25c.75-2.7 2.95-4.25 5.5-4.25s4.75 1.55 5.5 4.25"/>
             </svg>
-            <span data-drawer-account-label>Account &amp; Orders</span>
+            <span data-drawer-account-label>{% if customer %}{{ customer.first_name | default: 'My Account' | escape }}{% else %}Account &amp; Orders{% endif %}</span>
             <span class="nazar-drawer-account-arrow" aria-hidden="true">&rarr;</span>
           </a>
         </div>
@@ -625,7 +625,13 @@
               Organza &amp; Tissue|organza|/collections/all?category=organza
               Handloom &amp; Linen|handloom|/collections/all?category=handloom
             {%- endcapture -%}
-            {%- assign known_tags_check = collections['all'].all_tags | join: '|' | downcase | prepend: '|' | append: '|' -%}
+            {%- assign known_tags_check = '|' -%}
+            {%- for t in collections['all'].all_tags -%}
+              {%- assign th = t | strip | handleize -%}
+              {%- if th != blank -%}
+                {%- assign known_tags_check = known_tags_check | append: th | append: '|' -%}
+              {%- endif -%}
+            {%- endfor -%}
             <ul class="nazar-drawer-curated__list list-unstyled" role="list">
               {%- assign drawer_lines = drawer_rows | strip | newline_to_br | split: '<br />' -%}
               {%- for line in drawer_lines -%}
@@ -634,8 +640,18 @@
                   {%- assign d_handle = parts[1] -%}
                   {%- assign d_url = parts[2] -%}
                   {%- assign d_tag_needle = d_handle | prepend: '|' | append: '|' -%}
-                  {%- if d_handle != 'all' and collections[d_handle].id != blank and collections[d_handle].products_count > 0 -%}
-                    {%- assign d_url = collections[d_handle].url -%}
+                  {%- assign d_col = nil -%}
+                  {%- if collections[d_handle].id != blank -%}
+                    {%- assign d_col = collections[d_handle] -%}
+                  {%- elsif d_handle == 'buy-2-get-1' -%}
+                    {%- if collections['b2g1'].id != blank -%}
+                      {%- assign d_col = collections['b2g1'] -%}
+                    {%- elsif collections['buy-2-get-1-free'].id != blank -%}
+                      {%- assign d_col = collections['buy-2-get-1-free'] -%}
+                    {%- endif -%}
+                  {%- endif -%}
+                  {%- if d_handle != 'all' and d_col != nil and d_col.products_count > 0 -%}
+                    {%- assign d_url = d_col.url -%}
                   {%- elsif known_tags_check contains d_tag_needle -%}
                     {%- assign d_url = routes.all_products_collection_url | append: '/' | append: d_handle -%}
                   {%- endif -%}

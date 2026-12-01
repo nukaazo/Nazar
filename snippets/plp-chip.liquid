@@ -16,6 +16,12 @@
   assign chip_col = nil
   if chip_handle != blank and collections[chip_handle].id != blank
     assign chip_col = collections[chip_handle]
+  elsif chip_handle == 'buy-2-get-1'
+    if collections['b2g1'].id != blank
+      assign chip_col = collections['b2g1']
+    elsif collections['buy-2-get-1-free'].id != blank
+      assign chip_col = collections['buy-2-get-1-free']
+    endif
   endif
 
   if chip_col != nil and chip_col.products_count > 0
@@ -39,11 +45,16 @@
       assign tag = block.settings.tag | strip
       if tag != blank
         assign tag_handle = tag | handleize
-        assign known = collections['all'].all_tags | join: '|' | downcase | prepend: '|' | append: '|'
-        assign needle = tag | downcase | prepend: '|' | append: '|'
+        assign known = '|'
+        for t in collections['all'].all_tags
+          assign th = t | strip | handleize
+          if th != blank
+            assign known = known | append: th | append: '|'
+          endif
+        endfor
         assign curated_tags = '|buy-2-get-1|bridal|festive|party-wear|daily-wear|banarasi|kanjeevaram|handloom|organza|silk|georgette|'
         assign curated_needle = tag_handle | prepend: '|' | append: '|'
-        if known contains needle
+        if known contains curated_needle
           assign href = all_url | append: '/' | append: tag_handle
         elsif curated_tags contains curated_needle or block.settings.hide_empty == false
           assign href = all_url | append: '?category=' | append: tag_handle

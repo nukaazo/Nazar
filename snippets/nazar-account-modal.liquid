@@ -126,6 +126,8 @@
 
     let pendingPhone = '';
 
+    const accOrdersUrl = {{ pages['account'].url | default: '/pages/account' | append: '#orders' | json }};
+
     const showStep = (mode) => {
       stepPhone.hidden = mode !== 'phone';
       stepOtp.hidden = mode !== 'otp';
@@ -135,18 +137,30 @@
     const renderProfile = () => {
       const store = window.NazarStore;
       if (!store) return;
+      store.syncShopifySession?.();
       const user = store.getUser();
-      if (!user || !user.phone) {
+      const isSignedIn = Boolean(
+        store.isSignedIn?.() || (user && (user.phone || user.customerId || user.email || user.source === 'shopify' || user.source === 'kwikpass'))
+      );
+      if (!isSignedIn) {
         showStep('phone');
         return;
       }
-      document.getElementById('NazarProfileName').textContent = user.name || 'NAZAR Member';
-      document.getElementById('NazarProfilePhone').textContent = `+91 ${user.phone}`;
+      const cleanName = store.cleanFieldValue?.(user?.name) || '';
+      document.getElementById('NazarProfileName').textContent = cleanName || 'NAZAR Member';
+      document.getElementById('NazarProfilePhone').textContent =
+        (user?.phone ? `+91 ${user.phone}` : '') || user?.email || 'Verified Member';
 
       const ordersEl = document.getElementById('NazarProfileOrders');
-      const orders = store.getOrders();
+      const shopifyOrders = store.getShopifyOrders?.() || [];
+      const localOrders = store.getOrders?.() || [];
+      const seenNorm = new Set(shopifyOrders.map((o) => store.normalizeOrderId?.(o.id) || String(o.id || '').replace(/^#/, '')));
+      const orders = [
+        ...shopifyOrders,
+        ...localOrders.filter((o) => !seenNorm.has(store.normalizeOrderId?.(o.id) || String(o.id || '').replace(/^#/, ''))),
+      ];
       if (orders.length === 0) {
-        ordersEl.innerHTML = '<p class="nazar-auth-dialog__empty-orders">No COD orders placed yet in this browser.</p>';
+        ordersEl.innerHTML = `<p class="nazar-auth-dialog__empty-orders">No orders placed yet. <a href="${accOrdersUrl}">Open Account Hub →</a></p>`;
       } else {
         ordersEl.innerHTML = orders
           .slice(0, 4)
@@ -155,11 +169,11 @@
             <div class="nazar-auth-dialog__order-row">
               <div>
                 <strong>${ord.id}</strong>
-                <span>${ord.date || ''} · ${ord.itemsCount || 1} item(s)</span>
+                <span>${ord.date || ''} · ${ord.itemsCount || ord.items?.length || 1} item(s)</span>
               </div>
               <div class="nazar-auth-dialog__order-meta">
-                <strong>${store.formatINR(ord.total)}</strong>
-                <span>Cash on Delivery</span>
+                <strong>${store.formatINR(ord.total || 0)}</strong>
+                <span>${ord.status || ord.pay || 'Order'}</span>
               </div>
             </div>`
           )
@@ -169,8 +183,13 @@
     };
 
     const openAuthModal = () => {
-      const user = window.NazarStore?.getUser();
-      if (user && user.phone) {
+      const store = window.NazarStore;
+      store?.syncShopifySession?.();
+      const user = store?.getUser?.();
+      const isSignedIn = Boolean(
+        store?.isSignedIn?.() || (user && (user.phone || user.customerId || user.email || user.source === 'shopify' || user.source === 'kwikpass'))
+      );
+      if (isSignedIn) {
         renderProfile();
       } else {
         phoneErr.hidden = true;
@@ -179,6 +198,16 @@
       }
       if (!dlg.open) dlg.showModal();
     };
+
+    window.addEventListener('nazar:user-updated', () => {
+      if (dlg.open) renderProfile();
+    });
+    window.addEventListener('update-dom', () => {
+      if (dlg.open) renderProfile();
+    });
+    window.addEventListener('user-loggedin', () => {
+      if (dlg.open) renderProfile();
+    });
 
     window.NazarOpenAccountModal = openAuthModal;
 

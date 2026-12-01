@@ -15,6 +15,80 @@
 
   assign coupon = current_product.metafields.custom.deal_coupon.value | default: s.coupon_code | strip
   assign points_text = current_product.metafields.custom.deal_points.value | default: s.coupon_points
+  assign coupon_down = coupon | downcase
+
+  assign deal_col_handle = ''
+  if s.deal_collection != blank
+    assign deal_col_handle = s.deal_collection.handle | downcase
+  elsif coupon_down == 'b2g1' or s.deal_type == 'bxgy'
+    assign deal_col_handle = 'buy-2-get-1'
+  endif
+
+  assign configured_deal_col = nil
+  if s.deal_collection != blank and s.deal_collection.id != blank
+    assign configured_deal_col = s.deal_collection
+  elsif deal_col_handle != blank
+    if collections[deal_col_handle].id != blank
+      assign configured_deal_col = collections[deal_col_handle]
+    elsif deal_col_handle == 'buy-2-get-1'
+      if collections['b2g1'].id != blank
+        assign configured_deal_col = collections['b2g1']
+      elsif collections['buy-2-get-1-free'].id != blank
+        assign configured_deal_col = collections['buy-2-get-1-free']
+      endif
+    endif
+  endif
+
+  assign in_deal_collection = false
+  if current_product.metafields.custom.deal_coupon.value != blank
+    assign in_deal_collection = true
+  elsif deal_col_handle == blank
+    assign in_deal_collection = true
+  else
+    for col in current_product.collections
+      assign col_h = col.handle | downcase
+      if col_h == deal_col_handle
+        assign in_deal_collection = true
+        break
+      endif
+      if deal_col_handle == 'buy-2-get-1'
+        if col_h == 'b2g1' or col_h == 'buy2get1' or col_h contains 'buy-2-get-1' or col_h contains 'buy2get1'
+          assign in_deal_collection = true
+          break
+        endif
+      endif
+    endfor
+
+    unless in_deal_collection
+      if configured_deal_col != nil and configured_deal_col.products_count > 0
+        for t in current_product.tags
+          assign th = t | strip | handleize
+          if th == deal_col_handle
+            assign in_deal_collection = true
+            break
+          elsif deal_col_handle == 'buy-2-get-1'
+            if th == 'b2g1' or th == 'buy2get1'
+              assign in_deal_collection = true
+              break
+            endif
+          endif
+        endfor
+      else
+        capture prod_cats
+          render 'nazar-product-categories', product: current_product
+        endcapture
+        assign prod_cats_wrapped = '|' | append: prod_cats | strip | append: '|'
+        assign deal_needle = '|' | append: deal_col_handle | append: '|'
+        if prod_cats_wrapped contains deal_needle
+          assign in_deal_collection = true
+        elsif deal_col_handle == 'buy-2-get-1'
+          if prod_cats_wrapped contains '|b2g1|' or prod_cats_wrapped contains '|buy2get1|'
+            assign in_deal_collection = true
+          endif
+        endif
+      endif
+    endunless
+  endif
 
   # Prices are in paise. "Get at" = effective price per piece when the deal is used.
   assign base_price = variant.price | default: current_product.price | default: 0
@@ -36,7 +110,7 @@
   assign deal_price = deal_price | divided_by: 100 | times: 100 | at_least: 0
 
   assign show_deal = false
-  if coupon != blank
+  if coupon != blank and in_deal_collection
     assign show_deal = true
   endif
 
@@ -47,8 +121,16 @@
 -%}
 
 {%- if show_deal or show_free -%}
+  {%- assign show_pdp_timer = true -%}
+  {%- if s.show_daily_timer == false -%}
+    {%- assign show_pdp_timer = false -%}
+  {%- endif -%}
+  {%- assign pdp_timer_mins = s.timer_minutes | default: 30 | at_least: 1 -%}
   <div
     class="pdp-deals spacing-style"
+    data-pdp-deals
+    data-timer-enabled="{{ show_pdp_timer }}"
+    data-timer-minutes="{{ pdp_timer_mins }}"
     style="{% render 'spacing-style', settings: s %}"
     {{ block.shopify_attributes }}
   >
@@ -66,6 +148,12 @@
               Use code <strong class="pdp-deal__price">{{ coupon | escape }}</strong>
             {%- endif -%}
           </p>
+          {%- if show_pdp_timer -%}
+            <span class="pdp-deal__timer" data-pdp-offer-timer hidden>
+              <span>Ends in</span>
+              <strong class="pdp-deal__clock" data-pdp-offer-clock>30&nbsp;:&nbsp;00</strong>
+            </span>
+          {%- endif -%}
         </div>
 
         <div class="pdp-deal__body">
@@ -87,10 +175,18 @@
 
     {%- if show_free -%}
       <div class="pdp-free">
-        <p class="pdp-free__title">
-          <strong>{{ s.free_title | escape }}</strong>
-          {%- if s.free_subtitle != blank %} {{ s.free_subtitle | escape }}{%- endif -%}
-        </p>
+        <div class="pdp-free__head">
+          <p class="pdp-free__title">
+            <strong>{{ s.free_title | escape }}</strong>
+            {%- if s.free_subtitle != blank %} {{ s.free_subtitle | escape }}{%- endif -%}
+          </p>
+          {%- if show_pdp_timer and show_deal == false -%}
+            <span class="pdp-deal__timer pdp-deal__timer--subtle" data-pdp-offer-timer hidden>
+              <span>Ends in</span>
+              <strong class="pdp-deal__clock" data-pdp-offer-clock>30&nbsp;:&nbsp;00</strong>
+            </span>
+          {%- endif -%}
+        </div>
         {%- assign free_points = s.free_points | newline_to_br | split: '<br />' -%}
         <ul class="pdp-deal__list">
           {%- for point in free_points -%}
@@ -103,6 +199,100 @@
       </div>
     {%- endif -%}
   </div>
+
+  {%- if show_pdp_timer -%}
+    <script>
+      if (!window.__nazarPdpOfferTimerInit) {
+        window.__nazarPdpOfferTimerInit = true;
+        const pad = (n) => String(n).padStart(2, '0');
+        const memWin = Object.create(null);
+        const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+        const resolveBoxEnd = (box) => {
+          const mins = Math.max(1, Number(box?.dataset?.timerMinutes || window.__nazarOffer?.durationMinutes || 30) || 30);
+          const campaignId = window.__nazarOffer?.campaignId || 'daily-deals';
+          const key = `nazar-offer:${campaignId}:window`;
+          const today = dayKey();
+          const now = Date.now();
+          let rec = null;
+          try { rec = JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
+          if (!rec || typeof rec !== 'object' || rec.day !== today || typeof rec.start !== 'number' || !Number.isFinite(rec.start) || rec.start <= 0 || rec.start > now + 5000) {
+            if (window.__nazarOffer && window.__nazarOffer.day === today && typeof window.__nazarOffer.start === 'number' && window.__nazarOffer.start <= now + 5000) {
+              rec = { day: today, start: window.__nazarOffer.start };
+            } else if (memWin[key] && memWin[key].day === today) {
+              rec = memWin[key];
+            } else {
+              rec = { day: today, start: now };
+            }
+            memWin[key] = rec;
+            try { localStorage.setItem(key, JSON.stringify(rec)); } catch {}
+          }
+          return rec.start + mins * 60000;
+        };
+
+        let tickId = null;
+        let midnightId = null;
+
+        const scheduleMidnight = () => {
+          clearTimeout(midnightId);
+          const d = new Date();
+          d.setHours(24, 0, 0, 0);
+          const ms = Math.min(Math.max(500, d.getTime() - Date.now() + 250), 86405000);
+          midnightId = setTimeout(startClock, ms);
+        };
+
+        const renderTimers = () => {
+          const timers = document.querySelectorAll('[data-pdp-offer-timer]');
+          if (!timers.length) return false;
+          let anyActive = false;
+          const now = Date.now();
+          timers.forEach((timerEl) => {
+            const box = timerEl.closest('[data-pdp-deals]');
+            if (!box || box.dataset.timerEnabled !== 'true') {
+              timerEl.hidden = true;
+              return;
+            }
+            const end = resolveBoxEnd(box);
+            const left = Math.max(0, Math.floor((end - now) / 1000));
+            if (left <= 0) {
+              timerEl.hidden = true;
+              return;
+            }
+            anyActive = true;
+            timerEl.hidden = false;
+            const h = Math.floor(left / 3600);
+            const mmss = `${pad(Math.floor((left % 3600) / 60))}\u00a0:\u00a0${pad(left % 60)}`;
+            const text = h > 0 ? `${pad(h)}\u00a0:\u00a0${mmss}` : mmss;
+            const clockEl = timerEl.querySelector('[data-pdp-offer-clock]');
+            if (clockEl && clockEl.textContent !== text) clockEl.textContent = text;
+          });
+          return anyActive;
+        };
+
+        function startClock() {
+          clearInterval(tickId);
+          scheduleMidnight();
+          const anyActive = renderTimers();
+          if (anyActive) {
+            tickId = setInterval(() => {
+              if (!renderTimers()) {
+                clearInterval(tickId);
+                tickId = null;
+              }
+            }, 1000);
+          }
+        }
+
+        startClock();
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) startClock();
+        });
+        window.addEventListener('pageshow', startClock);
+        window.addEventListener('storage', startClock);
+        window.addEventListener('nazar:offer-window-updated', startClock);
+      }
+    </script>
+  {%- endif -%}
 {%- endif -%}
 
 {% stylesheet %}
@@ -124,8 +314,53 @@
   .pdp-deal__head {
     display: flex;
     align-items: center;
-    gap: 14px;
+    flex-wrap: wrap;
+    gap: 10px 14px;
     padding: 12px 18px 10px;
+  }
+
+  .pdp-deal__timer {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #111111;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.2;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .pdp-deal__timer--subtle {
+    background: #efe6da;
+    color: #111111;
+  }
+
+  .pdp-deal__timer[hidden] {
+    display: none;
+  }
+
+  .pdp-deal__clock {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+
+  .pdp-free__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 8px;
+  }
+
+  .pdp-free__head .pdp-free__title {
+    margin: 0;
   }
 
   .pdp-deal__badge {
@@ -294,6 +529,12 @@
       "default": "B2G1"
     },
     {
+      "type": "collection",
+      "id": "deal_collection",
+      "label": "Restrict deal card to collection (optional)",
+      "info": "When set (or when coupon code is B2G1 / Buy X get Y free), the deal card only appears on products in that collection (or tagged buy-2-get-1). Per-product metafield custom.deal_coupon overrides."
+    },
+    {
       "type": "select",
       "id": "deal_type",
       "label": "How the \"Get at\" price is worked out",
@@ -370,6 +611,28 @@
       "label": "Benefits (one per line)",
       "info": "Leave empty to hide the free gift card.",
       "default": "Free Shipping (Save ₹99)\nFree Gift worth ₹199"
+    },
+    {
+      "type": "header",
+      "content": "Daily 30-minute timer"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_daily_timer",
+      "label": "Show daily countdown timer",
+      "info": "Starts on a visitor's first visit of the day and resets every calendar day.",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "timer_minutes",
+      "label": "Daily window length",
+      "min": 5,
+      "max": 180,
+      "step": 5,
+      "unit": "min",
+      "default": 30,
+      "visible_if": "{{ block.settings.show_daily_timer }}"
     },
     {
       "type": "header",

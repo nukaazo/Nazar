@@ -27,6 +27,7 @@
     data-mode="{{ section.settings.timer_mode }}"
     data-duration="{{ section.settings.duration_minutes }}"
     data-after-expiry="{{ section.settings.after_expiry }}"
+    data-campaign-id="{{ section.settings.campaign_id | default: 'daily-deals' | escape }}"
     data-storage-key="{{ storage_key | escape }}"
     data-rotate="{{ section.settings.rotate_speed }}"
     {% if request.design_mode %}
@@ -41,7 +42,21 @@
         {%- for block in offers -%}
           {%- liquid
             assign tag = 'span'
-            if block.settings.link != blank
+            assign offer_href = block.settings.link
+            if offer_href contains 'category=buy-2-get-1'
+              assign offer_b2g1_col = nil
+              if collections['buy-2-get-1'].id != blank
+                assign offer_b2g1_col = collections['buy-2-get-1']
+              elsif collections['b2g1'].id != blank
+                assign offer_b2g1_col = collections['b2g1']
+              elsif collections['buy-2-get-1-free'].id != blank
+                assign offer_b2g1_col = collections['buy-2-get-1-free']
+              endif
+              if offer_b2g1_col != nil and offer_b2g1_col.products_count > 0
+                assign offer_href = offer_b2g1_col.url
+              endif
+            endif
+            if offer_href != blank
               assign tag = 'a'
             endif
           -%}
@@ -50,7 +65,7 @@
             data-offer-index="{{ forloop.index0 }}"
             data-offer-day="{{ block.settings.day | default: 'every' }}"
             {% if tag == 'a' %}
-              href="{{ block.settings.link }}"
+              href="{{ offer_href }}"
             {% endif %}
             {% unless forloop.first %}
               aria-hidden="true"
@@ -87,21 +102,47 @@
       const bar = document.currentScript.previousElementSibling;
       if (!bar) return;
 
-      /* Shared daily window: starts on the visitor's first visit of the day, lasts
-         `data-duration` minutes, and restarts only on the next calendar day. The bar's own
-         script reads the same record, and product-card ribbons count down to the same end. */
+      /* Shared daily window: starts on the visitor's first visit of the calendar day, lasts
+         `data-duration` minutes (default 30), and restarts every calendar day. Syncs with
+         `assets/offer-countdown.js`, product-page deals, and product-card ribbons. */
       if (bar.dataset.mode === 'first_visit') {
         const d = new Date();
         const pad = (n) => String(n).padStart(2, '0');
         const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-        const key = `${bar.dataset.storageKey}:window`;
-        let rec = null;
-        try { rec = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
-        if (!rec || rec.day !== today || typeof rec.start !== 'number') {
-          rec = { day: today, start: Date.now() };
-          try { localStorage.setItem(key, JSON.stringify(rec)); } catch (e) {}
+        const campaignId = bar.dataset.campaignId || 'daily-deals';
+        const key = `nazar-offer:${campaignId}:window`;
+        const legacyKey = `${bar.dataset.storageKey}:window`;
+        const now = Date.now();
+        const durMins = Math.max(1, Number(bar.dataset.duration || 30) || 30);
+        const readValid = (k) => {
+          try {
+            const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+            if (
+              parsed &&
+              typeof parsed === 'object' &&
+              parsed.day === today &&
+              typeof parsed.start === 'number' &&
+              Number.isFinite(parsed.start) &&
+              parsed.start > 0 &&
+              parsed.start <= now + 5000
+            ) {
+              return parsed;
+            }
+          } catch (e) {}
+          return null;
+        };
+        let rec = readValid(key) || readValid(legacyKey);
+        if (!rec) {
+          rec = { day: today, start: now };
         }
-        window.__nazarOffer = { end: rec.start + Number(bar.dataset.duration || 30) * 60000 };
+        try { localStorage.setItem(key, JSON.stringify(rec)); } catch (e) {}
+        window.__nazarOffer = {
+          campaignId,
+          durationMinutes: durMins,
+          day: rec.day,
+          start: rec.start,
+          end: rec.start + durMins * 60000,
+        };
       }
 
       if (bar.hasAttribute('data-design-mode')) return;

@@ -26,8 +26,8 @@
         <div class="express-checkout__card">
           <div class="express-checkout__card-head">
             <h2>1. Contact &amp; Delivery Address</h2>
-            <a href="{{ pages['account'].url | default: '/pages/account' }}?return_to={{ routes.cart_url | append: '?view=checkout' | url_encode }}" id="CheckoutAuthHintLink" class="express-checkout__account-link">
-              Sign in for Saved Addresses →
+            <a href="{{ pages['account'].url | default: '/pages/account' }}{% if customer %}#addresses{% else %}?return_to={{ routes.cart_url | append: '?view=checkout' | url_encode }}{% endif %}" id="CheckoutAuthHintLink" class="express-checkout__account-link">
+              {% if customer %}Manage Addresses →{% else %}Sign in for Saved Addresses →{% endif %}
             </a>
           </div>
 
@@ -599,9 +599,18 @@
     };
 
     window.addEventListener('nazar:bag-updated', renderCheckout);
-    window.addEventListener('nazar:user-updated', renderCheckout);
+    window.addEventListener('nazar:user-updated', () => {
+      if (window.NazarStore?.isSignedIn?.() && loginModal && !loginModal.hidden) closeLoginModal();
+      renderCheckout();
+    });
     window.addEventListener('nazar:addresses-updated', renderCheckout);
     window.addEventListener('nazar:ready', renderCheckout);
+    window.addEventListener('update-dom', renderCheckout);
+    window.addEventListener('account_access_token', renderCheckout);
+    window.addEventListener('user-loggedin', () => {
+      if (loginModal && !loginModal.hidden) closeLoginModal();
+      renderCheckout();
+    });
     window.addEventListener('pageshow', (e) => {
       if (e.persisted) refreshLiveCart();
       renderCheckout();

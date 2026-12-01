@@ -8,11 +8,25 @@
 {%- enddoc -%}
 {%- liquid
   assign keys = ''
+  for col in product.collections
+    assign ch = col.handle | downcase | strip
+    if ch != blank and ch != 'all' and ch != 'frontpage'
+      assign keys = keys | append: '|' | append: ch
+      if ch == 'b2g1' or ch == 'buy2get1' or ch contains 'buy-2-get-1' or ch contains 'buy2get1'
+        unless ch == 'buy-2-get-1'
+          assign keys = keys | append: '|buy-2-get-1'
+        endunless
+      endif
+    endif
+  endfor
   if product.tags.size > 0
     for t in product.tags
       assign h = t | strip | handleize
       if h != blank
         assign keys = keys | append: '|' | append: h
+        if h == 'b2g1' or h == 'buy2get1'
+          assign keys = keys | append: '|buy-2-get-1'
+        endif
       endif
     endfor
   endif
@@ -72,7 +86,20 @@
   endcase
 
   if product.tags.size == 0 and fallback != blank
-    assign keys = keys | append: '|' | append: fallback
+    assign real_b2g1_col = nil
+    if collections['buy-2-get-1'].id != blank
+      assign real_b2g1_col = collections['buy-2-get-1']
+    elsif collections['b2g1'].id != blank
+      assign real_b2g1_col = collections['b2g1']
+    elsif collections['buy-2-get-1-free'].id != blank
+      assign real_b2g1_col = collections['buy-2-get-1-free']
+    endif
+    if real_b2g1_col != nil and real_b2g1_col.products_count > 0
+      assign fallback = fallback | replace: '|buy-2-get-1', '' | replace: 'buy-2-get-1|', '' | replace: 'buy-2-get-1', ''
+    endif
+    if fallback != blank
+      assign keys = keys | append: '|' | append: fallback
+    endif
   endif
 
   if keys contains '|party-wear'

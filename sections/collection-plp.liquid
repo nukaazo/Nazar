@@ -61,6 +61,12 @@
     assign chip_col = nil
     if chip_handle != blank and collections[chip_handle].id != blank
       assign chip_col = collections[chip_handle]
+    elsif chip_handle == 'buy-2-get-1'
+      if collections['b2g1'].id != blank
+        assign chip_col = collections['b2g1']
+      elsif collections['buy-2-get-1-free'].id != blank
+        assign chip_col = collections['buy-2-get-1-free']
+      endif
     endif
     if chip_col != nil and collection.id == chip_col.id
       assign chip_on = true
@@ -481,8 +487,27 @@
       everyday: 'daily-wear',
       party: 'party-wear',
       daily: 'daily-wear',
+      b2g1: 'buy-2-get-1',
+      buy2get1: 'buy-2-get-1',
+      'buy-2-get-1-free': 'buy-2-get-1',
     };
     const activeCat = catAliases[rawCat] || rawCat;
+    {%- liquid
+      assign nz_real_b2g1 = nil
+      if collections['buy-2-get-1'].id != blank
+        assign nz_real_b2g1 = collections['buy-2-get-1']
+      elsif collections['b2g1'].id != blank
+        assign nz_real_b2g1 = collections['b2g1']
+      elsif collections['buy-2-get-1-free'].id != blank
+        assign nz_real_b2g1 = collections['buy-2-get-1-free']
+      endif
+    -%}
+    {%- if collection.handle == 'all' and nz_real_b2g1 != nil and nz_real_b2g1.products_count > 0 -%}
+      if (activeCat === 'buy-2-get-1') {
+        window.location.replace({{ nz_real_b2g1.url | json }});
+        return;
+      }
+    {%- endif -%}
     const catMeta = {
       'buy-2-get-1': { title: 'Buy 2 Get 1', banner: {{ 'zara-col-b2g1.webp' | asset_url | json }}, mobileBanner: {{ 'zara-promo-capsule.webp' | asset_url | json }} },
       banarasi: { title: 'Silk & Banarasi', banner: {{ 'zara-col-banarasi.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-banarasi.webp' | asset_url | json }} },
@@ -543,22 +568,26 @@
         else tab.removeAttribute('aria-current');
       });
 
-      if (grid) {
+      const filterGridItems = () => {
+        if (!grid) return 0;
         let visibleCount = 0;
         const filterNorm = (v) => v.trim().toLowerCase();
         grid.querySelectorAll(':scope > li[data-saree-item]').forEach((item) => {
           const keys = (item.dataset.filterKeys || '').split('|').map(filterNorm);
           const match = keys.includes(activeCat) || (rawCat && keys.includes(rawCat));
           item.hidden = !match;
-          if (!match) item.style.display = 'none';
-          else visibleCount += 1;
+          item.style.display = match ? '' : 'none';
+          if (match) visibleCount += 1;
         });
 
         const moreEl = root.querySelector('.plp__more');
         if (moreEl && !moreEl.dataset.plpNext) {
           moreEl.textContent = `Showing ${visibleCount} curated style${visibleCount === 1 ? '' : 's'}`;
         }
-      }
+        return visibleCount;
+      };
+
+      if (grid) filterGridItems();
     }
 
     // Auto-scroll the top collection/filter tabs so the selected tab sits centered in view
@@ -715,35 +744,65 @@
     const more = root.querySelector('[data-plp-next]');
     if (more && grid && 'IntersectionObserver' in window) {
       let loading = false;
-      const io = new IntersectionObserver(async (entries) => {
-        if (!entries[0].isIntersecting || loading) return;
-        const next = more.dataset.plpNext;
-        if (!next) return;
+      const filterNorm = (v) => v.trim().toLowerCase();
+      const applyActiveFilterToList = () => {
+        if (!activeCat) return grid.querySelectorAll(':scope > li[data-saree-item]').length;
+        let visibleCount = 0;
+        grid.querySelectorAll(':scope > li[data-saree-item]').forEach((item) => {
+          const keys = (item.dataset.filterKeys || '').split('|').map(filterNorm);
+          const match = keys.includes(activeCat) || (rawCat && keys.includes(rawCat));
+          item.hidden = !match;
+          item.style.display = match ? '' : 'none';
+          if (match) visibleCount += 1;
+        });
+        return visibleCount;
+      };
+
+      const loadNextPage = async () => {
+        if (loading) return;
         loading = true;
         more.classList.add('is-loading');
         try {
-          const url = new URL(next, window.location.origin);
-          url.searchParams.set('section_id', root.dataset.sectionId);
-          const html = await (await fetch(url)).text();
-          const doc = new DOMParser().parseFromString(html, 'text/html');
-          doc.querySelectorAll('[data-plp-grid-list] > li').forEach((li) => grid.appendChild(li));
-          const nextMore = doc.querySelector('[data-plp-next]');
-          if (nextMore) {
-            more.dataset.plpNext = nextMore.dataset.plpNext;
-            more.querySelector('[data-plp-remaining]').textContent = nextMore.querySelector('[data-plp-remaining]').textContent;
-          } else {
-            io.disconnect();
-            more.removeAttribute('data-plp-next');
-            more.classList.add('plp__more--done');
-            more.textContent = "You've seen all {{ total_count }} styles";
+          let pagesLoaded = 0;
+          while (more.dataset.plpNext && pagesLoaded < 10) {
+            pagesLoaded += 1;
+            const beforeVisible = applyActiveFilterToList();
+            const url = new URL(more.dataset.plpNext, window.location.origin);
+            url.searchParams.set('section_id', root.dataset.sectionId);
+            const html = await (await fetch(url)).text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            doc.querySelectorAll('[data-plp-grid-list] > li').forEach((li) => grid.appendChild(li));
+            const afterVisible = applyActiveFilterToList();
+            const nextMore = doc.querySelector('[data-plp-next]');
+            if (nextMore) {
+              more.dataset.plpNext = nextMore.dataset.plpNext;
+              const remEl = more.querySelector('[data-plp-remaining]');
+              if (remEl && nextMore.querySelector('[data-plp-remaining]')) {
+                remEl.textContent = nextMore.querySelector('[data-plp-remaining]').textContent;
+              }
+            } else {
+              io.disconnect();
+              more.removeAttribute('data-plp-next');
+              more.classList.add('plp__more--done');
+              more.textContent = activeCat
+                ? `Showing ${afterVisible} curated style${afterVisible === 1 ? '' : 's'}`
+                : "You've seen all {{ total_count }} styles";
+            }
+            if (window.NazarStore && window.NazarStore.syncUI) window.NazarStore.syncUI();
+            document.dispatchEvent(new CustomEvent('nazar:cards-added'));
+            if (!nextMore || !activeCat || afterVisible > beforeVisible) break;
           }
-          if (window.NazarStore && window.NazarStore.syncUI) window.NazarStore.syncUI();
         } catch (err) {
           console.error(err);
         } finally {
           loading = false;
           more.classList.remove('is-loading');
         }
+      };
+
+      const io = new IntersectionObserver((entries) => {
+        if (!entries[0].isIntersecting) return;
+        loadNextPage();
       }, { rootMargin: '600px 0px' });
       io.observe(more);
     }

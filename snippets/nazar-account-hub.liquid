@@ -177,41 +177,6 @@
               <button type="button" id="AccToggleAddAddrBtn" class="nazar-acc__btn-outline">+ Add New Address</button>
             </div>
 
-            <form id="AccAddressForm" class="nazar-acc__addr-form" hidden novalidate>
-              <p class="nazar-acc__form-title" id="AccAddrFormTitle">New address</p>
-              <div class="nazar-acc__fields">
-                <div class="nazar-acc__field nazar-acc__field--half">
-                  <label for="AddrLabel">Address Type</label>
-                  <input id="AddrLabel" type="text" placeholder="Home / Work" value="Home">
-                </div>
-                <div class="nazar-acc__field nazar-acc__field--half">
-                  <label for="AddrName">Recipient Full Name</label>
-                  <input id="AddrName" type="text" required placeholder="Full name">
-                </div>
-                <div class="nazar-acc__field nazar-acc__field--half">
-                  <label for="AddrPhone">Mobile Number</label>
-                  <input id="AddrPhone" type="tel" maxlength="13" required placeholder="+91 9876543210">
-                </div>
-                <div class="nazar-acc__field nazar-acc__field--half">
-                  <label for="AddrPin">6-Digit Pincode</label>
-                  <input id="AddrPin" type="text" inputmode="numeric" maxlength="6" required placeholder="110001">
-                </div>
-                <div class="nazar-acc__field nazar-acc__field--half">
-                  <label for="AddrCity">City &amp; State</label>
-                  <input id="AddrCity" type="text" required placeholder="City, State">
-                </div>
-                <div class="nazar-acc__field">
-                  <label for="AddrLine">Flat / House No. / Street / Landmark</label>
-                  <input id="AddrLine" type="text" required placeholder="Complete street address">
-                </div>
-              </div>
-              <p id="AccAddrErr" class="nazar-acc__err" hidden></p>
-              <div class="nazar-acc__addr-actions">
-                <button type="submit" class="button" id="AccAddrSubmitBtn">Save Address</button>
-                <button type="button" id="AccCancelAddrBtn" class="nazar-acc__btn-outline">Cancel</button>
-              </div>
-            </form>
-
             <div id="AccAddressesList" class="nazar-acc__addresses"></div>
           </div>
 
@@ -261,6 +226,57 @@
     <div id="AccOrderDetail" class="nz-od-dialog__shell"></div>
   </dialog>
 
+  <dialog id="AccAddressDialog" class="nz-od-dialog nz-addr-dialog" aria-labelledby="AccAddrFormTitle">
+    <form id="AccAddressForm" class="nz-od-dialog__shell nz-addr-dialog__form" novalidate>
+      <div class="nz-od-dialog__head">
+        <div class="nz-od__head-main">
+          <span class="nz-od__eyebrow">Saved Addresses</span>
+          <h2 class="nz-od__title" id="AccAddrFormTitle">New address</h2>
+        </div>
+        <button type="button" class="nz-od-dialog__close" id="AccCloseAddrDialogBtn" aria-label="Close address dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="nz-od-dialog__body">
+        <div class="nazar-acc__fields">
+          <div class="nazar-acc__field nazar-acc__field--half">
+            <label for="AddrLabel">Address Type</label>
+            <input id="AddrLabel" type="text" placeholder="Home / Work" value="Home">
+          </div>
+          <div class="nazar-acc__field nazar-acc__field--half">
+            <label for="AddrName">Recipient Full Name</label>
+            <input id="AddrName" type="text" required placeholder="Full name">
+          </div>
+          <div class="nazar-acc__field nazar-acc__field--half">
+            <label for="AddrPhone">Mobile Number</label>
+            <input id="AddrPhone" type="tel" maxlength="15" required placeholder="+91 9876543210">
+          </div>
+          <div class="nazar-acc__field nazar-acc__field--half">
+            <label for="AddrPin">6-Digit Pincode</label>
+            <input id="AddrPin" type="text" inputmode="numeric" maxlength="6" required placeholder="110001">
+          </div>
+          <div class="nazar-acc__field">
+            <label for="AddrCity">City &amp; State</label>
+            <input id="AddrCity" type="text" required placeholder="City, State">
+          </div>
+          <div class="nazar-acc__field">
+            <label for="AddrLine">Flat / House No. / Street / Landmark</label>
+            <input id="AddrLine" type="text" required placeholder="Complete street address">
+          </div>
+        </div>
+        <p id="AccAddrErr" class="nazar-acc__err" hidden></p>
+      </div>
+
+      <div class="nz-od-dialog__foot nz-addr-dialog__foot">
+        <button type="submit" class="button" id="AccAddrSubmitBtn">Save Address</button>
+        <button type="button" id="AccCancelAddrBtn" class="nazar-acc__btn-outline nz-od-dialog__foot-close">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="AccConfirmDialog" class="nazar-acc__confirm" aria-labelledby="AccConfirmTitle" aria-describedby="AccConfirmText">
     <form method="dialog" class="nazar-acc__confirm-card">
       <h3 id="AccConfirmTitle">Are you sure?</h3>
@@ -294,6 +310,28 @@
 
     const outView = document.getElementById('AccSignedOutView');
     const inView = document.getElementById('AccSignedInView');
+    try {
+      const hasQuickSession = Boolean(
+        shopifyCustomer?.id ||
+        (sessionStorage.getItem('isLogout') !== 'true' &&
+          (localStorage.getItem('KWIKUSERTOKEN') ||
+            localStorage.getItem('KWIKSESSIONTOKEN') ||
+            localStorage.getItem('acs_tkn') ||
+            localStorage.getItem('ELRTOKEN') ||
+            localStorage.getItem('notify_phone_number') ||
+            localStorage.getItem('notifyph') ||
+            (() => {
+              const u = JSON.parse(localStorage.getItem('nazar-user-v1') || 'null');
+              return u && (u.phone || u.customerId || u.email || u.source === 'shopify' || u.source === 'kwikpass');
+            })()))
+      );
+      if (hasQuickSession && outView && inView) {
+        outView.hidden = true;
+        outView.style.display = 'none';
+        inView.hidden = false;
+        inView.style.display = '';
+      }
+    } catch {}
     const stepPhone = document.getElementById('AccLoginStepPhone');
     const stepOtp = document.getElementById('AccLoginStepOtp');
     let pendingPhone = '';
@@ -394,6 +432,7 @@
       window.__NAZAR_STOREFRONT_TOKEN__ = {{ storefront_access_token | json }};
     }
     const detailDialog = document.getElementById('AccOrderDetailDialog');
+    const addrDialog = document.getElementById('AccAddressDialog');
 
     const setPanelOpen = (open) => {
       hub?.classList.toggle('is-panel-open', open);
@@ -514,17 +553,24 @@
       });
     };
 
+    const syncDialogScrollLock = () => {
+      document.documentElement.classList.toggle(
+        'nz-od-open',
+        Boolean(detailDialog?.open || addrDialog?.open)
+      );
+    };
+
     const closeOrderDialogElement = () => {
       if (detailDialog?.open) detailDialog.close();
-      document.documentElement.classList.remove('nz-od-open');
+      syncDialogScrollLock();
     };
 
     const openOrderDialogElement = () => {
       if (!detailDialog) return;
-      document.documentElement.classList.add('nz-od-open');
       if (!detailDialog.open && typeof detailDialog.showModal === 'function') {
         detailDialog.showModal();
       }
+      syncDialogScrollLock();
     };
 
     const renderOrderDetail = (store, ord, { force = false } = {}) => {
@@ -1157,8 +1203,7 @@
         addrForm
       ) {
         window.__nazarAutoOpenedAddrForm = true;
-        prefillNewAddressDefaults();
-        addrForm.hidden = false;
+        openAddressDialogElement({ editId: null });
       }
     };
 
@@ -1286,8 +1331,43 @@
       if (!addrForm) return;
       if (editId) addrForm.dataset.editId = editId;
       else delete addrForm.dataset.editId;
-      document.getElementById('AccAddrFormTitle').textContent = editId ? 'Edit address' : 'New address';
+      document.getElementById('AccAddrFormTitle').textContent = editId ? 'Edit Address' : 'Add New Address';
       document.getElementById('AccAddrSubmitBtn').textContent = editId ? 'Update Address' : 'Save Address';
+    };
+
+    const closeAddressDialogElement = ({ reset = true } = {}) => {
+      if (addrDialog?.open) addrDialog.close();
+      syncDialogScrollLock();
+      const err = document.getElementById('AccAddrErr');
+      if (err) {
+        err.hidden = true;
+        err.textContent = '';
+      }
+      if (reset && addrForm) {
+        addrForm.reset();
+        setAddrMode(null);
+      }
+    };
+
+    const openAddressDialogElement = ({ editId = null } = {}) => {
+      if (!addrDialog || !addrForm) return;
+      if (!editId) {
+        addrForm.reset();
+        setAddrMode(null);
+        prefillNewAddressDefaults();
+      }
+      const err = document.getElementById('AccAddrErr');
+      if (err) {
+        err.hidden = true;
+        err.textContent = '';
+      }
+      if (!addrDialog.open && typeof addrDialog.showModal === 'function') {
+        addrDialog.showModal();
+      }
+      syncDialogScrollLock();
+      requestAnimationFrame(() => {
+        document.getElementById('AddrName')?.focus({ preventScroll: true });
+      });
     };
 
     const openEditAddress = (id) => {
@@ -1300,11 +1380,23 @@
       document.getElementById('AddrPin').value = addr.pincode || '';
       document.getElementById('AddrCity').value = cleanAddrInput(addr.city);
       document.getElementById('AddrLine').value = cleanAddrInput(addr.address);
-      document.getElementById('AccAddrErr').hidden = true;
-      addrForm.hidden = false;
-      addrForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      document.getElementById('AddrName').focus({ preventScroll: true });
+      openAddressDialogElement({ editId: id });
     };
+
+    addrDialog?.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeAddressDialogElement();
+    });
+
+    addrDialog?.addEventListener('click', (e) => {
+      if (e.target === addrDialog) {
+        closeAddressDialogElement();
+      }
+    });
+
+    document.getElementById('AccCloseAddrDialogBtn')?.addEventListener('click', () => {
+      closeAddressDialogElement();
+    });
 
     const addrPinEl = document.getElementById('AddrPin');
     const addrCityEl = document.getElementById('AddrCity');
@@ -1325,22 +1417,11 @@
     });
 
     document.getElementById('AccToggleAddAddrBtn')?.addEventListener('click', () => {
-      const form = document.getElementById('AccAddressForm');
-      if (form.dataset.editId) {
-        form.reset();
-        setAddrMode(null);
-        prefillNewAddressDefaults();
-        form.hidden = false;
-        return;
-      }
-      prefillNewAddressDefaults();
-      form.hidden = !form.hidden;
+      openAddressDialogElement({ editId: null });
     });
 
     document.getElementById('AccCancelAddrBtn')?.addEventListener('click', () => {
-      addrForm.reset();
-      setAddrMode(null);
-      addrForm.hidden = true;
+      closeAddressDialogElement();
     });
 
     document.getElementById('AccAddressForm')?.addEventListener('submit', (e) => {
@@ -1356,6 +1437,7 @@
       if (!name || !/^[1-9][0-9]{5}$/.test(pincode) || !city || !address) {
         err.textContent = 'Please enter your full name, street address, city/state, and a valid 6-digit pincode.';
         err.hidden = false;
+        err.scrollIntoView?.({ block: 'nearest' });
         return;
       }
       err.hidden = true;
@@ -1363,10 +1445,9 @@
       if (editId) {
         const existing = window.NazarStore?.getAddresses().find((a) => a.id === editId);
         window.NazarStore?.saveAddress({ id: editId, label, name, phone, pincode, city, address, isDefault: Boolean(existing?.isDefault) });
-        e.currentTarget.reset();
-        setAddrMode(null);
-        e.currentTarget.hidden = true;
+        closeAddressDialogElement();
         renderAddresses(window.NazarStore);
+        window.NazarStore?.showToast?.('Address updated');
         return;
       }
       window.NazarStore?.saveAddress({ label, name, phone, pincode, city, address, isDefault: true });
@@ -1378,9 +1459,9 @@
         window.location.href = nextUrl;
         return;
       }
-      e.currentTarget.reset();
-      e.currentTarget.hidden = true;
+      closeAddressDialogElement();
       renderAddresses(window.NazarStore);
+      window.NazarStore?.showToast?.('Address saved');
     });
 
     const openOrderDetail = (orderId, { openChangeAddr = false, pushHistory = true } = {}) => {
@@ -1523,6 +1604,7 @@
       const tabBtn = event.target.closest('[data-acc-tab]');
       if (tabBtn) {
         const targetTab = tabBtn.dataset.accTab;
+        closeAddressDialogElement();
         if (targetTab === 'orders' && selectedOrderId) {
           closeOrderDetail({ pushHistory: false });
         } else {
@@ -1546,6 +1628,7 @@
         selectedOrderId = '';
         orderAddrEditorOpen = false;
         closeOrderDialogElement();
+        closeAddressDialogElement();
         setPanelOpen(false);
         try {
           const u = new URL(window.location.href);
@@ -4086,6 +4169,20 @@
     overflow: hidden;
   }
 
+  .nz-addr-dialog {
+    width: min(560px, calc(100vw - 32px));
+    max-width: 560px;
+  }
+
+  .nz-addr-dialog__form {
+    margin: 0;
+    width: 100%;
+  }
+
+  .nz-addr-dialog .nazar-acc__fields {
+    margin-bottom: 0;
+  }
+
   .nz-od-dialog[open] {
     display: flex;
     flex-direction: column;
@@ -4224,6 +4321,20 @@
       border-bottom: 0;
     }
 
+    .nz-addr-dialog {
+      width: 100vw;
+      max-width: 100vw;
+    }
+
+    .nz-addr-dialog .nazar-acc__fields,
+    .nz-od__addr-form .nazar-acc__fields {
+      grid-template-columns: 1fr;
+    }
+
+    .nz-od-dialog .nazar-acc__field input {
+      font-size: 16px;
+    }
+
     .nz-od-dialog__shell {
       max-height: 92dvh;
     }
@@ -4237,7 +4348,7 @@
     }
 
     .nz-od-dialog__foot {
-      padding: 12px 16px;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     }
 
     .nz-od-dialog__foot > *:not(.nz-od__dialog-msg) {

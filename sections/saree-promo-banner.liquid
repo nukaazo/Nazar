@@ -6,6 +6,17 @@
 
 {%- liquid
   assign link = section.settings.link | default: routes.all_products_collection_url
+  assign b2g1_col = nil
+  if collections['buy-2-get-1'].id != blank
+    assign b2g1_col = collections['buy-2-get-1']
+  elsif collections['b2g1'].id != blank
+    assign b2g1_col = collections['b2g1']
+  elsif collections['buy-2-get-1-free'].id != blank
+    assign b2g1_col = collections['buy-2-get-1-free']
+  endif
+  if link contains 'category=buy-2-get-1' and b2g1_col != nil and b2g1_col.products_count > 0
+    assign link = b2g1_col.url
+  endif
   assign alt = section.settings.alt | default: section.settings.heading | strip_html | default: 'NAZAR Royal Trousseau Capsule — Buy 2 Get 1 Complimentary'
   assign tone = section.settings.text_tone | default: 'light'
   assign has_copy = false

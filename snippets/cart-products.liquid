@@ -61,50 +61,82 @@
     {%- liquid
       assign nz_shop_url = settings.empty_cart_button_link | default: routes.all_products_collection_url
       assign nz_login_url = pages['account'].url | default: '/pages/account'
+      assign nz_wishlist_url = routes.all_products_collection_url | append: '?view=wishlist'
+      assign nz_orders_url = nz_login_url | append: '#orders'
     -%}
-    <div class="nz-cart-empty" data-nz-cart-empty>
+    <div
+      class="nz-cart-empty"
+      data-nz-cart-empty
+      data-login-url="{{ nz_login_url }}"
+      data-cart-url="{{ routes.cart_url }}"
+      data-wishlist-url="{{ nz_wishlist_url }}"
+      data-orders-url="{{ nz_orders_url }}"
+    >
       <span class="nz-cart-empty__icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5h14l-1.1 12.5H6.1z"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/><path d="M9.5 13.5c.7.6 1.5.9 2.5.9s1.8-.3 2.5-.9"/></svg>
       </span>
       <h2 class="nz-cart-empty__title">Your cart is empty</h2>
-      <p class="nz-cart-empty__text">
-        Looks like you haven’t added anything yet. Explore our latest sarees and find something you love.
+      <p class="nz-cart-empty__text" data-cart-empty-text>
+        {%- if customer -%}
+          Welcome back{% if customer.first_name != blank %}, {{ customer.first_name | escape }}{% endif %}! Your shopping bag is empty — explore our latest sarees or review your saved pieces.
+        {%- else -%}
+          Looks like you haven’t added anything yet. Explore our latest sarees and find something you love.
+        {%- endif -%}
       </p>
-      <a class="button cart-items__empty-button nz-cart-empty__btn" href="{{ nz_shop_url }}">
+      <a class="button cart-items__empty-button nz-cart-empty__btn" href="{{ nz_shop_url }}" data-cart-empty-cta>
         <span class="button-text">{{ 'actions.continue_shopping' | t }}</span>
       </a>
 
       {%- if customer -%}
-        <p class="nz-cart-empty__note">
-          Signed in as <strong>{{ customer.first_name | default: customer.email | escape }}</strong> ·
-          <a href="{{ routes.all_products_collection_url }}?view=wishlist">View your wishlist</a>
+        <p class="nz-cart-empty__note" data-cart-empty-member>
+          Signed in as <strong data-cart-empty-name>{{ customer.first_name | default: customer.email | escape }}</strong> ·
+          <a href="{{ nz_wishlist_url }}">Saved Wishlist</a> ·
+          <a href="{{ nz_orders_url }}">My Orders</a>
         </p>
       {%- else -%}
-        <p class="nz-cart-empty__note" data-cart-empty-guest>
+        <p class="nz-cart-empty__note" data-cart-empty-guest hidden>
           Have an account? <a href="{{ nz_login_url }}" data-nazar-login-link data-nazar-login-target="{{ routes.cart_url }}">Log in</a> to see your saved items.
         </p>
         <p class="nz-cart-empty__note" data-cart-empty-member hidden>
           Signed in as <strong data-cart-empty-name></strong> ·
-          <a href="{{ routes.all_products_collection_url }}?view=wishlist">View your wishlist</a>
+          <a href="{{ nz_wishlist_url }}">Saved Wishlist</a> ·
+          <a href="{{ nz_orders_url }}">My Orders</a>
         </p>
-        <script>
-          (() => {
-            const root = document.currentScript.closest('[data-nz-cart-empty]');
-            const apply = () => {
-              const user = window.NazarStore?.getUser?.();
-              const signedIn = Boolean(window.NazarStore?.isSignedIn?.() || (user && (user.phone || user.customerId || user.email || user.source === 'shopify' || user.source === 'kwikpass')));
-              root.querySelector('[data-cart-empty-guest]').hidden = signedIn;
-              root.querySelector('[data-cart-empty-member]').hidden = !signedIn;
-              if (signedIn) root.querySelector('[data-cart-empty-name]').textContent = (user?.name && user.name !== 'NAZAR Member' ? user.name : '') || (user?.phone ? `+91 ${user.phone}` : user?.email || 'Member');
-            };
-            apply();
-            window.addEventListener('nazar:ready', apply);
-            window.addEventListener('nazar:user-updated', apply);
-            document.addEventListener('DOMContentLoaded', apply);
-          })();
-        </script>
       {%- endif -%}
     </div>
+    <script>
+      (() => {
+        if (window.NazarStore?.syncUI) {
+          window.NazarStore.syncUI();
+          return;
+        }
+        const root = document.currentScript?.previousElementSibling;
+        if (!root?.matches?.('[data-nz-cart-empty]')) return;
+        let hasLocalSession = Boolean(window.__NAZAR_SHOPIFY_CUSTOMER__?.id);
+        if (!hasLocalSession) {
+          try {
+            if (sessionStorage.getItem('isLogout') !== 'true') {
+              hasLocalSession = Boolean(
+                localStorage.getItem('KWIKUSERTOKEN') ||
+                localStorage.getItem('KWIKSESSIONTOKEN') ||
+                localStorage.getItem('acs_tkn') ||
+                localStorage.getItem('ELRTOKEN') ||
+                localStorage.getItem('notify_phone_number') ||
+                localStorage.getItem('notifyph') ||
+                (() => {
+                  const u = JSON.parse(localStorage.getItem('nazar-user-v1') || 'null');
+                  return u && (u.phone || u.customerId || u.email || u.source === 'shopify' || u.source === 'kwikpass');
+                })()
+              );
+            }
+          } catch {}
+        }
+        const guest = root.querySelector('[data-cart-empty-guest]');
+        const member = root.querySelector('[data-cart-empty-member]');
+        if (guest) guest.hidden = hasLocalSession;
+        if (member) member.hidden = !hasLocalSession;
+      })();
+    </script>
   {%- else -%}
     <span
       class="visually-hidden"

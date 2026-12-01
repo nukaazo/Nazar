@@ -277,6 +277,7 @@ export class CartItemsComponent extends createViewEventElement(Component) {
       startViewTransition(() => {
         document.getElementById('cart-drawer-heading')?.remove();
         this.replaceChildren(clone);
+        window.NazarStore?.syncUI?.();
       }, [this.isDrawer ? 'empty-cart-drawer' : 'empty-cart-page']);
 
       return;
@@ -413,6 +414,7 @@ export class CartItemsComponent extends createViewEventElement(Component) {
       });
 
       this.#updateCartQuantitySelectorButtonStates();
+      window.NazarStore?.syncUI?.();
     } catch (error) {
       console.error(error);
       deferredUpdatePromise.reject(error);
@@ -575,6 +577,7 @@ export class CartItemsComponent extends createViewEventElement(Component) {
 
           // Update button states for all cart quantity selectors after morph
           this.#updateCartQuantitySelectorButtonStates();
+          window.NazarStore?.syncUI?.();
         } else {
           this.#refreshCartSection(morphOptions);
         }
