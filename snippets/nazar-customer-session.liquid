@@ -4,6 +4,10 @@
   every page (/pages/account, header, drawer, bag, and express checkout).
 {%- enddoc -%}
 <script>
+  {%- comment -%} Public Storefront API token (Theme settings → Customer accounts). Safe to expose. {%- endcomment -%}
+  {%- if settings.storefront_access_token != blank -%}
+  window.__NAZAR_STOREFRONT_TOKEN__ = {{ settings.storefront_access_token | strip | json }};
+  {%- endif -%}
   window.__NAZAR_SHOPIFY_CUSTOMER__ = {% if customer %}{
     id: {{ customer.id | json }},
     name: {{ customer.name | json }},

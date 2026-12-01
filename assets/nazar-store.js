@@ -2033,6 +2033,11 @@ const NazarStore = {
         if (sfAddrData?.items?.length) {
           this.mergeRemoteAddresses(sfAddrData.items);
         }
+        // Only after a successful Shopify read (so matches are already de-duplicated):
+        // upload addresses that exist only in this browser to the customer's Shopify record.
+        if (sfAddrData) {
+          await this.pushLocalOnlyAddresses().catch(() => null);
+        }
       }
       if (includeOrders && latestAcsTkn && (latestAccessToken || window.__NAZAR_STOREFRONT_TOKEN__) && (force || kpLastOrdersToken !== ordersTokenKey)) {
         if (!kpOrdersSyncPromise) {
@@ -2085,10 +2090,12 @@ const NazarStore = {
                       variables: { token: latestAcsTkn },
                     }),
                   });
-                  if (sfRes.ok) {
-                    const sfJson = await sfRes.json().catch(() => null);
-                    const sfEdges = sfJson?.data?.customer?.orders?.edges;
-                    if (Array.isArray(sfEdges)) rawList = sfEdges.map((e) => e?.node || e);
+                  const sfJson = await sfRes.json().catch(() => null);
+                  const sfEdges = sfJson?.data?.customer?.orders?.edges;
+                  if (sfRes.ok && Array.isArray(sfEdges)) {
+                    rawList = sfEdges.map((e) => e?.node || e);
+                  } else {
+                    console.warn('[NAZAR] Shopify orders query failed; falling back to KwikPass orders.', sfRes.status, sfJson?.errors || sfJson);
                   }
                 } catch {}
               }
@@ -2585,6 +2592,30 @@ const NazarStore = {
       reason: remote?.reason || 'unauthenticated',
       saved,
     };
+  },
+
+  async pushLocalOnlyAddresses() {
+    if (!getStorefrontEndpointContext()) return 0;
+    const localOnly = this.getAddresses().filter((a) => !extractShopifyAddressNumericId(a) && !a.fromShopify);
+    let pushed = 0;
+    for (const addr of localOnly) {
+      const beforeList = this.getAddresses();
+      const remote = await syncAddressViaStorefront('create', addr).catch(() => null);
+      if (!remote?.ok || !remote?.synced) continue;
+      const numericId = remote.shopifyAddressId;
+      const upgraded = {
+        ...addr,
+        id: numericId ? `sp-${numericId}` : addr.id,
+        ...(numericId ? { shopifyAddressId: numericId } : {}),
+        ...(remote.shopifyGid ? { shopifyGid: remote.shopifyGid } : {}),
+        fromShopify: true,
+      };
+      if (beforeList.some((a) => a.id === addr.id)) {
+        this.saveAddress(upgraded, { skipRemote: true, replaceId: addr.id });
+      }
+      pushed += 1;
+    }
+    return pushed;
   },
 
   setDefaultAddress(id, options = {}) {

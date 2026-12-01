@@ -2157,5 +2157,20 @@
         "default": "#A14D4E"
       }
     ]
+  },
+  {
+    "name": "Customer accounts (KwikPass)",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Public Storefront API token from the Headless sales channel. It lets signed-in KwikPass customers load their orders (with delivery addresses) and save addresses to their Shopify customer record on every page."
+      },
+      {
+        "type": "text",
+        "id": "storefront_access_token",
+        "label": "Storefront API public access token",
+        "default": "0607944e349caaa20b2a637cb1ee0cbe"
+      }
+    ]
   }
 ]
