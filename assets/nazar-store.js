@@ -587,6 +587,7 @@ const normalizeRemoteAddress = (raw, { fallbackName = '', fallbackPhone = '', is
 
   return sanitizeAddressRecord({
     id: numericShopifyId ? `sp-${numericShopifyId}` : `kp-${rawIdStr || `${pincode}-${street.slice(0, 16)}`}`,
+    ...(rawIdStr ? { kwikAddressId: rawIdStr } : {}),
     ...(numericShopifyId ? { shopifyAddressId: numericShopifyId } : {}),
     ...(isShopifyGid ? { shopifyGid: rawIdStr, fromShopify: true } : {}),
     label: cleanFieldValue(raw.label || raw.company) || (isDefault ? 'Saved Default' : 'Saved Address'),
@@ -997,14 +998,287 @@ const syncAddressViaClassic = async (action, addr, beforeList = []) => {
   }
 };
 
+const resolveRemoteAddressId = (addr) => {
+  if (!addr) return '';
+  if (typeof addr === 'string') return cleanFieldValue(addr);
+  return (
+    cleanFieldValue(addr.kwikAddressId) ||
+    cleanFieldValue(addr.shopifyGid) ||
+    extractShopifyAddressNumericId(addr)
+  );
+};
+
+const extractKwikPassAddressList = (json) => {
+  const listNode = json?.data?.addresses || json?.data?.edges || json?.data;
+  if (Array.isArray(listNode?.edges)) return listNode.edges.map((e) => e?.node || e).filter(Boolean);
+  if (Array.isArray(listNode)) return listNode.map((e) => e?.node || e).filter(Boolean);
+  return [];
+};
+
+const buildKwikPassHeaders = ({ accessToken, reqId, mid, acsTkn }) => ({
+  Accept: 'application/json',
+  'Content-Type': 'application/json',
+  'gk-access-token': accessToken,
+  'kp-request-id': reqId,
+  'kp-merchant-id': mid,
+  'gk-merchant-id': mid,
+  'kp-integration-type': 'PLUGIN',
+  'gk-platform': 'shopify',
+  ...(acsTkn ? { 'X-Shopify-Customer-Access-Token': acsTkn } : {}),
+});
+
+let kpAuthTokenExchangePromise = null;
+
+const resolveKwikPassRequestAuth = async () => {
+  const sessionToken =
+    readKwikValue('KWIKSESSIONTOKEN') || readKwikValue('SANDBOXKWIKSESSIONTOKEN');
+  let accessToken = readKwikValue('ELRTOKEN') || readKwikValue('KWIKUSERTOKEN');
+  const acsTkn = readKwikValue('acs_tkn');
+  if (!sessionToken && !accessToken) return null;
+
+  const mid = window.merchantInfo?.mid || '19pjitjarap2';
+  const reqId = readKwikValue('kp-request-id') || 'kwikPass_plugin';
+
+  if (!accessToken && sessionToken) {
+    if (!kpAuthTokenExchangePromise) {
+      kpAuthTokenExchangePromise = (async () => {
+        try {
+          const authRes = await fetch('https://gkx.gokwik.co/kp/api/v1/auth/core-token/login', {
+            method: 'GET',
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/json',
+              'kp-merchant-id': mid,
+              'gk-merchant-id': mid,
+              'kp-request-id': reqId,
+              token: sessionToken,
+              'kp-integration-type': 'PLUGIN',
+              'gk-platform': 'shopify',
+            },
+          });
+          if (!authRes.ok) return '';
+          const authJson = await authRes.json().catch(() => ({}));
+          const nextToken = authJson?.data?.token ? String(authJson.data.token) : '';
+          if (nextToken) {
+            try {
+              localStorage.setItem('KWIKUSERTOKEN', nextToken);
+            } catch {}
+          }
+          return nextToken;
+        } catch {
+          return '';
+        }
+      })().finally(() => {
+        kpAuthTokenExchangePromise = null;
+      });
+    }
+    accessToken = await kpAuthTokenExchangePromise;
+  }
+
+  if (!accessToken) return null;
+  return {
+    accessToken,
+    sessionToken,
+    acsTkn,
+    mid,
+    reqId,
+    headers: buildKwikPassHeaders({ accessToken, reqId, mid, acsTkn }),
+  };
+};
+
+const parseKwikPassApiResult = (res, json) => {
+  if (res.status === 401 || res.status === 403) {
+    return { ok: false, unauthenticated: true, reason: 'unauthenticated' };
+  }
+  const errMsg = cleanFieldValue(
+    json?.error?.message ||
+      json?.message ||
+      (Array.isArray(json?.errors) ? json.errors[0]?.message : '') ||
+      ''
+  );
+  if (!res.ok || json?.success === false) {
+    if (
+      res.status === 400 ||
+      res.status === 422 ||
+      /invalid|required|province|state|pincode|postal|zip|phone|address/i.test(errMsg)
+    ) {
+      return { ok: false, validation: true, error: errMsg || 'Please check the address details.' };
+    }
+    return { ok: false, reason: 'network', error: errMsg };
+  }
+  return { ok: true, data: json?.data ?? json };
+};
+
+const fetchKwikPassCustomerAddresses = async (auth) => {
+  if (!auth?.headers) return null;
+  const res = await fetch('https://gkx.gokwik.co/kp/api/v1/customer/address', {
+    method: 'GET',
+    headers: auth.headers,
+  }).catch(() => null);
+  if (!res || !res.ok) return null;
+  const json = await res.json().catch(() => null);
+  return extractKwikPassAddressList(json)
+    .map((item) => normalizeRemoteAddress(item, { isDefault: Boolean(item?.isDefault || item?.default) }))
+    .filter(Boolean);
+};
+
+let kpPushLocalAddressesPromise = null;
+
+const syncAddressViaKwikPass = async (action, addr, beforeList = []) => {
+  const auth = await resolveKwikPassRequestAuth();
+  if (!auth) return { ok: false, unauthenticated: true, reason: 'missing_kp_token' };
+
+  const remoteId = resolveRemoteAddressId(addr);
+
+  if (action === 'delete') {
+    if (!remoteId) return { ok: true, synced: false, reason: 'local_only' };
+    try {
+      const res = await fetch(
+        `https://gkx.gokwik.co/kp/api/v1/customer/address?addressid=${encodeURIComponent(remoteId)}`,
+        { method: 'DELETE', headers: auth.headers }
+      );
+      const json = await res.json().catch(() => null);
+      const parsed = parseKwikPassApiResult(res, json);
+      if (!parsed.ok) return parsed;
+      return { ok: true, synced: true, provider: 'kwikpass' };
+    } catch {
+      return { ok: false, reason: 'network' };
+    }
+  }
+
+  if (action === 'setDefault') {
+    if (!remoteId) {
+      return syncAddressViaKwikPass('create', { ...addr, isDefault: true }, beforeList);
+    }
+    try {
+      const res = await fetch(
+        `https://gkx.gokwik.co/kp/api/v1/customer/default-address?addressid=${encodeURIComponent(remoteId)}`,
+        { method: 'PATCH', headers: auth.headers }
+      );
+      const json = await res.json().catch(() => null);
+      const parsed = parseKwikPassApiResult(res, json);
+      if (!parsed.ok) return parsed;
+      const numericId = extractShopifyAddressNumericId(remoteId);
+      return {
+        ok: true,
+        synced: true,
+        provider: 'kwikpass',
+        kwikAddressId: remoteId,
+        ...(String(remoteId).startsWith('gid://shopify/MailingAddress/') ? { shopifyGid: remoteId } : {}),
+        ...(numericId ? { shopifyAddressId: numericId } : {}),
+      };
+    } catch {
+      return { ok: false, reason: 'network' };
+    }
+  }
+
+  const fields = toShopifyMailingAddressInput(addr);
+  const phone10 = decodeKwikPhone(addr?.phone || fields.phone || '');
+  const kpBody = {
+    address1: fields.address1,
+    address2: fields.address2 || '',
+    city: fields.city,
+    country: 'India',
+    firstName: fields.firstName,
+    lastName: fields.lastName,
+    phone: phone10 || '',
+    province: fields.province || '',
+    zip: fields.zip,
+    isDefault: Boolean(addr?.isDefault),
+  };
+
+  const useUpdate = action === 'update' && Boolean(remoteId);
+  const endpoint = useUpdate
+    ? `https://gkx.gokwik.co/kp/api/v1/customer/address?addressid=${encodeURIComponent(remoteId)}`
+    : 'https://gkx.gokwik.co/kp/api/v1/customer/address';
+
+  try {
+    const res = await fetch(endpoint, {
+      method: useUpdate ? 'PATCH' : 'POST',
+      headers: auth.headers,
+      body: JSON.stringify(useUpdate ? { ...kpBody, id: remoteId } : kpBody),
+    });
+    const json = await res.json().catch(() => null);
+    const parsed = parseKwikPassApiResult(res, json);
+    if (!parsed.ok) return parsed;
+
+    const returnedNode = parsed.data?.address || parsed.data?.customerAddress || parsed.data;
+    let nextRemoteId = cleanFieldValue(returnedNode?.id || returnedNode?.addressId || '');
+    let shopifyGid = String(nextRemoteId).startsWith('gid://shopify/MailingAddress/') ? nextRemoteId : '';
+    let numericId = extractShopifyAddressNumericId(nextRemoteId || remoteId);
+
+    if (!nextRemoteId) {
+      const beforeIds = new Set(beforeList.map(resolveRemoteAddressId).filter(Boolean));
+      const latestList = await fetchKwikPassCustomerAddresses(auth).catch(() => null);
+      if (Array.isArray(latestList) && latestList.length > 0) {
+        const targetPin = normalizePincode(fields.zip);
+        const targetStreet = String(fields.address1 || '').toLowerCase();
+        const createdMatch =
+          latestList.find(
+            (item) =>
+              !beforeIds.has(resolveRemoteAddressId(item)) &&
+              item.pincode === targetPin &&
+              item.address.toLowerCase() === targetStreet
+          ) ||
+          latestList.find(
+            (item) => item.pincode === targetPin && item.address.toLowerCase() === targetStreet
+          ) ||
+          latestList.find((item) => !beforeIds.has(resolveRemoteAddressId(item)));
+        if (createdMatch) {
+          nextRemoteId = resolveRemoteAddressId(createdMatch);
+          shopifyGid = createdMatch.shopifyGid || shopifyGid;
+          numericId = createdMatch.shopifyAddressId || extractShopifyAddressNumericId(nextRemoteId) || numericId;
+        }
+      }
+    }
+
+    const finalRemoteId = nextRemoteId || (useUpdate ? remoteId : '');
+    if (kpBody.isDefault && finalRemoteId) {
+      await fetch(
+        `https://gkx.gokwik.co/kp/api/v1/customer/default-address?addressid=${encodeURIComponent(finalRemoteId)}`,
+        { method: 'PATCH', headers: auth.headers }
+      ).catch(() => null);
+    }
+
+    return {
+      ok: true,
+      synced: true,
+      provider: 'kwikpass',
+      ...(finalRemoteId ? { kwikAddressId: finalRemoteId } : {}),
+      ...(shopifyGid ? { shopifyGid } : {}),
+      ...(numericId ? { shopifyAddressId: numericId } : {}),
+    };
+  } catch {
+    return { ok: false, reason: 'network' };
+  }
+};
+
+const hasAnyRemoteAddressAuth = () =>
+  Boolean(
+    getStorefrontEndpointContext() ||
+      readKwikValue('ELRTOKEN') ||
+      readKwikValue('KWIKUSERTOKEN') ||
+      readKwikValue('KWIKSESSIONTOKEN') ||
+      readKwikValue('SANDBOXKWIKSESSIONTOKEN') ||
+      window.__NAZAR_SHOPIFY_CUSTOMER__?.id
+  );
+
 const syncAddressWithShopifyDB = async (action, addr, beforeList = []) => {
   if (getStorefrontEndpointContext()) {
     const sfRes = await syncAddressViaStorefront(action, addr).catch(() => ({ ok: false, reason: 'network' }));
     if (sfRes.ok && sfRes.synced) return sfRes;
     if (sfRes.validation) return sfRes;
-    if (sfRes.reason === 'local_only' && action === 'delete' && !extractShopifyAddressNumericId(addr)) return sfRes;
+    if (sfRes.reason === 'local_only' && action === 'delete' && !resolveRemoteAddressId(addr)) return sfRes;
   }
-  return syncAddressViaClassic(action, addr, beforeList);
+
+  const kpRes = await syncAddressViaKwikPass(action, addr, beforeList).catch(() => ({ ok: false, reason: 'network' }));
+  if (kpRes.ok && kpRes.synced) return kpRes;
+  if (kpRes.validation) return kpRes;
+  if (kpRes.reason === 'local_only' && action === 'delete' && !resolveRemoteAddressId(addr)) return kpRes;
+
+  const classicRes = await syncAddressViaClassic(action, addr, beforeList);
+  if (classicRes.ok || classicRes.validation || classicRes.blocked) return classicRes;
+  return kpRes.unauthenticated ? classicRes : kpRes;
 };
 
 const updateInMemoryShopifyCustomerAddresses = (action, record) => {
@@ -1908,50 +2182,13 @@ const NazarStore = {
     if (shouldSyncOrders) kpOrdersSyncActive = true;
 
     try {
+      let kpAddrsLoaded = false;
       const fetchProfile = async () => {
         try {
-          if (!accessToken && sessionToken) {
-            const authRes = await fetch('https://gkx.gokwik.co/kp/api/v1/auth/core-token/login', {
-              method: 'GET',
-              headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                'kp-merchant-id': mid,
-                'gk-merchant-id': mid,
-                'kp-request-id': reqId,
-                token: sessionToken,
-                'kp-integration-type': 'PLUGIN',
-                'gk-platform': 'shopify',
-              },
-            });
-            if (authRes.status === 401) {
-              return null;
-            }
-            if (authRes.ok) {
-              const authJson = await authRes.json().catch(() => ({}));
-              const nextToken = authJson?.data?.token;
-              if (nextToken) {
-                accessToken = String(nextToken);
-                try {
-                  localStorage.setItem('KWIKUSERTOKEN', accessToken);
-                } catch {}
-              }
-            }
-          }
-
-          if (!accessToken) return null;
-
-          const baseHeaders = {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'gk-access-token': accessToken,
-            'kp-request-id': reqId,
-            'kp-merchant-id': mid,
-            'gk-merchant-id': mid,
-            'kp-integration-type': 'PLUGIN',
-            'gk-platform': 'shopify',
-            ...(acsTkn ? { 'X-Shopify-Customer-Access-Token': acsTkn } : {}),
-          };
+          const auth = await resolveKwikPassRequestAuth();
+          if (!auth) return null;
+          accessToken = auth.accessToken;
+          const baseHeaders = auth.headers;
 
           const [profRes, addrRes] = await Promise.all([
             fetch('https://gkx.gokwik.co/kp/api/v1/customer/profile', { method: 'GET', headers: baseHeaders }),
@@ -1978,14 +2215,9 @@ const NazarStore = {
             remoteCandidates.push({ raw: profile.defaultAddress, isDefault: true });
           }
           if (addrRes && addrRes.ok) {
+            kpAddrsLoaded = true;
             const addrJson = await addrRes.json().catch(() => null);
-            const listNode = addrJson?.data?.addresses || addrJson?.data?.edges || addrJson?.data;
-            const addrItems = Array.isArray(listNode?.edges)
-              ? listNode.edges.map((e) => e?.node || e)
-              : Array.isArray(listNode)
-                ? listNode.map((e) => e?.node || e)
-                : [];
-            addrItems.forEach((item) => {
+            extractKwikPassAddressList(addrJson).forEach((item) => {
               if (item && typeof item === 'object') {
                 remoteCandidates.push({ raw: item, isDefault: Boolean(item.isDefault || item.default) });
               }
@@ -2028,16 +2260,17 @@ const NazarStore = {
       const latestAcsTkn = readKwikValue('acs_tkn') || acsTkn;
       const latestAccessToken = readKwikValue('ELRTOKEN') || readKwikValue('KWIKUSERTOKEN') || accessToken;
       const ordersTokenKey = `${latestAccessToken || sessionToken}|${latestAcsTkn || ''}`;
+      let remoteReadReady = kpAddrsLoaded;
       if (latestAcsTkn && window.__NAZAR_STOREFRONT_TOKEN__) {
         const sfAddrData = await fetchStorefrontCustomerAddresses().catch(() => null);
         if (sfAddrData?.items?.length) {
           this.mergeRemoteAddresses(sfAddrData.items);
         }
-        // Only after a successful Shopify read (so matches are already de-duplicated):
-        // upload addresses that exist only in this browser to the customer's Shopify record.
-        if (sfAddrData) {
-          await this.pushLocalOnlyAddresses().catch(() => null);
-        }
+        if (sfAddrData) remoteReadReady = true;
+      }
+      // After a verified remote address read (so duplicates are already merged), push any local-only addresses to DB.
+      if (remoteReadReady) {
+        await this.pushLocalOnlyAddresses().catch(() => null);
       }
       if (includeOrders && latestAcsTkn && (latestAccessToken || window.__NAZAR_STOREFRONT_TOKEN__) && (force || kpLastOrdersToken !== ordersTokenKey)) {
         if (!kpOrdersSyncPromise) {
@@ -2472,9 +2705,10 @@ const NazarStore = {
         changed = true;
       } else {
         const cur = existing[dupIdx];
-        const nextId = sa.fromShopify && saNum ? `sp-${saNum}` : cur.id;
+        const nextId = sa.fromShopify && saNum ? `sp-${saNum}` : sa.kwikAddressId && !cur.kwikAddressId ? sa.id : cur.id;
         if (
           nextId !== cur.id ||
+          (sa.kwikAddressId && sa.kwikAddressId !== cur.kwikAddressId) ||
           (saNum && !cur.shopifyAddressId) ||
           (sa.shopifyGid && sa.shopifyGid !== cur.shopifyGid) ||
           (sa.fromShopify && !cur.fromShopify)
@@ -2482,6 +2716,7 @@ const NazarStore = {
           existing[dupIdx] = {
             ...cur,
             id: nextId,
+            ...(sa.kwikAddressId ? { kwikAddressId: sa.kwikAddressId } : {}),
             ...(saNum ? { shopifyAddressId: saNum } : {}),
             ...(sa.shopifyGid ? { shopifyGid: sa.shopifyGid } : {}),
             ...(sa.fromShopify ? { fromShopify: true } : {}),
@@ -2523,7 +2758,7 @@ const NazarStore = {
     writeStore(ADDRESSES_KEY, trimmed);
     window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: trimmed }));
     if (!options.skipRemote) {
-      const action = addr?.id && extractShopifyAddressNumericId(addr) ? 'update' : 'create';
+      const action = addr?.id && resolveRemoteAddressId(addr) ? 'update' : 'create';
       void this.syncSavedAddressBackground(action, saved, list);
     }
     return saved;
@@ -2534,9 +2769,12 @@ const NazarStore = {
       const remote = await syncAddressWithShopifyDB(action, addr, beforeList);
       if (!remote?.ok || !remote?.synced) return remote;
       const numericId = remote.shopifyAddressId || extractShopifyAddressNumericId(addr);
+      const kwikId = remote.kwikAddressId || addr?.kwikAddressId || '';
+      const nextId = numericId ? `sp-${numericId}` : kwikId ? `kp-${kwikId}` : addr.id;
       const upgraded = {
         ...addr,
-        id: numericId ? `sp-${numericId}` : addr.id,
+        id: nextId,
+        ...(kwikId ? { kwikAddressId: kwikId } : {}),
         ...(numericId ? { shopifyAddressId: numericId } : {}),
         ...(remote.shopifyGid ? { shopifyGid: remote.shopifyGid } : {}),
         fromShopify: true,
@@ -2563,7 +2801,7 @@ const NazarStore = {
     const beforeList = this.getAddresses();
     const isDefault = Boolean(addr?.isDefault) || beforeList.length === 0;
     const payload = { ...record, isDefault };
-    const action = addr?.id && extractShopifyAddressNumericId(addr) ? 'update' : 'create';
+    const action = addr?.id && resolveRemoteAddressId(addr) ? 'update' : 'create';
     const remote = await syncAddressWithShopifyDB(action, payload, beforeList);
 
     if (remote?.validation) {
@@ -2572,9 +2810,12 @@ const NazarStore = {
 
     if (remote?.ok && remote?.synced) {
       const numericId = remote.shopifyAddressId || extractShopifyAddressNumericId(payload);
+      const kwikId = remote.kwikAddressId || payload?.kwikAddressId || '';
+      const nextId = numericId ? `sp-${numericId}` : kwikId ? `kp-${kwikId}` : payload.id;
       const upgraded = {
         ...payload,
-        id: numericId ? `sp-${numericId}` : payload.id,
+        id: nextId,
+        ...(kwikId ? { kwikAddressId: kwikId } : {}),
         ...(numericId ? { shopifyAddressId: numericId } : {}),
         ...(remote.shopifyGid ? { shopifyGid: remote.shopifyGid } : {}),
         fromShopify: true,
@@ -2595,27 +2836,36 @@ const NazarStore = {
   },
 
   async pushLocalOnlyAddresses() {
-    if (!getStorefrontEndpointContext()) return 0;
-    const localOnly = this.getAddresses().filter((a) => !extractShopifyAddressNumericId(a) && !a.fromShopify);
-    let pushed = 0;
-    for (const addr of localOnly) {
-      const beforeList = this.getAddresses();
-      const remote = await syncAddressViaStorefront('create', addr).catch(() => null);
-      if (!remote?.ok || !remote?.synced) continue;
-      const numericId = remote.shopifyAddressId;
-      const upgraded = {
-        ...addr,
-        id: numericId ? `sp-${numericId}` : addr.id,
-        ...(numericId ? { shopifyAddressId: numericId } : {}),
-        ...(remote.shopifyGid ? { shopifyGid: remote.shopifyGid } : {}),
-        fromShopify: true,
-      };
-      if (beforeList.some((a) => a.id === addr.id)) {
-        this.saveAddress(upgraded, { skipRemote: true, replaceId: addr.id });
+    if (!hasAnyRemoteAddressAuth()) return 0;
+    if (kpPushLocalAddressesPromise) return kpPushLocalAddressesPromise;
+    kpPushLocalAddressesPromise = (async () => {
+      const localOnly = this.getAddresses().filter((a) => !resolveRemoteAddressId(a) && !a.fromShopify);
+      let pushed = 0;
+      for (const addr of localOnly) {
+        const beforeList = this.getAddresses();
+        const remote = await syncAddressWithShopifyDB('create', addr, beforeList).catch(() => null);
+        if (!remote?.ok || !remote?.synced) continue;
+        const numericId = remote.shopifyAddressId;
+        const kwikId = remote.kwikAddressId || '';
+        const nextId = numericId ? `sp-${numericId}` : kwikId ? `kp-${kwikId}` : addr.id;
+        const upgraded = {
+          ...addr,
+          id: nextId,
+          ...(kwikId ? { kwikAddressId: kwikId } : {}),
+          ...(numericId ? { shopifyAddressId: numericId } : {}),
+          ...(remote.shopifyGid ? { shopifyGid: remote.shopifyGid } : {}),
+          fromShopify: true,
+        };
+        if (beforeList.some((a) => a.id === addr.id)) {
+          this.saveAddress(upgraded, { skipRemote: true, replaceId: addr.id });
+        }
+        pushed += 1;
       }
-      pushed += 1;
-    }
-    return pushed;
+      return pushed;
+    })().finally(() => {
+      kpPushLocalAddressesPromise = null;
+    });
+    return kpPushLocalAddressesPromise;
   },
 
   setDefaultAddress(id, options = {}) {
@@ -2639,10 +2889,12 @@ const NazarStore = {
     }
     if (remote?.ok && remote?.synced) {
       const numericId = remote.shopifyAddressId || extractShopifyAddressNumericId(target);
-      const nextId = numericId ? `sp-${numericId}` : target.id;
+      const kwikId = remote.kwikAddressId || target?.kwikAddressId || '';
+      const nextId = numericId ? `sp-${numericId}` : kwikId ? `kp-${kwikId}` : target.id;
       const upgraded = {
         ...target,
         id: nextId,
+        ...(kwikId ? { kwikAddressId: kwikId } : {}),
         ...(numericId ? { shopifyAddressId: numericId } : {}),
         ...(remote.shopifyGid ? { shopifyGid: remote.shopifyGid } : {}),
         fromShopify: true,
@@ -2670,7 +2922,7 @@ const NazarStore = {
     }
     writeStore(ADDRESSES_KEY, list);
     window.dispatchEvent(new CustomEvent('nazar:addresses-updated', { detail: list }));
-    if (!options.skipRemote && target && extractShopifyAddressNumericId(target)) {
+    if (!options.skipRemote && target && resolveRemoteAddressId(target)) {
       void this.syncSavedAddressBackground('delete', target, beforeList);
     }
   },

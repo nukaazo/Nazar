@@ -1816,7 +1816,10 @@
           }
           if (explicitReturnTo) {
             clearPostLoginReturn();
-            window.location.href = explicitReturnTo;
+            const nextUrl = /^\/checkout(\/|$)/.test(explicitReturnTo)
+              ? store?.buildCheckoutUrl?.() || explicitReturnTo
+              : explicitReturnTo;
+            window.location.href = nextUrl;
             return;
           }
           renderAddresses(store);
