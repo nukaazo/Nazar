@@ -510,14 +510,62 @@
       ].filter(Boolean);
     };
 
-    const getOrderProgressStep = (ord) => {
+    // Tracking numbers come either per order (Storefront API) or per line item (Liquid).
+    const getOrderTracking = (ord) => {
+      const out = [];
+      const seen = new Set();
+      const add = (t) => {
+        if (!t || typeof t !== 'object') return;
+        const company = String(t.company || '').trim();
+        const number = String(t.number || '').trim();
+        const url = String(t.url || '').trim();
+        if (!company && !number && !url) return;
+        const key = `${company}|${number}|${url}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ company, number, url });
+      };
+      (Array.isArray(ord?.fulfillments) ? ord.fulfillments : []).forEach(add);
+      (Array.isArray(ord?.items) ? ord.items : []).forEach((it) => add(it?.tracking));
+      return out;
+    };
+
+    // Customer-facing shipping status only (payment status is intentionally never shown).
+    const getFulfillmentInfo = (ord) => {
       const status = String(ord?.status || '').toLowerCase();
-      const fulfill = String(ord?.fulfillmentStatus || '').toUpperCase();
-      if (ord?.cancelled || status.includes('cancel')) return -1;
-      if (status.includes('deliver')) return 4;
-      if (fulfill === 'FULFILLED' || status === 'fulfilled' || status.includes('ship') || (ord?.fulfillments?.length || 0) > 0) return 3;
-      if (fulfill === 'IN_PROGRESS' || fulfill === 'PARTIAL' || fulfill === 'PARTIALLY_FULFILLED' || status.includes('progress')) return 2;
-      return 1;
+      const fulfill = String(ord?.fulfillmentStatus || '').toUpperCase().replace(/\s+/g, '_');
+      const tracking = getOrderTracking(ord);
+      if (ord?.cancelled || status.includes('cancel')) {
+        return {
+          step: -1,
+          tone: 'cancelled',
+          label: 'Cancelled',
+          desc: ord?.cancelReason ? `Reason: ${ord.cancelReason}` : 'This order was cancelled.',
+          tracking,
+        };
+      }
+      if (status.includes('deliver') || fulfill === 'DELIVERED') {
+        return { step: 4, tone: 'done', label: 'Delivered', desc: 'Your order has been delivered. Enjoy your saree!', tracking };
+      }
+      if (fulfill === 'FULFILLED' || status === 'fulfilled' || status.includes('ship') || tracking.length > 0) {
+        return {
+          step: 3,
+          tone: 'active',
+          label: 'Shipped',
+          desc: tracking.length > 0 ? 'Your order is on its way. Track your package below.' : 'Your order has been handed over to our courier partner.',
+          tracking,
+        };
+      }
+      if (fulfill.startsWith('PARTIAL') || status.includes('partial')) {
+        return { step: 3, tone: 'active', label: 'Partially shipped', desc: 'Some items have shipped. The rest will follow soon.', tracking };
+      }
+      if (fulfill === 'IN_PROGRESS' || status.includes('progress')) {
+        return { step: 2, tone: 'active', label: 'Packed', desc: 'Your order is packed and will ship soon.', tracking };
+      }
+      if (fulfill === 'ON_HOLD' || status.includes('hold')) {
+        return { step: 1, tone: 'hold', label: 'On hold', desc: 'Your order is on hold. Our team will reach out shortly.', tracking };
+      }
+      return { step: 1, tone: 'active', label: 'Order confirmed', desc: 'We are preparing your order for dispatch.', tracking };
     };
 
     const updateOrderQueryUrl = (orderId, { push = true } = {}) => {
@@ -597,15 +645,13 @@
       detailEl.dataset.orderId = ord.id;
       const items = Array.isArray(ord.items) ? ord.items : [];
       const count = items.reduce((n, it) => n + Number(it.qty || 1), 0) || ord.itemsCount || 1;
-      const status = ord.status || 'Confirmed';
-      const isCancelled = Boolean(ord.cancelled || status === 'Cancelled');
+      const fInfo = getFulfillmentInfo(ord);
+      const isCancelled = fInfo.step === -1;
       const editableAddr = isOrderAddressEditable(ord);
       const effectiveAddr = store.getOrderEffectiveAddress ? store.getOrderEffectiveAddress(ord) : ord.address;
       const override = ord.addressOverride || store.getOrderAddressOverride?.(ord.id) || null;
       const addrLines = formatAddressParts(effectiveAddr);
-      const billingLines = formatAddressParts(ord.billingAddress);
-      const step = getOrderProgressStep(ord);
-      const user = store.getUser ? store.getUser() : null;
+      const step = fInfo.step;
 
       const subtotal = Number(ord.subtotal || 0) || items.reduce((s, it) => s + Number(it.lineTotal ?? Number(it.price || 0) * Number(it.qty || 1)), 0);
       const shipping = Number(ord.shipping || 0);
@@ -614,40 +660,41 @@
       const refunded = Number(ord.refunded || 0);
       const total = Number(ord.total || 0) || Math.max(0, subtotal + shipping + tax - discount);
 
+      const STATUS_ICONS = {
+        cancelled: '<path d="M18 6 6 18M6 6l12 12"/>',
+        done: '<path d="M20 6 9 17l-5-5"/>',
+        hold: '<path d="M10 9v6M14 9v6"/><circle cx="12" cy="12" r="9"/>',
+        shipped: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/>',
+        box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+      };
+      const statusIconKey = isCancelled ? 'cancelled' : step === 4 ? 'done' : fInfo.tone === 'hold' ? 'hold' : step === 3 ? 'shipped' : 'box';
+
       const stepsHtml = isCancelled
-        ? `<div class="nz-od__cancelled-banner">
-            <strong>Order Cancelled</strong>
-            <span>${esc(ord.cancelReason ? `Reason: ${ord.cancelReason}` : 'This order has been cancelled.')}</span>
-          </div>`
-        : `<ol class="nz-od__steps" aria-label="Order status">
-            ${[
-              { n: 1, label: 'Order Placed' },
-              { n: 2, label: 'Processing' },
-              { n: 3, label: 'Shipped' },
-              { n: 4, label: 'Delivered' },
-            ]
-              .map(
-                (st) => `
-              <li class="nz-od__step ${step >= st.n ? 'is-done' : ''} ${step > st.n ? 'is-passed' : ''} ${step === st.n ? 'is-current' : ''}">
-                <span class="nz-od__step-dot" aria-hidden="true">${step >= st.n ? '✓' : st.n}</span>
-                <span class="nz-od__step-label">${st.label}</span>
-              </li>`
-              )
+        ? ''
+        : `<ol class="nz-ox-steps" aria-label="Shipping progress">
+            ${['Confirmed', 'Packed', 'Shipped', 'Delivered']
+              .map((label, i) => {
+                const n = i + 1;
+                const cls = step > n ? 'is-done' : step === n ? 'is-current' : '';
+                return `<li class="nz-ox-steps__item ${cls}"${step === n ? ' aria-current="step"' : ''}>
+                  <span class="nz-ox-steps__dot" aria-hidden="true"></span>
+                  <span class="nz-ox-steps__label">${label}</span>
+                </li>`;
+              })
               .join('')}
           </ol>`;
 
-      const fulfillments = Array.isArray(ord.fulfillments) ? ord.fulfillments : [];
-      const trackingHtml = fulfillments.length
-        ? `<div class="nz-od__tracking">
-            ${fulfillments
+      const trackingHtml = fInfo.tracking.length
+        ? `<div class="nz-ox-tracking">
+            ${fInfo.tracking
               .map(
-                (f) => `
-              <div class="nz-od__tracking-row">
-                <div>
-                  <span class="nz-od__muted-label">Shipment Tracking</span>
-                  <strong>${esc([f.company, f.number].filter(Boolean).join(' · ') || 'Tracking Available')}</strong>
+                (t) => `
+              <div class="nz-ox-tracking__row">
+                <div class="nz-ox-tracking__info">
+                  <span class="nz-ox-eyebrow">${esc(t.company || 'Courier')}</span>
+                  ${t.number ? `<button type="button" class="nz-ox-tracking__awb" data-od-copy-awb="${esc(t.number)}" aria-label="Copy tracking number ${esc(t.number)}">${esc(t.number)} <span aria-hidden="true">⧉</span></button>` : '<strong>Tracking available</strong>'}
                 </div>
-                ${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener" class="nazar-acc__btn-outline">Track Package ↗</a>` : ''}
+                ${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener" class="nz-ox-btn nz-ox-btn--dark">Track package</a>` : ''}
               </div>`
               )
               .join('')}
@@ -663,28 +710,27 @@
               const origLineTotal = Number(it.originalLineTotal || lineTotal);
               const itemHref = esc(it.url || '/collections/all');
               const opt = it.option && !/^default title$/i.test(it.option) ? it.option : '';
+              const metaParts = [opt, `Qty ${qty}`, qty > 1 && unitPrice ? `${store.formatINR(unitPrice)} each` : ''].filter(Boolean);
               return `
-                <div class="nz-od__item">
-                  <a href="${itemHref}" class="nz-od__item-img" data-od-item-link="${idx}">
-                    ${it.image ? `<img src="${esc(it.image)}" alt="${esc(it.title || 'Saree')}" width="72" height="90" loading="lazy">` : '<span class="nz-od__item-img-ph" aria-hidden="true"></span>'}
+                <li class="nz-ox-item">
+                  <a href="${itemHref}" class="nz-ox-item__img" data-od-item-link="${idx}" tabindex="-1" aria-hidden="true">
+                    ${it.image ? `<img src="${esc(it.image)}" alt="" width="76" height="96" loading="lazy">` : '<span class="nz-ox-item__ph"></span>'}
                   </a>
-                  <div class="nz-od__item-main">
-                    <a href="${itemHref}" class="nz-od__item-title" data-od-item-link="${idx}">${esc(it.title || 'Saree')}</a>
-                    <div class="nz-od__item-meta">
-                      <span>Qty ${qty}${unitPrice ? ` × ${store.formatINR(unitPrice)}` : ''}</span>
-                      ${opt ? `<span>${esc(opt)}</span>` : ''}
-                      ${it.sku ? `<span>SKU: ${esc(it.sku)}</span>` : ''}
+                  <div class="nz-ox-item__body">
+                    <a href="${itemHref}" class="nz-ox-item__title" data-od-item-link="${idx}">${esc(it.title || 'Saree')}</a>
+                    <p class="nz-ox-item__meta">${metaParts.map((p) => esc(p)).join(' · ')}</p>
+                    <div class="nz-ox-item__foot">
+                      <span class="nz-ox-item__price">
+                        <strong>${store.formatINR(lineTotal)}</strong>
+                        ${origLineTotal > lineTotal ? `<s>${store.formatINR(origLineTotal)}</s>` : ''}
+                      </span>
+                      <button type="button" class="nz-ox-item__buy" data-od-add-item="${esc(ord.id)}" data-od-item-idx="${idx}">Buy again</button>
                     </div>
                   </div>
-                  <div class="nz-od__item-price">
-                    <strong>${store.formatINR(lineTotal)}</strong>
-                    ${origLineTotal > lineTotal ? `<s>${store.formatINR(origLineTotal)}</s>` : ''}
-                  </div>
-                  <button type="button" class="nz-od__item-bag" data-od-add-item="${esc(ord.id)}" data-od-item-idx="${idx}">+ Add to Bag</button>
-                </div>`;
+                </li>`;
             })
             .join('')
-        : '<p class="nz-od__empty-note">No items found for this order.</p>';
+        : '<li class="nz-ox-empty">Item details are not available for this order.</li>';
 
       const missingAddressQuickHtml =
         addrLines.length === 0
@@ -722,39 +768,55 @@
           </div>`
         : '';
 
+      const pre = (() => {
+        const a = effectiveAddr || {};
+        const clean = (v) => String(v || '').trim();
+        const city = clean(a.city);
+        const prov = clean(a.province);
+        const digits = clean(a.phone || ord.phone).replace(/\D/g, '').slice(-10);
+        return {
+          name: clean(a.name),
+          phone: digits ? `+91 ${digits}` : '',
+          pincode: clean(a.pincode),
+          city: [city, prov && !city.toLowerCase().includes(prov.toLowerCase()) ? prov : ''].filter(Boolean).join(', '),
+          address: clean(a.address || [a.line, a.address2].filter(Boolean).join(', ')),
+          email: clean(a.email || ord.email),
+        };
+      })();
+
       const editorHtml =
         editableAddr && orderAddrEditorOpen
           ? `<div id="OrderChangeAddrPanel" class="nz-od__addr-editor">
               <div class="nz-od__addr-editor-head">
-                <h4>Add New Delivery Address</h4>
+                <h4>${effectiveAddr ? 'Change delivery address' : 'Add delivery address'}</h4>
                 <button type="button" class="nazar-acc__link-btn" data-od-toggle-addr="close">Close</button>
               </div>
-              <p class="nz-od__editor-hint">Enter a new delivery address for this order.</p>
+              <p class="nz-od__editor-hint">Update the details below. We will deliver this order to the new address.</p>
               <form id="OrderChangeAddrForm" class="nazar-acc__addr-form nz-od__addr-form" novalidate>
                 <div class="nazar-acc__fields">
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrName">Full Name</label>
-                    <input id="OrdAddrName" type="text" required value="" placeholder="Full name">
+                    <input id="OrdAddrName" type="text" required value="${esc(pre.name)}" placeholder="Full name">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrPhone">Mobile Number</label>
-                    <input id="OrdAddrPhone" type="tel" maxlength="15" required value="" placeholder="+91 9876543210">
+                    <input id="OrdAddrPhone" type="tel" maxlength="15" required value="${esc(pre.phone)}" placeholder="+91 9876543210">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrPin">Pincode</label>
-                    <input id="OrdAddrPin" type="text" inputmode="numeric" maxlength="6" required value="" placeholder="110001">
+                    <input id="OrdAddrPin" type="text" inputmode="numeric" maxlength="6" required value="${esc(pre.pincode)}" placeholder="110001">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrCity">City &amp; State</label>
-                    <input id="OrdAddrCity" type="text" required value="" placeholder="City, State">
+                    <input id="OrdAddrCity" type="text" required value="${esc(pre.city)}" placeholder="City, State">
                   </div>
                   <div class="nazar-acc__field">
                     <label for="OrdAddrLine">Address &amp; Landmark</label>
-                    <input id="OrdAddrLine" type="text" required value="" placeholder="House / flat no., street, landmark">
+                    <input id="OrdAddrLine" type="text" required value="${esc(pre.address)}" placeholder="House / flat no., street, landmark">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrEmail">Email (Optional)</label>
-                    <input id="OrdAddrEmail" type="email" value="" placeholder="you@example.com">
+                    <input id="OrdAddrEmail" type="email" value="${esc(pre.email)}" placeholder="you@example.com">
                   </div>
                   <div class="nazar-acc__field nazar-acc__field--half">
                     <label for="OrdAddrNote">Note (Optional)</label>
@@ -779,88 +841,90 @@
         ? `Discount (${discountsList.map((d) => esc(d.title)).join(', ')})`
         : 'Discount';
 
+      const helpWhatsapp = whatsappDigits
+        ? `https://wa.me/${whatsappDigits.length === 10 ? '91' + whatsappDigits : whatsappDigits}?text=${encodeURIComponent(`Hi NAZAR team, I need help with Order ${ord.id}.`)}`
+        : '';
+      const ICON = (paths) =>
+        `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
       detailEl.innerHTML = `
-        <div class="nz-od-dialog__head">
+        <div class="nz-od-dialog__head nz-ox-head">
+          <button type="button" class="nz-ox-head__back" data-acc-orders-back aria-label="Back to my orders">
+            ${ICON('<path d="m15 18-6-6 6-6"/>')}
+          </button>
           <div class="nz-od__head-main">
-            <span class="nz-od__eyebrow">Order Details</span>
-            <div class="nz-od__title-row">
-              <h2 id="AccOrderDetailTitle" class="nz-od__title">Order ${esc(ord.id)}</h2>
-              <div class="nz-od__badges">
-                <span class="nz-order__status ${isCancelled ? 'is-cancelled' : ''}">${esc(status)}</span>
-                ${ord.financialStatus && ord.financialStatus.toLowerCase() !== status.toLowerCase() ? `<span class="nz-od__pay-badge">${esc(ord.financialStatus)}</span>` : ''}
-              </div>
-            </div>
-            <p class="nz-od__subtitle">Placed on ${esc(ord.dateTime || ord.date || 'Recent')} · ${count} item${count === 1 ? '' : 's'}</p>
+            <h2 id="AccOrderDetailTitle" class="nz-ox-head__title">Order ${esc(ord.id)}</h2>
+            <p class="nz-ox-head__sub">Placed on ${esc(ord.dateTime || ord.date || 'Recent')} · ${count} item${count === 1 ? '' : 's'}</p>
           </div>
-          <button type="button" class="nz-od-dialog__close" data-acc-orders-back aria-label="Close order details">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <button type="button" class="nz-od-dialog__close nz-ox-head__close" data-acc-orders-back aria-label="Close order details">
+            ${ICON('<path d="M18 6 6 18M6 6l12 12"/>')}
           </button>
         </div>
 
-        <div class="nz-od-dialog__body">
-          <div class="nz-od__card nz-od__header-card">
+        <div class="nz-od-dialog__body nz-ox">
+          <section class="nz-ox-card nz-ox-status is-${esc(fInfo.tone)}" aria-label="Shipping status">
+            <div class="nz-ox-status__top">
+              <span class="nz-ox-status__icon">${ICON(STATUS_ICONS[statusIconKey])}</span>
+              <div class="nz-ox-status__text">
+                <strong>${esc(fInfo.label)}</strong>
+                <p>${esc(fInfo.desc)}</p>
+              </div>
+            </div>
             ${stepsHtml}
             ${trackingHtml}
-          </div>
+          </section>
 
-          <div class="nz-od__card">
-            <div class="nz-od__card-head">
-              <h3>Items (${count})</h3>
-            </div>
-            <div class="nz-od__items">${itemsHtml}</div>
-          </div>
+          <section class="nz-ox-card">
+            <h3 class="nz-ox-card__title">Items in this order <span>${count}</span></h3>
+            <ul class="nz-ox-items">${itemsHtml}</ul>
+          </section>
 
-          <div class="nz-od__grid">
-            <div class="nz-od__card">
-              <div class="nz-od__card-head">
-                <div>
-                  <h3>Delivery Address</h3>
-                  ${override ? '<span class="nz-od__updated-pill">Updated</span>' : ''}
-                </div>
-                ${
-                  editableAddr
-                    ? `<button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="${orderAddrEditorOpen ? 'close' : 'open'}">${effectiveAddr ? 'Change' : 'Add Address'}</button>`
-                    : ''
-                }
-              </div>
-              <div class="nz-od__addr-block">
-                ${addrLines.length > 0 ? addrLines.join('') : missingAddressQuickHtml}
-              </div>
-              ${!editableAddr ? '<p class="nz-od__locked-note">Delivery address cannot be updated for this order.</p>' : ''}
-              ${overrideNoticeHtml}
-              ${editorHtml}
+          <section class="nz-ox-card">
+            <div class="nz-ox-card__head">
+              <h3 class="nz-ox-card__title">Delivery address ${override ? '<span class="nz-ox-pill">Updated</span>' : ''}</h3>
+              ${
+                editableAddr && !orderAddrEditorOpen
+                  ? `<button type="button" class="nz-ox-btn" data-od-toggle-addr="open">${effectiveAddr ? 'Change' : 'Add address'}</button>`
+                  : ''
+              }
             </div>
+            <div class="nz-ox-addr">
+              ${addrLines.length > 0 ? addrLines.join('') : missingAddressQuickHtml}
+            </div>
+            ${!editableAddr && !isCancelled ? '<p class="nz-ox-note">This order has shipped, so the delivery address can no longer be changed.</p>' : ''}
+            ${overrideNoticeHtml}
+            ${editorHtml}
+          </section>
 
-            <div class="nz-od__card">
-              <div class="nz-od__card-head">
-                <h3>Payment Summary</h3>
-              </div>
-              <dl class="nz-od__meta-list">
-                <div><dt>Payment</dt><dd>${esc(ord.pay || 'Online / COD')}</dd></div>
-                ${ord.financialStatus ? `<div><dt>Status</dt><dd>${esc(ord.financialStatus)}</dd></div>` : ''}
-                ${ord.email ? `<div><dt>Email</dt><dd>${esc(ord.email)}</dd></div>` : ''}
-                ${ord.phone ? `<div><dt>Phone</dt><dd>${esc(ord.phone)}</dd></div>` : ''}
-                ${ord.note ? `<div><dt>Note</dt><dd>${esc(ord.note)}</dd></div>` : ''}
-                ${billingLines.length > 0 ? `<div><dt>Billing</dt><dd class="nz-od__billing">${billingLines.join('<br>')}</dd></div>` : ''}
-              </dl>
-              <div class="nz-od__totals">
-                <div><span>Subtotal</span><span>${store.formatINR(subtotal)}</span></div>
-                ${discount > 0 ? `<div class="is-discount"><span>${discountLabel}</span><span>-${store.formatINR(discount)}</span></div>` : ''}
-                <div><span>Shipping${ord.shippingMethod ? ` (${esc(ord.shippingMethod)})` : ''}</span><span>${shipping > 0 ? store.formatINR(shipping) : 'FREE'}</span></div>
-                ${tax > 0 ? `<div><span>Tax</span><span>${store.formatINR(tax)}</span></div>` : ''}
-                ${refunded > 0 ? `<div class="is-discount"><span>Refunded</span><span>-${store.formatINR(refunded)}</span></div>` : ''}
-                <div class="nz-od__total-row"><strong>Total</strong><strong>${store.formatINR(total)}</strong></div>
-              </div>
+          <section class="nz-ox-card">
+            <h3 class="nz-ox-card__title">Price details</h3>
+            <div class="nz-ox-totals">
+              <div><span>Items total</span><span>${store.formatINR(subtotal)}</span></div>
+              ${discount > 0 ? `<div class="is-saving"><span>${discountLabel}</span><span>−${store.formatINR(discount)}</span></div>` : ''}
+              <div><span>Delivery</span><span>${shipping > 0 ? store.formatINR(shipping) : '<em>Free</em>'}</span></div>
+              ${tax > 0 ? `<div><span>Taxes</span><span>${store.formatINR(tax)}</span></div>` : ''}
+              ${refunded > 0 ? `<div class="is-saving"><span>Refunded</span><span>−${store.formatINR(refunded)}</span></div>` : ''}
+              <div class="nz-ox-totals__grand"><span>Order total</span><span>${store.formatINR(total)}</span></div>
             </div>
-          </div>
+          </section>
+
+          <section class="nz-ox-help">
+            <div>
+              <strong>Need help with this order?</strong>
+              <span>We usually reply within a few hours.</span>
+            </div>
+            <div class="nz-ox-help__links">
+              ${helpWhatsapp ? `<a href="${esc(helpWhatsapp)}" target="_blank" rel="noopener" class="nz-ox-btn">WhatsApp</a>` : ''}
+              ${SUPPORT_EMAIL ? `<a href="mailto:${esc(SUPPORT_EMAIL)}?subject=${encodeURIComponent(`Help with Order ${ord.id}`)}" class="nz-ox-btn">Email</a>` : ''}
+              <a href="/pages/contact" class="nz-ox-btn">Contact us</a>
+            </div>
+          </section>
         </div>
 
-        <div class="nz-od-dialog__foot">
+        <div class="nz-od-dialog__foot nz-ox-foot"${editableAddr && orderAddrEditorOpen ? ' hidden' : ''}>
           <div id="OrdDialogMsg" class="nz-od__dialog-msg" role="status" aria-live="polite"></div>
-          ${items.length > 0 ? `<button type="button" class="button" data-acc-reorder="${esc(ord.id)}">Reorder All Items</button>` : ''}
-          ${ord.shopifyOrderUrl ? `<a href="${esc(ord.shopifyOrderUrl)}" target="_blank" rel="noopener" class="nazar-acc__btn-outline">Order Status ↗</a>` : ''}
+          ${items.length > 0 ? `<button type="button" class="button nz-ox-foot__primary" data-acc-reorder="${esc(ord.id)}">Buy all again</button>` : ''}
           ${!isCancelled && !ord.fromShopify ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
-          <button type="button" class="nazar-acc__btn-outline nz-od-dialog__foot-close" data-acc-orders-back>Close</button>
         </div>
       `;
 
@@ -952,8 +1016,8 @@
       const cards = list.slice(0, ordersShown).map((ord) => {
         const items = Array.isArray(ord.items) ? ord.items : [];
         const count = items.reduce((n, it) => n + Number(it.qty || 1), 0) || ord.itemsCount || 1;
-        const status = ord.status || 'Confirmed';
-        const isCancelled = Boolean(ord.cancelled || status === 'Cancelled');
+        const fInfo = getFulfillmentInfo(ord);
+        const isCancelled = fInfo.step === -1;
         const thumbs =
           (items.length
             ? items
@@ -993,7 +1057,7 @@
                 <span class="nz-order__date">${esc(ord.date || 'Recent')} · ${count} item${count === 1 ? '' : 's'}</span>
               </span>
               <span class="nz-order__right">
-                <span class="nz-order__status">${esc(status)}</span>
+                <span class="nz-order__status nz-order__status--${esc(fInfo.tone)}">${esc(fInfo.label)}</span>
                 <strong class="nz-order__total">${store.formatINR(ord.total || 0)}</strong>
               </span>
               <span class="nz-order__chev">${CHEV}</span>
@@ -1002,7 +1066,7 @@
               ${itemsHtml ? `<div class="nz-order__items">${itemsHtml}</div>` : ''}
               <dl class="nz-order__info">
                 <div><dt>Deliver to</dt><dd>${addrCell}</dd></div>
-                <div><dt>Payment</dt><dd>${esc(ord.pay || 'Online / COD')}</dd></div>
+                ${fInfo.tracking[0]?.number ? `<div><dt>Tracking</dt><dd>${esc([fInfo.tracking[0].company, fInfo.tracking[0].number].filter(Boolean).join(' · '))}</dd></div>` : ''}
                 <div><dt>Total</dt><dd>${store.formatINR(ord.total || 0)}</dd></div>
               </dl>
               <div class="nz-order__actions">
@@ -1666,6 +1730,18 @@
           const ord = findOrderById(store, id);
           renderOrderDetail(store, ord, { force: true });
         });
+        return;
+      }
+
+      const copyAwbBtn = event.target.closest('[data-od-copy-awb]');
+      if (copyAwbBtn) {
+        const awb = copyAwbBtn.dataset.odCopyAwb || '';
+        if (navigator.clipboard?.writeText && awb) {
+          navigator.clipboard.writeText(awb).then(
+            () => store.showToast?.('Tracking number copied'),
+            () => {}
+          );
+        }
         return;
       }
 
@@ -4422,6 +4498,635 @@
     .nz-od__step:not(:first-child)::before,
     .nz-od__step:not(:last-child)::after {
       top: 10px;
+    }
+  }
+
+  /* ==========================================================================
+     Order Details v2 (.nz-ox-*) — shipping-first layout, full-screen on mobile
+     ========================================================================== */
+  .nz-ox-head {
+    align-items: center;
+  }
+
+  .nz-ox-head__back {
+    display: none;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--acc-ink);
+    width: 40px;
+    height: 40px;
+    margin-left: -8px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nz-ox-head__title {
+    margin: 0;
+    font-family: var(--acc-font-heading);
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--acc-ink);
+  }
+
+  .nz-ox-head__sub {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--acc-muted);
+    line-height: 1.4;
+  }
+
+  .nz-od-dialog__body.nz-ox {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #f6f6f6;
+  }
+
+  .nz-ox-card {
+    background: #ffffff;
+    border: 1px solid var(--acc-line);
+    border-radius: 12px;
+    padding: 18px;
+  }
+
+  .nz-ox-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .nz-ox-card__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-family: var(--acc-font-heading);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--acc-ink);
+  }
+
+  .nz-ox-card__head .nz-ox-card__title {
+    margin: 0;
+  }
+
+  .nz-ox-card__title > span:not(.nz-ox-pill) {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #f1f1f1;
+    font-size: 12px;
+    font-weight: 500;
+    color: #333333;
+  }
+
+  .nz-ox-eyebrow {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--acc-muted);
+  }
+
+  .nz-ox-pill {
+    display: inline-flex;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eaf6ee;
+    color: #1d7a46;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .nz-ox-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 8px 14px;
+    border: 1px solid #d6d6d6;
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--acc-ink);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .nz-ox-btn:hover,
+  .nz-ox-btn:focus-visible {
+    border-color: #111111;
+  }
+
+  .nz-ox-btn--dark {
+    background: #111111;
+    border-color: #111111;
+    color: #ffffff;
+  }
+
+  .nz-ox-btn--dark:hover,
+  .nz-ox-btn--dark:focus-visible {
+    background: #2a2a2a;
+  }
+
+  /* Status card */
+  .nz-ox-status {
+    --ox-tone: #111111;
+    --ox-tone-soft: #f1f1f1;
+  }
+
+  .nz-ox-status.is-done {
+    --ox-tone: #1d7a46;
+    --ox-tone-soft: #eaf6ee;
+  }
+
+  .nz-ox-status.is-hold {
+    --ox-tone: #9a6700;
+    --ox-tone-soft: #fff6e0;
+  }
+
+  .nz-ox-status.is-cancelled {
+    --ox-tone: #b42318;
+    --ox-tone-soft: #fdeceb;
+  }
+
+  .nz-ox-status__top {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .nz-ox-status__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--ox-tone-soft);
+    color: var(--ox-tone);
+    flex-shrink: 0;
+  }
+
+  .nz-ox-status__text strong {
+    display: block;
+    font-family: var(--acc-font-heading);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ox-tone);
+  }
+
+  .nz-ox-status__text p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--acc-muted);
+  }
+
+  .nz-ox-steps {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .nz-ox-steps__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .nz-ox-steps__item::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    right: 50%;
+    width: 100%;
+    height: 2px;
+    background: #e3e3e3;
+  }
+
+  .nz-ox-steps__item:first-child::before {
+    display: none;
+  }
+
+  .nz-ox-steps__item.is-done::before,
+  .nz-ox-steps__item.is-current::before {
+    background: var(--ox-tone);
+  }
+
+  .nz-ox-steps__dot {
+    position: relative;
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #d4d4d4;
+  }
+
+  .nz-ox-steps__item.is-done .nz-ox-steps__dot {
+    background: var(--ox-tone);
+    border-color: var(--ox-tone);
+  }
+
+  .nz-ox-steps__item.is-current .nz-ox-steps__dot {
+    background: var(--ox-tone);
+    border-color: var(--ox-tone);
+    box-shadow: 0 0 0 4px var(--ox-tone-soft);
+  }
+
+  .nz-ox-steps__label {
+    font-size: 11.5px;
+    line-height: 1.3;
+    color: #9a9a9a;
+  }
+
+  .nz-ox-steps__item.is-done .nz-ox-steps__label,
+  .nz-ox-steps__item.is-current .nz-ox-steps__label {
+    color: var(--acc-ink);
+  }
+
+  .nz-ox-steps__item.is-current .nz-ox-steps__label {
+    font-weight: 600;
+  }
+
+  .nz-ox-tracking {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .nz-ox-tracking__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f7f7f7;
+  }
+
+  .nz-ox-tracking__info {
+    min-width: 0;
+  }
+
+  .nz-ox-tracking__awb {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 2px 0 0;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--acc-ink);
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
+  .nz-ox-tracking__awb span {
+    color: var(--acc-muted);
+    font-weight: 400;
+  }
+
+  /* Items */
+  .nz-ox-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .nz-ox-item {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-top: 1px solid var(--acc-line-soft);
+  }
+
+  .nz-ox-item:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .nz-ox-item:last-child {
+    padding-bottom: 0;
+  }
+
+  .nz-ox-item__img {
+    display: block;
+    width: 76px;
+    flex: 0 0 76px;
+    aspect-ratio: 4 / 5;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f2f2f2;
+  }
+
+  .nz-ox-item__img img,
+  .nz-ox-item__ph {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .nz-ox-item__body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nz-ox-item__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--acc-ink);
+    text-decoration: none;
+  }
+
+  .nz-ox-item__meta {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--acc-muted);
+    line-height: 1.4;
+  }
+
+  .nz-ox-item__foot {
+    margin-top: auto;
+    padding-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .nz-ox-item__price {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .nz-ox-item__price strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--acc-ink);
+  }
+
+  .nz-ox-item__price s {
+    font-size: 12px;
+    color: #9a9a9a;
+  }
+
+  .nz-ox-item__buy {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 6px 0;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--acc-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .nz-ox-empty {
+    font-size: 13px;
+    color: var(--acc-muted);
+  }
+
+  /* Address */
+  .nz-ox-addr {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--acc-text);
+  }
+
+  .nz-ox-addr strong {
+    font-weight: 600;
+    color: var(--acc-ink);
+  }
+
+  .nz-ox-note {
+    margin: 12px 0 0;
+    font-size: 12.5px;
+    color: var(--acc-muted);
+  }
+
+  /* Price details */
+  .nz-ox-totals {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13.5px;
+    color: var(--acc-text);
+  }
+
+  .nz-ox-totals > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .nz-ox-totals em {
+    font-style: normal;
+    color: #1d7a46;
+    font-weight: 500;
+  }
+
+  .nz-ox-totals .is-saving span:last-child {
+    color: #1d7a46;
+  }
+
+  .nz-ox-totals__grand {
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px dashed #dcdcdc;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--acc-ink);
+  }
+
+  /* Help */
+  .nz-ox-help {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid var(--acc-line);
+  }
+
+  .nz-ox-help strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--acc-ink);
+  }
+
+  .nz-ox-help span {
+    font-size: 12.5px;
+    color: var(--acc-muted);
+  }
+
+  .nz-ox-help__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .nz-ox-foot:not(:has(.button, .nazar-acc__btn-text-danger)) {
+    display: none;
+  }
+
+  .nz-ox-foot[hidden] {
+    display: none !important;
+  }
+
+  .nz-ox-foot .nz-od__dialog-msg:empty {
+    display: none;
+  }
+
+  .nz-ox-foot__primary {
+    margin-left: auto;
+  }
+
+  /* Order list status chips */
+  .nz-order__status--done {
+    background: #eaf6ee;
+    color: #1d7a46;
+  }
+
+  .nz-order__status--hold {
+    background: #fff6e0;
+    color: #9a6700;
+  }
+
+  .nz-order__status--cancelled {
+    background: #fdeceb;
+    color: #b42318;
+  }
+
+  @media screen and (max-width: 749px) {
+    /* Order details opens as a full-screen page on phones */
+    .nz-od-dialog:not(.nz-addr-dialog) {
+      inset: 0;
+      height: 100dvh;
+      max-height: 100dvh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .nz-od-dialog:not(.nz-addr-dialog) .nz-od-dialog__shell {
+      max-height: 100dvh;
+      height: 100%;
+    }
+
+    .nz-od-dialog:not(.nz-addr-dialog) .nz-od-dialog__shell::before {
+      display: none;
+    }
+
+    .nz-ox-head {
+      gap: 6px;
+      padding: max(10px, env(safe-area-inset-top)) 12px 12px;
+    }
+
+    .nz-ox-head__back {
+      display: inline-flex;
+    }
+
+    .nz-ox-head__close {
+      display: none;
+    }
+
+    .nz-ox-head__title {
+      font-size: 17px;
+    }
+
+    .nz-od-dialog__body.nz-ox {
+      padding: 12px 12px max(20px, env(safe-area-inset-bottom));
+      gap: 10px;
+    }
+
+    .nz-ox-card {
+      padding: 16px 14px;
+      border-radius: 10px;
+    }
+
+    .nz-ox-status__text strong {
+      font-size: 17px;
+    }
+
+    .nz-ox-steps__label {
+      font-size: 11px;
+    }
+
+    .nz-ox-tracking__row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .nz-ox-tracking__row .nz-ox-btn {
+      width: 100%;
+      min-height: 42px;
+    }
+
+    .nz-ox-item__img {
+      width: 68px;
+      flex-basis: 68px;
+    }
+
+    .nz-ox-help {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .nz-ox-help__links .nz-ox-btn {
+      flex: 1 1 0;
+    }
+
+    .nz-ox-foot__primary {
+      margin-left: 0;
+      width: 100%;
     }
   }
 {% endstylesheet %}
