@@ -242,6 +242,22 @@ const writeStore = (key, value) => {
 const formatINR = (num) =>
   `₹${Number(num || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
+const isPlaceholderText = (value) => {
+  const str = String(value || '').trim();
+  if (!str) return true;
+  return /^(nazar member|nazar guest|undefined|null|n\/a|na)$/i.test(str);
+};
+
+const cleanFieldValue = (value) => {
+  const str = String(value || '').trim();
+  return isPlaceholderText(str) ? '' : str;
+};
+
+const normalizePincode = (value) => {
+  const digits = String(value || '').replace(/\D/g, '').trim();
+  return /^[1-9][0-9]{5}$/.test(digits) ? digits : '';
+};
+
 const extractNumericId = (raw) => {
   if (raw === null || raw === undefined) return '';
   const str = String(raw).trim();
@@ -323,22 +339,6 @@ const normalizeOrderAddress = (raw) => {
     country,
     phone,
   };
-};
-
-const isPlaceholderText = (value) => {
-  const str = String(value || '').trim();
-  if (!str) return true;
-  return /^(nazar member|nazar guest|undefined|null|n\/a|na)$/i.test(str);
-};
-
-const cleanFieldValue = (value) => {
-  const str = String(value || '').trim();
-  return isPlaceholderText(str) ? '' : str;
-};
-
-const normalizePincode = (value) => {
-  const digits = String(value || '').replace(/\D/g, '').trim();
-  return /^[1-9][0-9]{5}$/.test(digits) ? digits : '';
 };
 
 const escapeHtml = (value) =>
@@ -1378,6 +1378,10 @@ const NazarStore = {
       if (sessionStorage.getItem('isLogout') === 'true') return null;
     } catch {}
 
+    if (kpIdbHydrationPromise && !kpIdbHydrated) {
+      await Promise.race([kpIdbHydrationPromise, new Promise((resolve) => setTimeout(resolve, 600))]).catch(() => {});
+    }
+
     const sessionToken =
       readKwikValue('KWIKSESSIONTOKEN') || readKwikValue('SANDBOXKWIKSESSIONTOKEN');
     let accessToken = readKwikValue('ELRTOKEN') || readKwikValue('KWIKUSERTOKEN');
@@ -1510,34 +1514,92 @@ const NazarStore = {
 
       const latestAcsTkn = readKwikValue('acs_tkn') || acsTkn;
       const latestAccessToken = readKwikValue('ELRTOKEN') || readKwikValue('KWIKUSERTOKEN') || accessToken;
-      if (includeOrders && latestAccessToken && latestAcsTkn && (force || kpLastOrdersToken !== tokenKey)) {
+      const ordersTokenKey = `${latestAccessToken || sessionToken}|${latestAcsTkn || ''}`;
+      if (includeOrders && latestAcsTkn && (latestAccessToken || window.__NAZAR_STOREFRONT_TOKEN__) && (force || kpLastOrdersToken !== ordersTokenKey)) {
         if (!kpOrdersSyncPromise) {
           kpOrdersSyncPromise = (async () => {
             try {
-              const res = await fetch('https://gkx.gokwik.co/kp/api/v1/customer/orders', {
-                method: 'GET',
-                headers: {
-                  Accept: 'application/json',
-                  'Content-Type': 'application/json',
-                  'gk-access-token': latestAccessToken,
-                  'kp-request-id': reqId,
-                  'kp-merchant-id': mid,
-                  'gk-merchant-id': mid,
-                  'X-Shopify-Customer-Access-Token': latestAcsTkn,
-                  'kp-integration-type': 'PLUGIN',
-                  'gk-platform': 'shopify',
-                  first: '20',
-                },
-              });
-              if (!res.ok) return [];
-              const json = await res.json().catch(() => null);
-              const rawList = Array.isArray(json?.data?.orders?.edges)
-                ? json.data.orders.edges.map((e) => e?.node || e)
-                : Array.isArray(json?.data?.orders)
-                  ? json.data.orders.map((e) => e?.node || e)
-                  : Array.isArray(json?.data)
-                    ? json.data.map((e) => e?.node || e)
-                    : null;
+              let rawList = null;
+              const sfToken = cleanFieldValue(window.__NAZAR_STOREFRONT_TOKEN__ || '');
+              if (sfToken) {
+                try {
+                  const root = (window.Shopify?.routes?.root || '/').replace(/\/+$/, '');
+                  const sfRes = await fetch(`${root}/api/2025-01/graphql.json`, {
+                    method: 'POST',
+                    headers: {
+                      Accept: 'application/json',
+                      'Content-Type': 'application/json',
+                      'X-Shopify-Storefront-Access-Token': sfToken,
+                    },
+                    body: JSON.stringify({
+                      query: `query NazarOrders($token: String!) {
+                        customer(customerAccessToken: $token) {
+                          orders(first: 20, sortKey: PROCESSED_AT, reverse: true) {
+                            edges {
+                              node {
+                                id name orderNumber processedAt canceledAt cancelReason
+                                fulfillmentStatus financialStatus statusUrl email phone
+                                subtotalPrice { amount currencyCode }
+                                totalShippingPrice { amount currencyCode }
+                                totalTax { amount currencyCode }
+                                totalPrice { amount currencyCode }
+                                totalRefunded { amount currencyCode }
+                                shippingAddress { name firstName lastName address1 address2 city province provinceCode zip country phone }
+                                billingAddress { name firstName lastName address1 address2 city province provinceCode zip country phone }
+                                successfulFulfillments(first: 5) { trackingCompany trackingInfo(first: 5) { number url } }
+                                discountApplications(first: 5) { edges { node { ... on DiscountCodeApplication { code } } } }
+                                lineItems(first: 25) {
+                                  edges {
+                                    node {
+                                      title quantity
+                                      originalTotalPrice { amount }
+                                      discountedTotalPrice { amount }
+                                      variant { id title sku price { amount } image { url } product { id handle title images(first: 1) { edges { node { url } } } } }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }`,
+                      variables: { token: latestAcsTkn },
+                    }),
+                  });
+                  if (sfRes.ok) {
+                    const sfJson = await sfRes.json().catch(() => null);
+                    const sfEdges = sfJson?.data?.customer?.orders?.edges;
+                    if (Array.isArray(sfEdges)) rawList = sfEdges.map((e) => e?.node || e);
+                  }
+                } catch {}
+              }
+
+              if (!Array.isArray(rawList) && latestAccessToken) {
+                const res = await fetch('https://gkx.gokwik.co/kp/api/v1/customer/orders', {
+                  method: 'GET',
+                  headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'gk-access-token': latestAccessToken,
+                    'kp-request-id': reqId,
+                    'kp-merchant-id': mid,
+                    'gk-merchant-id': mid,
+                    'X-Shopify-Customer-Access-Token': latestAcsTkn,
+                    'kp-integration-type': 'PLUGIN',
+                    'gk-platform': 'shopify',
+                    first: '20',
+                  },
+                });
+                if (!res.ok) return [];
+                const json = await res.json().catch(() => null);
+                rawList = Array.isArray(json?.data?.orders?.edges)
+                  ? json.data.orders.edges.map((e) => e?.node || e)
+                  : Array.isArray(json?.data?.orders)
+                    ? json.data.orders.map((e) => e?.node || e)
+                    : Array.isArray(json?.data)
+                      ? json.data.map((e) => e?.node || e)
+                      : null;
+              }
               if (!Array.isArray(rawList)) return [];
 
               kpCachedOrders = rawList
@@ -1700,7 +1762,7 @@ const NazarStore = {
                   };
                 })
                 .filter(Boolean);
-              kpLastOrdersToken = tokenKey;
+              kpLastOrdersToken = ordersTokenKey;
               return kpCachedOrders;
             } catch {
               return [];
@@ -2054,9 +2116,10 @@ if (!window.__nazarGlobalStoreEvents) {
   window.__nazarGlobalStoreEvents = true;
 
   const syncAll = () => {
+    const includeOrders = Boolean(document.querySelector('[data-nazar-account-page]'));
     NazarStore.syncShopifySession();
     NazarStore.syncUI();
-    NazarStore.syncKwikPassBackend();
+    NazarStore.syncKwikPassBackend({ includeOrders });
   };
 
   if (document.readyState === 'loading') {
@@ -2071,29 +2134,31 @@ if (!window.__nazarGlobalStoreEvents) {
     syncAll();
   });
   window.addEventListener('account_access_token', (e) => {
+    const includeOrders = Boolean(document.querySelector('[data-nazar-account-page]'));
     cacheKwikEventDetail(e?.detail);
     NazarStore.syncShopifySession();
     NazarStore.syncUI();
-    NazarStore.syncKwikPassBackend({ force: true });
+    NazarStore.syncKwikPassBackend({ force: true, includeOrders });
   });
   window.addEventListener('user-loggedin', (e) => {
+    const includeOrders = Boolean(document.querySelector('[data-nazar-account-page]'));
     try {
       sessionStorage.removeItem('isLogout');
     } catch {}
     cacheKwikEventDetail(e?.detail);
     NazarStore.syncShopifySession();
     NazarStore.syncUI();
-    NazarStore.syncKwikPassBackend({ force: true });
+    NazarStore.syncKwikPassBackend({ force: true, includeOrders });
     // KwikPass populates customerId/email/acs_tkn asynchronously after user-loggedin.
     setTimeout(() => {
       NazarStore.syncShopifySession();
       NazarStore.syncUI();
-      NazarStore.syncKwikPassBackend({ force: true });
+      NazarStore.syncKwikPassBackend({ force: true, includeOrders });
     }, 400);
     setTimeout(() => {
       NazarStore.syncShopifySession();
       NazarStore.syncUI();
-      NazarStore.syncKwikPassBackend({ force: true });
+      NazarStore.syncKwikPassBackend({ force: true, includeOrders });
     }, 1200);
   });
   window.addEventListener('kp_user_logged_out', () => {

@@ -4,6 +4,7 @@
 
 {% render 'nazar-account-hub',
   order_address_webhook_url: section.settings.order_address_webhook_url,
+  storefront_access_token: section.settings.storefront_access_token,
   support_email: section.settings.support_email,
   support_whatsapp: section.settings.support_whatsapp
 %}
@@ -15,6 +16,12 @@
     "templates": ["collection", "page"]
   },
   "settings": [
+    {
+      "type": "text",
+      "id": "storefront_access_token",
+      "label": "Shopify Storefront API Access Token (optional)",
+      "info": "Optional public Storefront API token so KwikPass sessions can also read full Shopify order shipping addresses and tracking directly."
+    },
     {
       "type": "url",
       "id": "order_address_webhook_url",

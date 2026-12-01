@@ -7,6 +7,7 @@
 {%- liquid
   assign editorial_img = 'preview-saree-1.jpg' | asset_url
   assign order_address_webhook_url = order_address_webhook_url | default: ''
+  assign storefront_access_token = storefront_access_token | default: ''
   assign support_email = support_email | default: ''
   assign support_whatsapp = support_whatsapp | default: ''
 -%}
@@ -167,7 +168,6 @@
               <a href="{{ routes.all_products_collection_url }}" class="nazar-acc__link-btn">Shop Sarees →</a>
             </div>
             <div id="AccOrdersList" class="nazar-acc__orders"></div>
-            <div id="AccOrderDetail" class="nz-order-detail" hidden></div>
           </div>
 
           <!-- Panel 2: Saved Addresses -->
@@ -256,6 +256,10 @@
       </div>
     </div>
   </div>
+
+  <dialog id="AccOrderDetailDialog" class="nz-od-dialog" aria-labelledby="AccOrderDetailTitle">
+    <div id="AccOrderDetail" class="nz-od-dialog__shell"></div>
+  </dialog>
 
   <dialog id="AccConfirmDialog" class="nazar-acc__confirm" aria-labelledby="AccConfirmTitle" aria-describedby="AccConfirmText">
     <form method="dialog" class="nazar-acc__confirm-card">
@@ -386,6 +390,10 @@
     const ORDER_ADDR_WEBHOOK = {{ order_address_webhook_url | json }};
     const SUPPORT_EMAIL = {{ support_email | json }};
     const SUPPORT_WHATSAPP = {{ support_whatsapp | json }};
+    if ({{ storefront_access_token | json }}) {
+      window.__NAZAR_STOREFRONT_TOKEN__ = {{ storefront_access_token | json }};
+    }
+    const detailDialog = document.getElementById('AccOrderDetailDialog');
 
     const setPanelOpen = (open) => {
       hub?.classList.toggle('is-panel-open', open);
@@ -506,23 +514,29 @@
       });
     };
 
+    const closeOrderDialogElement = () => {
+      if (detailDialog?.open) detailDialog.close();
+      document.documentElement.classList.remove('nz-od-open');
+    };
+
+    const openOrderDialogElement = () => {
+      if (!detailDialog) return;
+      document.documentElement.classList.add('nz-od-open');
+      if (!detailDialog.open && typeof detailDialog.showModal === 'function') {
+        detailDialog.showModal();
+      }
+    };
+
     const renderOrderDetail = (store, ord, { force = false } = {}) => {
-      const listEl = document.getElementById('AccOrdersList');
-      const headEl = document.getElementById('AccOrdersHead');
       const detailEl = document.getElementById('AccOrderDetail');
-      if (!detailEl || !listEl) return;
+      if (!detailEl) return;
 
       if (!ord) {
-        headEl.hidden = false;
-        listEl.hidden = false;
-        detailEl.hidden = true;
+        closeOrderDialogElement();
         detailEl.innerHTML = '';
+        delete detailEl.dataset.orderId;
         return;
       }
-
-      headEl.hidden = true;
-      listEl.hidden = true;
-      detailEl.hidden = false;
 
       if (
         !force &&
@@ -530,6 +544,7 @@
         detailEl.dataset.orderId === ord.id &&
         detailEl.querySelector('#OrderChangeAddrForm')
       ) {
+        openOrderDialogElement();
         return;
       }
 
@@ -658,11 +673,33 @@
                     (a) =>
                       `<button type="button" class="nz-od__saved-chip" data-od-pick-saved="${esc(a.id)}">
                         <strong>${esc(a.label || 'Home')}</strong>
-                        <span>${esc([a.name, a.address, a.pincode].filter(Boolean).join(' · '))}</span>
+                        <span>${esc([a.name, a.address, a.city, a.pincode].filter(Boolean).join(' · '))}</span>
                       </button>`
                   )
                   .join('')}
               </div>
+            </div>`
+          : '';
+
+      const missingAddressQuickHtml =
+        addrLines.length === 0
+          ? `<div class="nz-od__missing-addr">
+              <p class="nz-od__empty-note">KwikPass order sync doesn’t return past order addresses directly. ${savedAddrs.length > 0 ? 'Pick a saved address or enter the delivery address for this order:' : 'Click <strong>Set Address</strong> to record or update the delivery address for this order.'}</p>
+              ${
+                editableAddr && !orderAddrEditorOpen && savedAddrs.length > 0
+                  ? `<div class="nz-od__saved-chips" style="margin-top:10px;">
+                      ${savedAddrs
+                        .map(
+                          (a) =>
+                            `<button type="button" class="nz-od__saved-chip" data-od-quick-use-saved="${esc(a.id)}">
+                              <strong>Use ${esc(a.label || 'Saved Address')} →</strong>
+                              <span>${esc([a.name, a.address, a.city, a.pincode].filter(Boolean).join(' · '))}</span>
+                            </button>`
+                        )
+                        .join('')}
+                    </div>`
+                  : ''
+              }
             </div>`
           : '';
 
@@ -755,90 +792,89 @@
         : 'Discount';
 
       detailEl.innerHTML = `
-        <div class="nz-od__topbar">
-          <button type="button" class="nz-od__back" data-acc-orders-back>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-            <span>Back to My Orders</span>
+        <div class="nz-od-dialog__head">
+          <div class="nz-od__head-main">
+            <span class="nz-od__eyebrow">Order Details</span>
+            <div class="nz-od__title-row">
+              <h2 id="AccOrderDetailTitle" class="nz-od__title">Order ${esc(ord.id)}</h2>
+              <div class="nz-od__badges">
+                <span class="nz-order__status ${isCancelled ? 'is-cancelled' : ''}">${esc(status)}</span>
+                ${ord.financialStatus && ord.financialStatus.toLowerCase() !== status.toLowerCase() ? `<span class="nz-od__pay-badge">${esc(ord.financialStatus)}</span>` : ''}
+              </div>
+            </div>
+            <p class="nz-od__subtitle">Placed on ${esc(ord.dateTime || ord.date || 'Recent')} · ${count} item${count === 1 ? '' : 's'}</p>
+          </div>
+          <button type="button" class="nz-od-dialog__close" data-acc-orders-back aria-label="Close order details">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
 
-        <div class="nz-od__card nz-od__header-card">
-          <div class="nz-od__head-row">
-            <div>
-              <span class="nz-od__eyebrow">Order Details</span>
-              <h2 class="nz-od__title">Order ${esc(ord.id)}</h2>
-              <p class="nz-od__subtitle">Placed on ${esc(ord.dateTime || ord.date || 'Recent')} · ${count} item${count === 1 ? '' : 's'}</p>
-            </div>
-            <div class="nz-od__badges">
-              <span class="nz-order__status ${isCancelled ? 'is-cancelled' : ''}">${esc(status)}</span>
-              ${ord.financialStatus && ord.financialStatus.toLowerCase() !== status.toLowerCase() ? `<span class="nz-od__pay-badge">${esc(ord.financialStatus)}</span>` : ''}
-            </div>
+        <div class="nz-od-dialog__body">
+          <div class="nz-od__card nz-od__header-card">
+            ${stepsHtml}
+            ${trackingHtml}
           </div>
-          ${stepsHtml}
-          ${trackingHtml}
-        </div>
 
-        <div class="nz-od__card">
-          <div class="nz-od__card-head">
-            <h3>Items in This Order (${count})</h3>
-            ${items.length > 0 ? `<button type="button" class="nazar-acc__btn-outline" data-acc-reorder="${esc(ord.id)}">Reorder All Items</button>` : ''}
-          </div>
-          <div class="nz-od__items">${itemsHtml}</div>
-        </div>
-
-        <div class="nz-od__grid">
           <div class="nz-od__card">
             <div class="nz-od__card-head">
-              <div>
-                <h3>Delivery Address</h3>
-                ${override ? '<span class="nz-od__updated-pill">Updated for this order</span>' : ''}
+              <h3>Items in This Order (${count})</h3>
+              ${items.length > 0 ? `<button type="button" class="nazar-acc__btn-outline" data-acc-reorder="${esc(ord.id)}">Reorder All Items</button>` : ''}
+            </div>
+            <div class="nz-od__items">${itemsHtml}</div>
+          </div>
+
+          <div class="nz-od__grid">
+            <div class="nz-od__card">
+              <div class="nz-od__card-head">
+                <div>
+                  <h3>Delivery Address</h3>
+                  ${override ? '<span class="nz-od__updated-pill">Updated for this order</span>' : ''}
+                </div>
+                ${
+                  editableAddr
+                    ? `<button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="${orderAddrEditorOpen ? 'close' : 'open'}">${effectiveAddr ? 'Change Address' : 'Set Address'}</button>`
+                    : ''
+                }
               </div>
-              ${
-                editableAddr
-                  ? `<button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="${orderAddrEditorOpen ? 'close' : 'open'}">${effectiveAddr ? 'Change Address' : 'Set Address'}</button>`
-                  : ''
-              }
+              <div class="nz-od__addr-block">
+                ${addrLines.length > 0 ? addrLines.join('') : missingAddressQuickHtml}
+              </div>
+              ${!editableAddr ? '<p class="nz-od__locked-note">This order is already fulfilled or cancelled, so the delivery address can no longer be changed here.</p>' : ''}
+              ${overrideNoticeHtml}
+              ${editorHtml}
             </div>
-            <div class="nz-od__addr-block">
-              ${
-                addrLines.length > 0
-                  ? addrLines.join('')
-                  : '<p class="nz-od__empty-note">Delivery address was not included in checkout sync for this order. Use <strong>Set Address</strong> to record or update the address for this order.</p>'
-              }
-            </div>
-            ${!editableAddr ? '<p class="nz-od__locked-note">This order is already fulfilled or cancelled, so the delivery address can no longer be changed here.</p>' : ''}
-            ${overrideNoticeHtml}
-            ${editorHtml}
-          </div>
 
-          <div class="nz-od__card">
-            <div class="nz-od__card-head">
-              <h3>Payment &amp; Price Summary</h3>
-            </div>
-            <dl class="nz-od__meta-list">
-              <div><dt>Payment</dt><dd>${esc(ord.pay || 'Shopify / KwikPass')}</dd></div>
-              ${ord.financialStatus ? `<div><dt>Payment status</dt><dd>${esc(ord.financialStatus)}</dd></div>` : ''}
-              ${ord.email ? `<div><dt>Email</dt><dd>${esc(ord.email)}</dd></div>` : ''}
-              ${ord.phone ? `<div><dt>Phone</dt><dd>${esc(ord.phone)}</dd></div>` : ''}
-              ${ord.note ? `<div><dt>Order note</dt><dd>${esc(ord.note)}</dd></div>` : ''}
-              ${billingLines.length > 0 ? `<div><dt>Billing address</dt><dd class="nz-od__billing">${billingLines.join('<br>')}</dd></div>` : ''}
-            </dl>
-            <div class="nz-od__totals">
-              <div><span>Items Subtotal</span><span>${store.formatINR(subtotal)}</span></div>
-              ${discount > 0 ? `<div class="is-discount"><span>${discountLabel}</span><span>-${store.formatINR(discount)}</span></div>` : ''}
-              <div><span>Shipping${ord.shippingMethod ? ` (${esc(ord.shippingMethod)})` : ''}</span><span>${shipping > 0 ? store.formatINR(shipping) : 'FREE'}</span></div>
-              ${tax > 0 ? `<div><span>Estimated Tax</span><span>${store.formatINR(tax)}</span></div>` : ''}
-              ${refunded > 0 ? `<div class="is-discount"><span>Refunded</span><span>-${store.formatINR(refunded)}</span></div>` : ''}
-              <div class="nz-od__total-row"><strong>Order Total</strong><strong>${store.formatINR(total)}</strong></div>
+            <div class="nz-od__card">
+              <div class="nz-od__card-head">
+                <h3>Payment &amp; Price Summary</h3>
+              </div>
+              <dl class="nz-od__meta-list">
+                <div><dt>Payment</dt><dd>${esc(ord.pay || 'Shopify / KwikPass')}</dd></div>
+                ${ord.financialStatus ? `<div><dt>Payment status</dt><dd>${esc(ord.financialStatus)}</dd></div>` : ''}
+                ${ord.email ? `<div><dt>Email</dt><dd>${esc(ord.email)}</dd></div>` : ''}
+                ${ord.phone ? `<div><dt>Phone</dt><dd>${esc(ord.phone)}</dd></div>` : ''}
+                ${ord.note ? `<div><dt>Order note</dt><dd>${esc(ord.note)}</dd></div>` : ''}
+                ${billingLines.length > 0 ? `<div><dt>Billing address</dt><dd class="nz-od__billing">${billingLines.join('<br>')}</dd></div>` : ''}
+              </dl>
+              <div class="nz-od__totals">
+                <div><span>Items Subtotal</span><span>${store.formatINR(subtotal)}</span></div>
+                ${discount > 0 ? `<div class="is-discount"><span>${discountLabel}</span><span>-${store.formatINR(discount)}</span></div>` : ''}
+                <div><span>Shipping${ord.shippingMethod ? ` (${esc(ord.shippingMethod)})` : ''}</span><span>${shipping > 0 ? store.formatINR(shipping) : 'FREE'}</span></div>
+                ${tax > 0 ? `<div><span>Estimated Tax</span><span>${store.formatINR(tax)}</span></div>` : ''}
+                ${refunded > 0 ? `<div class="is-discount"><span>Refunded</span><span>-${store.formatINR(refunded)}</span></div>` : ''}
+                <div class="nz-od__total-row"><strong>Order Total</strong><strong>${store.formatINR(total)}</strong></div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="nz-od__footer-actions">
+        <div class="nz-od-dialog__foot">
+          <div id="OrdDialogMsg" class="nz-od__dialog-msg" role="status" aria-live="polite"></div>
           ${items.length > 0 ? `<button type="button" class="button" data-acc-reorder="${esc(ord.id)}">Reorder All Items</button>` : ''}
           ${editableAddr && !orderAddrEditorOpen ? `<button type="button" class="nazar-acc__btn-outline" data-od-toggle-addr="open">${effectiveAddr ? 'Change Address' : 'Set Delivery Address'}</button>` : ''}
           ${ord.shopifyOrderUrl ? `<a href="${esc(ord.shopifyOrderUrl)}" target="_blank" rel="noopener" class="nazar-acc__btn-outline">Shopify Order Status ↗</a>` : ''}
           ${!isCancelled && !ord.fromShopify ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
+          <button type="button" class="nazar-acc__btn-outline nz-od-dialog__foot-close" data-acc-orders-back>Close</button>
         </div>
       `;
 
@@ -860,6 +896,7 @@
         });
       }
 
+      openOrderDialogElement();
       enrichOrderDetailLinks(store, ord);
     };
 
@@ -871,40 +908,42 @@
       const headEl = document.getElementById('AccOrdersHead');
       const detailEl = document.getElementById('AccOrderDetail');
 
+      if (headEl) headEl.hidden = false;
+      container.hidden = false;
+
       if (selectedOrderId) {
         const matched = findOrderById(store, selectedOrderId);
         if (matched) {
           renderOrderDetail(store, matched);
-          return;
-        }
-        if (store.isOrdersSyncing?.()) {
-          if (headEl) headEl.hidden = true;
-          container.hidden = true;
+        } else if (store.isOrdersSyncing?.()) {
           if (detailEl) {
-            detailEl.hidden = false;
             detailEl.innerHTML = `
-              <div class="nz-od__topbar">
-                <button type="button" class="nz-od__back" data-acc-orders-back>← Back to My Orders</button>
+              <div class="nz-od-dialog__head">
+                <div class="nz-od__head-main">
+                  <span class="nz-od__eyebrow">Order Details</span>
+                  <h2 id="AccOrderDetailTitle" class="nz-od__title">Order ${esc(selectedOrderId.startsWith('#') ? selectedOrderId : '#' + selectedOrderId)}</h2>
+                </div>
+                <button type="button" class="nz-od-dialog__close" data-acc-orders-back aria-label="Close order details">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
               </div>
-              <div class="nazar-acc__empty">
-                <h3>Loading Order ${esc(selectedOrderId.startsWith('#') ? selectedOrderId : '#' + selectedOrderId)}…</h3>
-                <p>Fetching your order items and delivery information.</p>
+              <div class="nz-od-dialog__body">
+                <div class="nazar-acc__empty">
+                  <h3>Loading Order Details…</h3>
+                  <p>Fetching your order items and delivery information.</p>
+                </div>
               </div>`;
+            openOrderDialogElement();
           }
-          return;
-        }
-        if (list.length > 0) {
+        } else if (list.length > 0) {
           selectedOrderId = '';
           orderAddrEditorOpen = false;
           updateOrderQueryUrl('', { push: false });
+          closeOrderDialogElement();
         }
-      }
-
-      if (headEl) headEl.hidden = false;
-      container.hidden = false;
-      if (detailEl) {
-        detailEl.hidden = true;
-        detailEl.innerHTML = '';
+      } else {
+        closeOrderDialogElement();
+        if (detailEl) detailEl.innerHTML = '';
       }
 
       if (list.length === 0) {
@@ -1354,25 +1393,37 @@
       updateOrderQueryUrl(selectedOrderId, { push: pushHistory });
       const ord = findOrderById(store, selectedOrderId);
       renderOrderDetail(store, ord, { force: true });
-      const detailEl = document.getElementById('AccOrderDetail');
       if (orderAddrEditorOpen) {
         requestAnimationFrame(() => {
-          const panel = detailEl?.querySelector('#OrderChangeAddrPanel');
+          const panel = document.getElementById('OrderChangeAddrPanel');
           panel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          detailEl?.querySelector('#OrdAddrName')?.focus({ preventScroll: true });
+          document.getElementById('OrdAddrName')?.focus({ preventScroll: true });
         });
-      } else {
-        detailEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     };
 
     const closeOrderDetail = ({ pushHistory = true } = {}) => {
-      const store = window.NazarStore;
       selectedOrderId = '';
       orderAddrEditorOpen = false;
+      closeOrderDialogElement();
       updateOrderQueryUrl('', { push: pushHistory });
-      if (store) renderOrders(store);
+      const detailEl = document.getElementById('AccOrderDetail');
+      if (detailEl) {
+        detailEl.innerHTML = '';
+        delete detailEl.dataset.orderId;
+      }
     };
+
+    detailDialog?.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeOrderDetail({ pushHistory: true });
+    });
+
+    detailDialog?.addEventListener('click', (e) => {
+      if (e.target === detailDialog) {
+        closeOrderDetail({ pushHistory: true });
+      }
+    });
 
     document.addEventListener('submit', async (event) => {
       const form = event.target;
@@ -1494,6 +1545,7 @@
       if (event.target.closest('[data-acc-back]')) {
         selectedOrderId = '';
         orderAddrEditorOpen = false;
+        closeOrderDialogElement();
         setPanelOpen(false);
         try {
           const u = new URL(window.location.href);
@@ -1559,6 +1611,34 @@
         return;
       }
 
+      const quickUseBtn = event.target.closest('[data-od-quick-use-saved]');
+      if (quickUseBtn) {
+        const savedId = quickUseBtn.dataset.odQuickUseSaved;
+        const saved = store.getAddresses().find((a) => a.id === savedId);
+        const ord = findOrderById(store, selectedOrderId);
+        if (ord && saved) {
+          orderAddrEditorOpen = true;
+          renderOrderDetail(store, ord, { force: true });
+          requestAnimationFrame(() => {
+            const setVal = (id, v) => {
+              const el = document.getElementById(id);
+              if (el) el.value = v || '';
+            };
+            setVal('OrdAddrName', cleanAddrInput(saved.name));
+            setVal('OrdAddrPhone', saved.phone || '');
+            setVal('OrdAddrPin', saved.pincode || '');
+            setVal('OrdAddrCity', cleanAddrInput(saved.city));
+            setVal('OrdAddrLine', cleanAddrInput(saved.address));
+            document.querySelectorAll('[data-od-pick-saved]').forEach((b) => {
+              b.classList.toggle('is-selected', b.dataset.odPickSaved === savedId);
+            });
+            document.getElementById('OrderChangeAddrPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            document.getElementById('OrdAddrSubmitBtn')?.focus({ preventScroll: true });
+          });
+        }
+        return;
+      }
+
       const resetAddrBtn = event.target.closest('[data-od-reset-addr]');
       if (resetAddrBtn) {
         const id = resetAddrBtn.dataset.odResetAddr;
@@ -1604,9 +1684,16 @@
           const orig = addSingleBtn.textContent;
           addSingleBtn.disabled = true;
           addSingleBtn.textContent = 'Adding…';
-          store.addToBag(item, { openToast: true }).finally(() => {
+          store.addToBag(item, { openToast: true }).then((ok) => {
             addSingleBtn.disabled = false;
-            addSingleBtn.textContent = orig;
+            if (ok) {
+              addSingleBtn.textContent = 'Added to Bag ✓';
+              setTimeout(() => {
+                if (addSingleBtn.isConnected) addSingleBtn.textContent = orig;
+              }, 1600);
+            } else {
+              addSingleBtn.textContent = orig;
+            }
           });
         }
         return;
@@ -1675,6 +1762,17 @@
         const ord = findOrderById(store, reorderBtn.dataset.accReorder);
         if (ord && Array.isArray(ord.items) && ord.items.length > 0) {
           const origLabel = reorderBtn.textContent;
+          const inDialog = Boolean(reorderBtn.closest('#AccOrderDetailDialog'));
+          const setDialogMsg = (text, kind = 'error') => {
+            if (!inDialog) return;
+            const msgEl = document.getElementById('OrdDialogMsg');
+            if (!msgEl) return;
+            msgEl.className = text
+              ? `nz-od__dialog-msg ${kind === 'success' ? 'nz-od__dialog-msg--success' : 'nz-od__dialog-msg--error'}`
+              : 'nz-od__dialog-msg';
+            msgEl.textContent = text;
+          };
+          setDialogMsg('');
           reorderBtn.disabled = true;
           reorderBtn.textContent = 'Adding items…';
           (async () => {
@@ -1684,9 +1782,9 @@
                 : { addedCount: 0, failedItems: [], totalCount: ord.items.length };
               if (result.addedCount > 0) {
                 if (result.failedItems.length > 0) {
-                  store.showToast?.(
-                    `Added ${result.addedCount} of ${result.totalCount} items to bag (${result.failedItems.length} unavailable).`
-                  );
+                  const partialMsg = `Added ${result.addedCount} of ${result.totalCount} items to bag (${result.failedItems.length} unavailable).`;
+                  setDialogMsg(partialMsg, 'success');
+                  store.showToast?.(partialMsg);
                   setTimeout(() => {
                     window.location.href = '{{ routes.cart_url }}';
                   }, 700);
@@ -1697,11 +1795,15 @@
               }
               reorderBtn.disabled = false;
               reorderBtn.textContent = origLabel;
-              store.showToast?.(`Sorry, items from Order ${esc(ord.id)} are currently unavailable.`);
+              const unavailMsg = `Sorry, items from Order ${ord.id} are currently unavailable.`;
+              setDialogMsg(unavailMsg, 'error');
+              store.showToast?.(unavailMsg);
             } catch {
               reorderBtn.disabled = false;
               reorderBtn.textContent = origLabel;
-              store.showToast?.('Could not reorder right now. Please try again.');
+              const errMsg = 'Could not reorder right now. Please try again.';
+              setDialogMsg(errMsg, 'error');
+              store.showToast?.(errMsg);
             }
           })();
         }
@@ -1736,6 +1838,8 @@
     window.addEventListener('nazar:ready', renderAccount);
     window.addEventListener('nazar:user-updated', renderAccount);
     window.addEventListener('update-dom', renderAccount);
+    window.addEventListener('account_access_token', renderAccount);
+    window.addEventListener('user-loggedin', renderAccount);
     window.addEventListener('nazar:orders-updated', renderAccount);
     window.addEventListener('nazar:addresses-updated', renderAccount);
     window.addEventListener('nazar:wishlist-updated', renderAccount);
@@ -3960,6 +4064,190 @@
     .nz-od__footer-actions > * {
       flex: 1 1 auto;
       text-align: center;
+    }
+  }
+
+  html.nz-od-open,
+  html.nz-od-open body {
+    overflow: hidden;
+  }
+
+  .nz-od-dialog {
+    margin: auto;
+    padding: 0;
+    border: 1px solid #e5e5e5;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #111111;
+    width: min(880px, calc(100vw - 32px));
+    max-width: 880px;
+    max-height: min(90vh, 860px);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
+    overflow: hidden;
+  }
+
+  .nz-od-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nz-od-dialog::backdrop {
+    background: rgba(17, 17, 17, 0.56);
+    backdrop-filter: blur(2px);
+  }
+
+  .nz-od-dialog__shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: min(90vh, 860px);
+    background: #ffffff;
+  }
+
+  .nz-od-dialog__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 24px;
+    border-bottom: 1px solid #ececec;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .nz-od__head-main {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .nz-od__title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .nz-od-dialog__close {
+    appearance: none;
+    background: transparent;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #111111;
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .nz-od-dialog__close:hover,
+  .nz-od-dialog__close:focus-visible {
+    background: #f5f5f5;
+    border-color: #111111;
+  }
+
+  .nz-od-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .nz-od-dialog__foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 24px;
+    border-top: 1px solid #ececec;
+    background: #fafafa;
+    flex-shrink: 0;
+  }
+
+  .nz-od__dialog-msg {
+    width: 100%;
+    font-size: 13px;
+    line-height: 1.45;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+  }
+
+  .nz-od__dialog-msg:empty {
+    display: none;
+  }
+
+  .nz-od__dialog-msg--error {
+    background: #fff5f5;
+    border-color: #f1c0c0;
+    color: #9b1c1c;
+  }
+
+  .nz-od__dialog-msg--success {
+    background: #f3faf5;
+    border-color: #b7dfc4;
+    color: #145a32;
+  }
+
+  .nz-od-dialog__foot-close {
+    margin-left: auto;
+  }
+
+  .nz-od__missing-addr {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #444444;
+  }
+
+  @media (max-width: 749px) {
+    .nz-od-dialog {
+      width: 100vw;
+      max-width: 100vw;
+      max-height: 92dvh;
+      margin: auto 0 0;
+      border-radius: 12px 12px 0 0;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+    }
+
+    .nz-od-dialog__shell {
+      max-height: 92dvh;
+    }
+
+    .nz-od-dialog__head {
+      padding: 16px;
+    }
+
+    .nz-od-dialog__body {
+      padding: 16px;
+    }
+
+    .nz-od-dialog__foot {
+      padding: 12px 16px;
+    }
+
+    .nz-od-dialog__foot > *:not(.nz-od__dialog-msg) {
+      flex: 1 1 auto;
+      text-align: center;
+      justify-content: center;
+    }
+
+    .nz-od-dialog__foot-close {
+      margin-left: 0;
     }
   }
 {% endstylesheet %}
