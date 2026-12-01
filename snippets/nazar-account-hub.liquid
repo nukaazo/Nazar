@@ -476,16 +476,26 @@
       return getAllOrders(store).find((o) => o.id === targetId || getOrderIdNorm(o.id) === targetNorm) || null;
     };
 
-    const isOrderAddressEditable = (ord) => {
+    const isOrderAddressEditable = (ord, store = window.NazarStore) => {
       if (!ord) return false;
+      if (typeof store?.isOrderBeforeShipping === 'function' && !store.isOrderBeforeShipping(ord)) {
+        return false;
+      }
+      const fInfo = getFulfillmentInfo(ord);
+      if (fInfo.step === -1 || fInfo.step >= 3 || fInfo.tracking.length > 0) return false;
       const statusStr = String(ord.status || '').toLowerCase();
-      const fulfillStr = String(ord.fulfillmentStatus || '').toUpperCase();
+      const fulfillStr = String(ord.fulfillmentStatus || '').toUpperCase().replace(/\s+/g, '_');
       return (
         !ord.cancelled &&
         !statusStr.includes('cancel') &&
+        !statusStr.includes('ship') &&
+        !statusStr.includes('partial') &&
         !statusStr.includes('deliver') &&
         statusStr !== 'fulfilled' &&
-        fulfillStr !== 'FULFILLED'
+        fulfillStr !== 'FULFILLED' &&
+        !fulfillStr.startsWith('PARTIAL') &&
+        fulfillStr !== 'SHIPPED' &&
+        fulfillStr !== 'DELIVERED'
       );
     };
 
@@ -647,7 +657,9 @@
       const count = items.reduce((n, it) => n + Number(it.qty || 1), 0) || ord.itemsCount || 1;
       const fInfo = getFulfillmentInfo(ord);
       const isCancelled = fInfo.step === -1;
-      const editableAddr = isOrderAddressEditable(ord);
+      const beforeShipping = isOrderAddressEditable(ord, store);
+      const editableAddr = beforeShipping;
+      const savedAddressesList = store.getAddresses ? store.getAddresses() : [];
       const effectiveAddr = store.getOrderEffectiveAddress ? store.getOrderEffectiveAddress(ord) : ord.address;
       const override = ord.addressOverride || store.getOrderAddressOverride?.(ord.id) || null;
       const addrLines = formatAddressParts(effectiveAddr);
@@ -788,14 +800,31 @@
         };
       })();
 
+      const quickPickHtml =
+        savedAddressesList.length > 0
+          ? `<div class="nz-od__quick-picks" role="group" aria-label="Use a saved address">
+              <span class="nz-od__quick-label">Fill from saved address:</span>
+              <div class="nz-od__quick-chips">
+                ${savedAddressesList
+                  .slice(0, 4)
+                  .map(
+                    (sa) =>
+                      `<button type="button" class="nz-od__quick-chip" data-od-fill-addr="${esc(sa.id)}">${esc(sa.label || 'Saved')} · ${esc(sa.pincode || '')}</button>`
+                  )
+                  .join('')}
+              </div>
+            </div>`
+          : '';
+
       const editorHtml =
         editableAddr && orderAddrEditorOpen
           ? `<div id="OrderChangeAddrPanel" class="nz-od__addr-editor">
               <div class="nz-od__addr-editor-head">
-                <h4>${effectiveAddr ? 'Change delivery address' : 'Add delivery address'}</h4>
+                <h4>${effectiveAddr ? 'Edit delivery address' : 'Add delivery address'}</h4>
                 <button type="button" class="nazar-acc__link-btn" data-od-toggle-addr="close">Close</button>
               </div>
-              <p class="nz-od__editor-hint">Update the details below. We will deliver this order to the new address.</p>
+              <p class="nz-od__editor-hint">Update the details below before shipping. This order will be dispatched to the updated address.</p>
+              ${quickPickHtml}
               <form id="OrderChangeAddrForm" class="nazar-acc__addr-form nz-od__addr-form" novalidate>
                 <div class="nazar-acc__fields">
                   <div class="nazar-acc__field nazar-acc__field--half">
@@ -888,14 +917,14 @@
               <h3 class="nz-ox-card__title">Delivery address ${override ? '<span class="nz-ox-pill">Updated</span>' : ''}</h3>
               ${
                 editableAddr && !orderAddrEditorOpen
-                  ? `<button type="button" class="nz-ox-btn" data-od-toggle-addr="open">${effectiveAddr ? 'Change' : 'Add address'}</button>`
+                  ? `<button type="button" class="nz-ox-btn" data-od-toggle-addr="open">${effectiveAddr ? 'Change address' : 'Add address'}</button>`
                   : ''
               }
             </div>
             <div class="nz-ox-addr">
               ${addrLines.length > 0 ? addrLines.join('') : missingAddressQuickHtml}
             </div>
-            ${!editableAddr && !isCancelled ? '<p class="nz-ox-note">This order has shipped, so the delivery address can no longer be changed.</p>' : ''}
+            ${!editableAddr && !isCancelled ? '<p class="nz-ox-note">This order has shipped, so delivery address edits and cancellation are no longer available.</p>' : ''}
             ${overrideNoticeHtml}
             ${editorHtml}
           </section>
@@ -928,7 +957,7 @@
         <div class="nz-od-dialog__foot nz-ox-foot"${editableAddr && orderAddrEditorOpen ? ' hidden' : ''}>
           <div id="OrdDialogMsg" class="nz-od__dialog-msg" role="status" aria-live="polite"></div>
           ${items.length > 0 ? `<button type="button" class="button nz-ox-foot__primary" data-acc-reorder="${esc(ord.id)}">Buy all again</button>` : ''}
-          ${!isCancelled && !ord.fromShopify ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
+          ${beforeShipping ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
         </div>
       `;
 
@@ -1047,11 +1076,14 @@
             </div>`
           )
           .join('');
+        const beforeShipping = isOrderAddressEditable(ord, store);
         const effectiveAddr = store.getOrderEffectiveAddress ? store.getOrderEffectiveAddress(ord) : ord.address;
         const addrText = store.formatOrderAddressLine ? store.formatOrderAddressLine(effectiveAddr) : '';
         const addrCell = addrText
           ? `${esc(addrText)}${ord.addressOverride ? ' <span class="nz-order__addr-tag">Updated</span>' : ''}`
-          : `<span class="nz-order__addr-missing"><button type="button" class="nazar-acc__link-btn" data-acc-order-detail="${esc(ord.id)}" data-open-change-addr="1">Add address</button></span>`;
+          : beforeShipping
+            ? `<span class="nz-order__addr-missing"><button type="button" class="nazar-acc__link-btn" data-acc-order-detail="${esc(ord.id)}" data-open-change-addr="1">Add address</button></span>`
+            : '<span class="nz-order__addr-missing">Not available</span>';
         return `
           <details class="nz-order${isCancelled ? ' is-cancelled' : ''}" data-order-id="${esc(ord.id)}" ${openOrders.has(ord.id) ? 'open' : ''}>
             <summary class="nz-order__summary">
@@ -1075,8 +1107,9 @@
               </dl>
               <div class="nz-order__actions">
                 <button type="button" class="nazar-acc__btn-outline" data-acc-order-detail="${esc(ord.id)}">Order Details</button>
+                ${beforeShipping ? `<button type="button" class="nazar-acc__btn-outline" data-acc-order-detail="${esc(ord.id)}" data-open-change-addr="1">Change address</button>` : ''}
                 ${items.length > 0 ? `<button type="button" class="nazar-acc__btn-outline" data-acc-reorder="${esc(ord.id)}">Reorder</button>` : ''}
-                ${!isCancelled && !ord.fromShopify ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
+                ${beforeShipping ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
               </div>
             </div>
           </details>`;
@@ -1725,6 +1758,28 @@
         return;
       }
 
+      const fillAddrBtn = event.target.closest('[data-od-fill-addr]');
+      if (fillAddrBtn) {
+        const saved = store.getAddresses?.().find((a) => a.id === fillAddrBtn.dataset.odFillAddr);
+        if (saved) {
+          const clean = (v) => cleanAddrInput(v);
+          const phoneDigits = String(saved.phone || '').replace(/\D/g, '').slice(-10);
+          const setVal = (id, v) => {
+            const el = document.getElementById(id);
+            if (el && v !== undefined) el.value = v;
+          };
+          setVal('OrdAddrName', clean(saved.name));
+          setVal('OrdAddrPhone', phoneDigits ? `+91 ${phoneDigits}` : '');
+          setVal('OrdAddrPin', clean(saved.pincode));
+          setVal('OrdAddrCity', clean(saved.city));
+          setVal('OrdAddrLine', clean(saved.address));
+          fillAddrBtn.closest('.nz-od__quick-chips')?.querySelectorAll('[data-od-fill-addr]').forEach((b) => {
+            b.classList.toggle('is-active', b === fillAddrBtn);
+          });
+        }
+        return;
+      }
+
       const resetAddrBtn = event.target.closest('[data-od-reset-addr]');
       if (resetAddrBtn) {
         const id = resetAddrBtn.dataset.odResetAddr;
@@ -1869,17 +1924,49 @@
 
       const cancelBtn = event.target.closest('[data-acc-cancel]');
       if (cancelBtn) {
+        if (cancelBtn.disabled) return;
         const id = cancelBtn.dataset.accCancel;
+        const ord = findOrderById(store, id);
+        if (!ord || !isOrderAddressEditable(ord, store)) {
+          store.showToast?.('Orders can only be cancelled before shipping.');
+          return;
+        }
         askConfirm({
           title: 'Cancel this order?',
-          text: `Order ${id} will be cancelled. This can’t be undone.`,
+          text: `Order ${id} will be cancelled before shipping. This can’t be undone.`,
           yes: 'Yes, cancel order',
           no: 'Keep order',
-        }).then((ok) => {
+        }).then(async (ok) => {
           if (!ok) return;
-          openOrders.add(id);
-          store.cancelOrder(id);
+          const origText = cancelBtn.textContent;
+          const inDialog = Boolean(cancelBtn.closest('#AccOrderDetailDialog'));
+          const msgEl = inDialog ? document.getElementById('OrdDialogMsg') : null;
+          if (msgEl) {
+            msgEl.className = 'nz-od__dialog-msg';
+            msgEl.textContent = '';
+          }
+          cancelBtn.disabled = true;
+          cancelBtn.textContent = 'Cancelling…';
+          const res = await store.cancelOrder(ord);
+          if (!res?.ok) {
+            cancelBtn.disabled = false;
+            cancelBtn.textContent = origText;
+            const errText = res?.error || 'Could not cancel order right now.';
+            if (msgEl) {
+              msgEl.className = 'nz-od__dialog-msg nz-od__dialog-msg--error';
+              msgEl.textContent = errText;
+            }
+            store.showToast?.(errText);
+            return;
+          }
+          openOrders.add(ord.id);
+          orderAddrEditorOpen = false;
           renderOrders(store);
+          if (inDialog && detailDialog?.open && selectedOrderId && getOrderIdNorm(selectedOrderId) === getOrderIdNorm(ord.id)) {
+            const refreshed = findOrderById(store, ord.id) || res.order || { ...ord, cancelled: true, status: 'Cancelled' };
+            renderOrderDetail(store, refreshed, { force: true });
+          }
+          store.showToast?.(`Order ${ord.id} cancelled`);
         });
         return;
       }
@@ -4155,6 +4242,43 @@
     font-size: 13px;
     color: var(--acc-muted);
     line-height: 1.45;
+  }
+
+  .nz-od__quick-picks {
+    margin-bottom: 12px;
+  }
+
+  .nz-od__quick-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--acc-muted);
+    margin-bottom: 6px;
+  }
+
+  .nz-od__quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .nz-od__quick-chip {
+    appearance: none;
+    background: #fff;
+    border: 1px solid #d9d9d9;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--acc-ink);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .nz-od__quick-chip:hover,
+  .nz-od__quick-chip.is-active {
+    border-color: var(--acc-ink);
+    background: #f5f5f5;
   }
 
   .nazar-acc__addr-form {
