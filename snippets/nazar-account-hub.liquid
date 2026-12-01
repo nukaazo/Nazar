@@ -734,7 +734,11 @@
 
       const missingAddressQuickHtml =
         addrLines.length === 0
-          ? '<div class="nz-od__missing-addr"><p class="nz-od__empty-note">No delivery address recorded for this order.</p></div>'
+          ? `<div class="nz-od__missing-addr"><p class="nz-od__empty-note">${
+              !ord.detailLoaded && store?.fetchOrderDetails && (ord.rawId || ord.orderNumber)
+                ? 'Loading delivery address…'
+                : 'No delivery address recorded for this order.'
+            }</p></div>`
           : '';
 
       const whatsappDigits = String(SUPPORT_WHATSAPP || '').replace(/\D/g, '');
@@ -1516,6 +1520,13 @@
       updateOrderQueryUrl(selectedOrderId, { push: pushHistory });
       const ord = findOrderById(store, selectedOrderId);
       renderOrderDetail(store, ord, { force: true });
+      if (ord && !ord.detailLoaded && !ord.address && store.fetchOrderDetails) {
+        store.fetchOrderDetails(ord).then((updated) => {
+          if (updated && selectedOrderId && getOrderIdNorm(selectedOrderId) === getOrderIdNorm(updated.id) && detailDialog?.open) {
+            renderOrderDetail(store, updated, { force: true });
+          }
+        });
+      }
       if (orderAddrEditorOpen) {
         requestAnimationFrame(() => {
           const panel = document.getElementById('OrderChangeAddrPanel');

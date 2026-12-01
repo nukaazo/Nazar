@@ -374,7 +374,7 @@ const looksLikeAddress = (obj) =>
     obj &&
       typeof obj === 'object' &&
       !Array.isArray(obj) &&
-      ['address1', 'line1', 'address_line1', 'address_line_1', 'addressLine1', 'street', 'address', 'line'].some(
+      ['address1', 'address2', 'line1', 'address_line1', 'address_line_1', 'addressLine1', 'street', 'address', 'line'].some(
         (k) => typeof obj[k] === 'string' && obj[k].trim()
       ) &&
       ['zip', 'pincode', 'postalCode', 'postal_code', 'pin', 'zipcode', 'city'].some(
@@ -649,6 +649,9 @@ const getStorefrontEndpointContext = () => {
   const sfToken = cleanFieldValue(window.__NAZAR_STOREFRONT_TOKEN__ || '');
   const acsTkn = readKwikValue('acs_tkn');
   if (!sfToken || !acsTkn) return null;
+  // KwikPass stores an encrypted GoKwik token (JWE, dot-separated) here, not a Shopify
+  // customer access token. Shopify Storefront API rejects it, so skip Storefront calls.
+  if (decodeURIComponent(acsTkn).includes('.')) return null;
   const root = (window.Shopify?.routes?.root || '/').replace(/\/+$/, '');
   return {
     sfToken,
@@ -997,6 +1000,185 @@ const syncAddressViaClassic = async (action, addr, beforeList = []) => {
     return { ok: false, reason: 'network' };
   }
 };
+
+const kpOrderDetailPromises = new Map();
+
+const normalizeCustomerOrderNode = (node, currentUser = null) => {
+  if (!node || typeof node !== 'object') return null;
+  const rawItems = Array.isArray(node.lineItems?.edges)
+    ? node.lineItems.edges.map((e) => e?.node || e)
+    : Array.isArray(node.lineItems)
+      ? node.lineItems.map((e) => e?.node || e)
+      : [];
+  const items = rawItems
+    .filter(Boolean)
+    .map((li) => {
+      const variant = li?.variant || null;
+      const prod = variant?.product || li?.product || null;
+      const imgEdge = prod?.images?.edges?.[0]?.node?.url || prod?.images?.edges?.[0]?.url || prod?.featuredImage?.url;
+      const qty = Math.max(1, Number(li?.quantity || li?.qty || 1));
+      const origLineRaw = Number(li?.originalTotalPrice?.amount ?? li?.original_total_price ?? 0);
+      const discLineRaw = Number(
+        li?.discountedTotalPrice?.amount ?? li?.discounted_total_price ?? li?.finalLinePrice?.amount ?? 0
+      );
+      const unitVarRaw = Number(variant?.price?.amount ?? variant?.price ?? li?.price?.amount ?? li?.price ?? 0);
+      const lineTotal = discLineRaw || origLineRaw || (unitVarRaw ? unitVarRaw * qty : 0);
+      const originalLineTotal = origLineRaw || (unitVarRaw ? unitVarRaw * qty : lineTotal);
+      const price =
+        discLineRaw && qty
+          ? Math.round((discLineRaw / qty) * 100) / 100
+          : unitVarRaw || (lineTotal && qty ? Math.round((lineTotal / qty) * 100) / 100 : 0);
+      const originalPrice =
+        origLineRaw && qty ? Math.round((origLineRaw / qty) * 100) / 100 : unitVarRaw || price;
+      const slug = cleanFieldValue(prod?.handle || li?.product?.handle || li?.handle || '');
+      const variantId = extractNumericId(variant?.id || li?.variantId || li?.variant_id || '');
+      const productId = extractNumericId(prod?.id || li?.productId || li?.product_id || '');
+      const rawOpt = cleanFieldValue(variant?.title || li?.variantTitle || li?.variant_title || '');
+      const option = rawOpt && !/^default title$/i.test(rawOpt) ? rawOpt : '';
+      const rawUrl = slug ? `/products/${slug}` : cleanFieldValue(prod?.onlineStoreUrl || li?.url) || '/collections/all';
+      return {
+        variantId,
+        productId,
+        slug,
+        title: cleanFieldValue(prod?.title || li?.title || rawOpt) || 'Saree',
+        sku: cleanFieldValue(variant?.sku || li?.sku || ''),
+        qty,
+        price,
+        originalPrice,
+        lineTotal,
+        originalLineTotal,
+        option,
+        image: variant?.image?.url || li?.image?.url || li?.image || imgEdge || '',
+        url: rawUrl,
+      };
+    });
+
+  const itemsSum = items.reduce(
+    (sum, it) => sum + Number(it.lineTotal || Number(it.price || 0) * Number(it.qty || 1)),
+    0
+  );
+  const subtotal =
+    Number(
+      node.currentSubtotalPrice?.amount ??
+        node.subtotalPrice?.amount ??
+        node.subtotalPriceV2?.amount ??
+        0
+    ) || itemsSum;
+  const shipping = Number(
+    node.totalShippingPrice?.amount ?? node.totalShippingPriceV2?.amount ?? node.shippingPrice?.amount ?? 0
+  );
+  const tax = Number(node.totalTax?.amount ?? node.totalTaxV2?.amount ?? 0);
+  const total =
+    Number(
+      node.currentTotalPrice?.amount ?? node.totalPrice?.amount ?? node.totalPriceV2?.amount ?? 0
+    ) || Math.max(0, subtotal + shipping + tax);
+  const explicitDiscount = Number(node.totalDiscounts?.amount ?? node.totalDiscountsV2?.amount ?? 0);
+  const discount = explicitDiscount || Math.max(0, Math.round((subtotal + shipping + tax - total) * 100) / 100);
+  const refunded = Number(node.totalRefunded?.amount ?? node.totalRefundedV2?.amount ?? 0);
+
+  const discEdges = Array.isArray(node.discountApplications?.edges)
+    ? node.discountApplications.edges.map((e) => e?.node || e)
+    : Array.isArray(node.discountApplications)
+      ? node.discountApplications
+      : [];
+  const discounts = discEdges
+    .map((d) => ({
+      title: cleanFieldValue(d?.code || d?.title || d?.description || 'Discount'),
+      amount: Number(d?.value?.amount ?? d?.amount ?? 0),
+    }))
+    .filter((d) => d.title);
+
+  const fulfillRaw = Array.isArray(node.successfulFulfillments)
+    ? node.successfulFulfillments
+    : Array.isArray(node.fulfillments)
+      ? node.fulfillments
+      : [];
+  const fulfillments = fulfillRaw
+    .map((f) => {
+      const tInfo = Array.isArray(f?.trackingInfo) ? f.trackingInfo[0] : f?.trackingInfo || f;
+      const company = cleanFieldValue(f?.trackingCompany || tInfo?.company || '');
+      const number = cleanFieldValue(tInfo?.number || f?.trackingNumber || '');
+      const url = cleanFieldValue(tInfo?.url || f?.trackingUrl || '');
+      if (!company && !number && !url) return null;
+      return { company, number, url };
+    })
+    .filter(Boolean);
+
+  const cancelled = Boolean(
+    node.canceledAt ||
+      node.cancelledAt ||
+      node.cancelled ||
+      String(node.status || node.fulfillmentStatus || '').toUpperCase() === 'CANCELLED'
+  );
+  const { date, dateTime } = formatOrderDateParts(
+    node.processedAt || node.createdAt || node.created_at || node.orderDate || node.date
+  );
+  const financialStatus = formatOrderStatus(node.financialStatus || node.financial_status || '', false);
+  const gateways = Array.isArray(node.paymentGatewayNames)
+    ? node.paymentGatewayNames.map((g) => cleanFieldValue(g)).filter(Boolean).join(', ')
+    : cleanFieldValue(node.paymentMethod || node.paymentMode || '');
+  const payParts = [gateways, financialStatus && financialStatus !== 'Confirmed' ? financialStatus : ''].filter(Boolean);
+  const address =
+    normalizeOrderAddress(findOrderShippingAddress(node)) ||
+    normalizeOrderAddress(node.billingAddress || node.billing_address);
+  const billingAddress = normalizeOrderAddress(node.billingAddress || node.billing_address);
+  const statusRaw = node.fulfillmentStatus || node.fulfillment_status || node.status || 'Confirmed';
+
+  return {
+    id: String(node.name || node.orderNumber || node.id || ''),
+    orderNumber: String(node.orderNumber || normalizeOrderId(node.name || node.id || '')),
+    rawId: String(node.id || ''),
+    fromShopify: true,
+    date: date || 'Recent',
+    dateTime,
+    cancelled,
+    cancelReason: cleanFieldValue(node.cancelReason || node.cancel_reason || ''),
+    status: formatOrderStatus(statusRaw, cancelled),
+    fulfillmentStatus: cleanFieldValue(node.fulfillmentStatus || node.fulfillment_status || ''),
+    financialStatus: financialStatus !== 'Confirmed' ? financialStatus : '',
+    pay: payParts.length > 0 ? payParts.join(' · ') : 'Online / COD',
+    subtotal,
+    shipping,
+    shippingMethod: cleanFieldValue(node.shippingLine?.title || ''),
+    tax,
+    discount,
+    discounts,
+    total,
+    refunded,
+    email: cleanFieldValue(node.email || node.customer?.email || currentUser?.email || ''),
+    phone: cleanFieldValue(node.phone || address?.phone || (currentUser?.phone ? `+91 ${currentUser.phone}` : '')),
+    note: cleanFieldValue(node.note || ''),
+    address,
+    billingAddress,
+    fulfillments,
+    itemsCount: items.reduce((s, it) => s + Number(it.qty || 1), 0) || 1,
+    items,
+    shopifyOrderUrl: cleanFieldValue(node.statusUrl || node.customerUrl || node.orderStatusUrl || ''),
+  };
+};
+
+const mergeCustomerOrderRecords = (prev, incoming) => ({
+  ...incoming,
+  ...prev,
+  rawId: prev.rawId || incoming.rawId || '',
+  detailLoaded: Boolean(prev.detailLoaded || incoming.detailLoaded),
+  date: prev.date && prev.date !== 'Recent' ? prev.date : incoming.date,
+  dateTime: prev.dateTime || incoming.dateTime,
+  address: prev.address || incoming.address || null,
+  billingAddress: prev.billingAddress || incoming.billingAddress || null,
+  email: prev.email || incoming.email || '',
+  phone: prev.phone || incoming.phone || '',
+  note: prev.note || incoming.note || '',
+  subtotal: prev.subtotal || incoming.subtotal || 0,
+  shipping: prev.shipping || incoming.shipping || 0,
+  shippingMethod: prev.shippingMethod || incoming.shippingMethod || '',
+  tax: prev.tax || incoming.tax || 0,
+  discount: prev.discount || incoming.discount || 0,
+  discounts: prev.discounts?.length ? prev.discounts : incoming.discounts || [],
+  fulfillments: prev.fulfillments?.length ? prev.fulfillments : incoming.fulfillments || [],
+  shopifyOrderUrl: prev.shopifyOrderUrl || incoming.shopifyOrderUrl || '',
+  items: prev.items?.length ? prev.items : incoming.items || [],
+});
 
 const resolveRemoteAddressId = (addr) => {
   if (!addr) return '';
@@ -2129,26 +2311,8 @@ const NazarStore = {
         byNormId.set(key, { ...incoming });
         return;
       }
-      byNormId.set(key, {
-        ...incoming,
-        ...prev,
-        date: prev.date && prev.date !== 'Recent' ? prev.date : incoming.date,
-        dateTime: prev.dateTime || incoming.dateTime,
-        address: prev.address || incoming.address || null,
-        billingAddress: prev.billingAddress || incoming.billingAddress || null,
-        email: prev.email || incoming.email || '',
-        phone: prev.phone || incoming.phone || '',
-        note: prev.note || incoming.note || '',
-        subtotal: prev.subtotal || incoming.subtotal || 0,
-        shipping: prev.shipping || incoming.shipping || 0,
-        shippingMethod: prev.shippingMethod || incoming.shippingMethod || '',
-        tax: prev.tax || incoming.tax || 0,
-        discount: prev.discount || incoming.discount || 0,
-        discounts: prev.discounts?.length ? prev.discounts : incoming.discounts || [],
-        fulfillments: prev.fulfillments?.length ? prev.fulfillments : incoming.fulfillments || [],
-        shopifyOrderUrl: prev.shopifyOrderUrl || incoming.shopifyOrderUrl || '',
-        items: prev.items?.length ? prev.items : incoming.items || [],
-      });
+      const nextMerged = mergeCustomerOrderRecords(prev, incoming);
+      byNormId.set(key, nextMerged);
     };
 
     liquidOrders.forEach(mergeOrder);
@@ -2158,6 +2322,95 @@ const NazarStore = {
       const override = this.getOrderAddressOverride(ord.id);
       return override ? { ...ord, addressOverride: override } : ord;
     });
+  },
+
+  async fetchOrderDetails(ordOrId, { force = false } = {}) {
+    const idKey = normalizeOrderId(
+      typeof ordOrId === 'string' ? ordOrId : ordOrId?.id || ordOrId?.orderNumber || ordOrId?.rawId || ''
+    );
+    const lookupList = this.getShopifyOrders();
+    const target =
+      (typeof ordOrId === 'object' && ordOrId) ||
+      lookupList.find((o) => normalizeOrderId(o.id) === idKey || normalizeOrderId(o.orderNumber) === idKey) ||
+      null;
+    const rawId = cleanFieldValue(target?.rawId || target?.orderNumber || (typeof ordOrId === 'string' ? ordOrId : ''));
+    if (!force && target?.detailLoaded && target?.address) return target;
+    if (!rawId) {
+      if (target) target.detailLoaded = true;
+      return target;
+    }
+
+    const promiseKey = normalizeOrderId(target?.id || rawId) || rawId;
+    if (!force && kpOrderDetailPromises.has(promiseKey)) {
+      return kpOrderDetailPromises.get(promiseKey);
+    }
+
+    const run = (async () => {
+      const auth = await resolveKwikPassRequestAuth();
+      if (!auth?.headers) return target;
+
+      const numericRaw = extractNumericId(rawId);
+      const candidates = [rawId, numericRaw, target?.orderNumber, target?.id].filter(
+        (v, idx, arr) => v && arr.indexOf(v) === idx
+      );
+
+      let detailNode = null;
+      for (const candidateId of candidates) {
+        try {
+          const res = await fetch(
+            `https://gkx.gokwik.co/kp/api/v1/customer/order?orderId=${encodeURIComponent(candidateId)}`,
+            { method: 'GET', headers: auth.headers }
+          );
+          if (!res.ok) continue;
+          const json = await res.json().catch(() => null);
+          const node = json?.data?.order || json?.data;
+          if (node && typeof node === 'object') {
+            detailNode = node;
+            break;
+          }
+        } catch {}
+      }
+
+      if (!detailNode) {
+        if (target) target.detailLoaded = true;
+        return target;
+      }
+
+      window.__NAZAR_RAW_ORDER_DETAILS__ = {
+        ...(window.__NAZAR_RAW_ORDER_DETAILS__ || {}),
+        [promiseKey]: detailNode,
+      };
+      const normalizedDetail = normalizeCustomerOrderNode(detailNode, this.getUser());
+      if (!normalizedDetail) {
+        if (target) target.detailLoaded = true;
+        return target;
+      }
+      normalizedDetail.detailLoaded = true;
+
+      let updatedOrder = null;
+      const idx = kpCachedOrders.findIndex(
+        (o) => normalizeOrderId(o.id) === normalizeOrderId(normalizedDetail.id) || (o.rawId && o.rawId === rawId)
+      );
+      if (idx !== -1) {
+        // Detail payload fills richer fields over empty list fields while preserving list identity/items fallback.
+        const merged = mergeCustomerOrderRecords(normalizedDetail, kpCachedOrders[idx]);
+        merged.detailLoaded = true;
+        kpCachedOrders[idx] = merged;
+        updatedOrder = merged;
+      } else {
+        updatedOrder = target ? mergeCustomerOrderRecords(normalizedDetail, target) : normalizedDetail;
+        updatedOrder.detailLoaded = true;
+        kpCachedOrders.push(updatedOrder);
+      }
+
+      window.dispatchEvent(new CustomEvent('nazar:orders-updated', { detail: kpCachedOrders }));
+      return this.getShopifyOrders().find((o) => normalizeOrderId(o.id) === normalizeOrderId(updatedOrder.id)) || updatedOrder;
+    })().finally(() => {
+      kpOrderDetailPromises.delete(promiseKey);
+    });
+
+    kpOrderDetailPromises.set(promiseKey, run);
+    return run;
   },
 
   async syncKwikPassBackend({ force = false, includeOrders = false } = {}) {
@@ -2261,7 +2514,8 @@ const NazarStore = {
       const latestAccessToken = readKwikValue('ELRTOKEN') || readKwikValue('KWIKUSERTOKEN') || accessToken;
       const ordersTokenKey = `${latestAccessToken || sessionToken}|${latestAcsTkn || ''}`;
       let remoteReadReady = kpAddrsLoaded;
-      if (latestAcsTkn && window.__NAZAR_STOREFRONT_TOKEN__) {
+      const sfCtx = getStorefrontEndpointContext();
+      if (latestAcsTkn && sfCtx) {
         const sfAddrData = await fetchStorefrontCustomerAddresses().catch(() => null);
         if (sfAddrData?.items?.length) {
           this.mergeRemoteAddresses(sfAddrData.items);
@@ -2272,12 +2526,12 @@ const NazarStore = {
       if (remoteReadReady) {
         await this.pushLocalOnlyAddresses().catch(() => null);
       }
-      if (includeOrders && latestAcsTkn && (latestAccessToken || window.__NAZAR_STOREFRONT_TOKEN__) && (force || kpLastOrdersToken !== ordersTokenKey)) {
+      if (includeOrders && (latestAccessToken || sfCtx) && (force || kpLastOrdersToken !== ordersTokenKey)) {
         if (!kpOrdersSyncPromise) {
           kpOrdersSyncPromise = (async () => {
             try {
               let rawList = null;
-              const sfToken = cleanFieldValue(window.__NAZAR_STOREFRONT_TOKEN__ || '');
+              const sfToken = sfCtx ? cleanFieldValue(sfCtx.sfToken || '') : '';
               if (sfToken) {
                 try {
                   const root = (window.Shopify?.routes?.root || '/').replace(/\/+$/, '');
@@ -2337,15 +2591,7 @@ const NazarStore = {
                 const res = await fetch('https://gkx.gokwik.co/kp/api/v1/customer/orders', {
                   method: 'GET',
                   headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'gk-access-token': latestAccessToken,
-                    'kp-request-id': reqId,
-                    'kp-merchant-id': mid,
-                    'gk-merchant-id': mid,
-                    'X-Shopify-Customer-Access-Token': latestAcsTkn,
-                    'kp-integration-type': 'PLUGIN',
-                    'gk-platform': 'shopify',
+                    ...buildKwikPassHeaders({ accessToken: latestAccessToken, reqId, mid, acsTkn: latestAcsTkn }),
                     first: '20',
                   },
                 });
@@ -2363,161 +2609,18 @@ const NazarStore = {
               // Raw payload, for diagnosing missing fields from DevTools: window.__NAZAR_RAW_ORDERS__
               window.__NAZAR_RAW_ORDERS__ = rawList;
 
+              const currentUser = this.getUser();
               kpCachedOrders = rawList
-                .map((node) => {
-                  if (!node || typeof node !== 'object') return null;
-                  const rawItems = Array.isArray(node.lineItems?.edges)
-                    ? node.lineItems.edges.map((e) => e?.node || e)
-                    : Array.isArray(node.lineItems)
-                      ? node.lineItems.map((e) => e?.node || e)
-                      : [];
-                  const items = rawItems
-                    .filter(Boolean)
-                    .map((li) => {
-                      const variant = li?.variant || null;
-                      const prod = variant?.product || li?.product || null;
-                      const imgEdge = prod?.images?.edges?.[0]?.node?.url || prod?.images?.edges?.[0]?.url || prod?.featuredImage?.url;
-                      const qty = Math.max(1, Number(li?.quantity || li?.qty || 1));
-                      const origLineRaw = Number(li?.originalTotalPrice?.amount ?? li?.original_total_price ?? 0);
-                      const discLineRaw = Number(
-                        li?.discountedTotalPrice?.amount ?? li?.discounted_total_price ?? li?.finalLinePrice?.amount ?? 0
-                      );
-                      const unitVarRaw = Number(variant?.price?.amount ?? variant?.price ?? li?.price?.amount ?? li?.price ?? 0);
-                      const lineTotal = discLineRaw || origLineRaw || (unitVarRaw ? unitVarRaw * qty : 0);
-                      const originalLineTotal = origLineRaw || (unitVarRaw ? unitVarRaw * qty : lineTotal);
-                      const price =
-                        discLineRaw && qty
-                          ? Math.round((discLineRaw / qty) * 100) / 100
-                          : unitVarRaw || (lineTotal && qty ? Math.round((lineTotal / qty) * 100) / 100 : 0);
-                      const originalPrice =
-                        origLineRaw && qty ? Math.round((origLineRaw / qty) * 100) / 100 : unitVarRaw || price;
-                      const slug = cleanFieldValue(prod?.handle || li?.product?.handle || li?.handle || '');
-                      const variantId = extractNumericId(variant?.id || li?.variantId || li?.variant_id || '');
-                      const productId = extractNumericId(prod?.id || li?.productId || li?.product_id || '');
-                      const rawOpt = cleanFieldValue(variant?.title || li?.variantTitle || li?.variant_title || '');
-                      const option = rawOpt && !/^default title$/i.test(rawOpt) ? rawOpt : '';
-                      const rawUrl = slug ? `/products/${slug}` : cleanFieldValue(prod?.onlineStoreUrl || li?.url) || '/collections/all';
-                      return {
-                        variantId,
-                        productId,
-                        slug,
-                        title: cleanFieldValue(prod?.title || li?.title || rawOpt) || 'Saree',
-                        sku: cleanFieldValue(variant?.sku || li?.sku || ''),
-                        qty,
-                        price,
-                        originalPrice,
-                        lineTotal,
-                        originalLineTotal,
-                        option,
-                        image: variant?.image?.url || li?.image?.url || li?.image || imgEdge || '',
-                        url: rawUrl,
-                      };
-                    });
-
-                  const itemsSum = items.reduce(
-                    (sum, it) => sum + Number(it.lineTotal || Number(it.price || 0) * Number(it.qty || 1)),
-                    0
-                  );
-                  const subtotal =
-                    Number(
-                      node.currentSubtotalPrice?.amount ??
-                        node.subtotalPrice?.amount ??
-                        node.subtotalPriceV2?.amount ??
-                        0
-                    ) || itemsSum;
-                  const shipping = Number(
-                    node.totalShippingPrice?.amount ?? node.totalShippingPriceV2?.amount ?? node.shippingPrice?.amount ?? 0
-                  );
-                  const tax = Number(node.totalTax?.amount ?? node.totalTaxV2?.amount ?? 0);
-                  const total =
-                    Number(
-                      node.currentTotalPrice?.amount ?? node.totalPrice?.amount ?? node.totalPriceV2?.amount ?? 0
-                    ) || Math.max(0, subtotal + shipping + tax);
-                  const explicitDiscount = Number(node.totalDiscounts?.amount ?? node.totalDiscountsV2?.amount ?? 0);
-                  const discount = explicitDiscount || Math.max(0, Math.round((subtotal + shipping + tax - total) * 100) / 100);
-                  const refunded = Number(node.totalRefunded?.amount ?? node.totalRefundedV2?.amount ?? 0);
-
-                  const discEdges = Array.isArray(node.discountApplications?.edges)
-                    ? node.discountApplications.edges.map((e) => e?.node || e)
-                    : Array.isArray(node.discountApplications)
-                      ? node.discountApplications
-                      : [];
-                  const discounts = discEdges
-                    .map((d) => ({
-                      title: cleanFieldValue(d?.code || d?.title || d?.description || 'Discount'),
-                      amount: Number(d?.value?.amount ?? d?.amount ?? 0),
-                    }))
-                    .filter((d) => d.title);
-
-                  const fulfillRaw = Array.isArray(node.successfulFulfillments)
-                    ? node.successfulFulfillments
-                    : Array.isArray(node.fulfillments)
-                      ? node.fulfillments
-                      : [];
-                  const fulfillments = fulfillRaw
-                    .map((f) => {
-                      const tInfo = Array.isArray(f?.trackingInfo) ? f.trackingInfo[0] : f?.trackingInfo || f;
-                      const company = cleanFieldValue(f?.trackingCompany || tInfo?.company || '');
-                      const number = cleanFieldValue(tInfo?.number || f?.trackingNumber || '');
-                      const url = cleanFieldValue(tInfo?.url || f?.trackingUrl || '');
-                      if (!company && !number && !url) return null;
-                      return { company, number, url };
-                    })
-                    .filter(Boolean);
-
-                  const cancelled = Boolean(
-                    node.canceledAt ||
-                      node.cancelledAt ||
-                      node.cancelled ||
-                      String(node.status || node.fulfillmentStatus || '').toUpperCase() === 'CANCELLED'
-                  );
-                  const { date, dateTime } = formatOrderDateParts(
-                    node.processedAt || node.createdAt || node.created_at || node.orderDate || node.date
-                  );
-                  const financialStatus = formatOrderStatus(node.financialStatus || node.financial_status || '', false);
-                  const gateways = Array.isArray(node.paymentGatewayNames)
-                    ? node.paymentGatewayNames.map((g) => cleanFieldValue(g)).filter(Boolean).join(', ')
-                    : cleanFieldValue(node.paymentMethod || node.paymentMode || '');
-                  const payParts = [gateways, financialStatus && financialStatus !== 'Confirmed' ? financialStatus : ''].filter(Boolean);
-                  const address = normalizeOrderAddress(findOrderShippingAddress(node));
-                  const billingAddress = normalizeOrderAddress(node.billingAddress || node.billing_address);
-                  const currentUser = this.getUser();
-                  const statusRaw = node.fulfillmentStatus || node.fulfillment_status || node.status || 'Confirmed';
-
-                  return {
-                    id: String(node.name || node.orderNumber || node.id || ''),
-                    orderNumber: String(node.orderNumber || normalizeOrderId(node.name || node.id || '')),
-                    rawId: String(node.id || ''),
-                    fromShopify: true,
-                    date: date || 'Recent',
-                    dateTime,
-                    cancelled,
-                    cancelReason: cleanFieldValue(node.cancelReason || node.cancel_reason || ''),
-                    status: formatOrderStatus(statusRaw, cancelled),
-                    fulfillmentStatus: cleanFieldValue(node.fulfillmentStatus || node.fulfillment_status || ''),
-                    financialStatus: financialStatus !== 'Confirmed' ? financialStatus : '',
-                    pay: payParts.length > 0 ? payParts.join(' · ') : 'Online / COD',
-                    subtotal,
-                    shipping,
-                    shippingMethod: cleanFieldValue(node.shippingLine?.title || ''),
-                    tax,
-                    discount,
-                    discounts,
-                    total,
-                    refunded,
-                    email: cleanFieldValue(node.email || node.customer?.email || currentUser?.email || ''),
-                    phone: cleanFieldValue(node.phone || address?.phone || (currentUser?.phone ? `+91 ${currentUser.phone}` : '')),
-                    note: cleanFieldValue(node.note || ''),
-                    address,
-                    billingAddress,
-                    fulfillments,
-                    itemsCount: items.reduce((s, it) => s + Number(it.qty || 1), 0) || 1,
-                    items,
-                    shopifyOrderUrl: cleanFieldValue(node.statusUrl || node.customerUrl || node.orderStatusUrl || ''),
-                  };
-                })
+                .map((node) => normalizeCustomerOrderNode(node, currentUser))
                 .filter(Boolean);
               kpLastOrdersToken = ordersTokenKey;
+
+              const missingAddressOrders = kpCachedOrders
+                .filter((o) => !o.address && (o.rawId || o.orderNumber))
+                .slice(0, 5);
+              if (missingAddressOrders.length > 0) {
+                void Promise.allSettled(missingAddressOrders.map((o) => this.fetchOrderDetails(o)));
+              }
               return kpCachedOrders;
             } catch {
               return [];
