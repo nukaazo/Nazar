@@ -6,11 +6,17 @@
  * or related systems. Please exercise caution as any changes
  * made to this file may be overwritten.
  * ------------------------------------------------------------
- */{
+ */
+{
   "sections": {
     "account_hub": {
       "type": "account-page",
-      "settings": {}
+      "settings": {
+        "storefront_access_token": "0607944e349caaa20b2a637cb1ee0cbe",
+        "order_address_webhook_url": "",
+        "support_email": "",
+        "support_whatsapp": ""
+      }
     }
   },
   "order": [
