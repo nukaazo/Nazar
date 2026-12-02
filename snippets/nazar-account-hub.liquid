@@ -554,7 +554,7 @@
           tracking,
         };
       }
-      if (status.includes('deliver') || fulfill === 'DELIVERED') {
+      if (ord?.delivered === true || status.includes('deliver') || fulfill === 'DELIVERED') {
         return { step: 4, tone: 'done', label: 'Delivered', desc: 'Your order has been delivered. Enjoy your saree!', tracking };
       }
       if (fulfill === 'FULFILLED' || status === 'fulfilled' || status.includes('ship') || tracking.length > 0) {

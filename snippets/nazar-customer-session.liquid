@@ -55,6 +55,16 @@
         cancelReason: {{ ord.cancel_reason_label | json }},
         status: {% if ord.cancelled %}'Cancelled'{% else %}{{ ord.fulfillment_status_label | default: ord.financial_status_label | default: 'Confirmed' | json }}{% endif %},
         fulfillmentStatus: {{ ord.fulfillment_status | json }},
+        {%- comment -%}
+          Shopify exposes no "delivered" state to Liquid or the Storefront API (order-level status stays
+          "fulfilled"). A Shopify Flow adds the "delivered" tag when a fulfillment is marked delivered.
+        {%- endcomment -%}
+        {%- assign ord_delivered = false -%}
+        {%- for tag in ord.tags -%}
+          {%- assign tag_lc = tag | downcase | strip -%}
+          {%- if tag_lc == 'delivered' -%}{%- assign ord_delivered = true -%}{%- endif -%}
+        {%- endfor -%}
+        delivered: {{ ord_delivered | json }},
         financialStatus: {{ ord.financial_status_label | json }},
         pay: {{ first_tx.gateway_display_name | default: ord.financial_status_label | default: 'Shopify Checkout' | json }},
         subtotal: {{ ord.subtotal_price | divided_by: 100.0 | round: 2 | json }},
