@@ -1133,6 +1133,8 @@ const normalizeCustomerOrderNode = (node, currentUser = null) => {
   const delivered =
     !cancelled &&
     (tagList.some(isDeliveredValue) ||
+      // Storefront API can't read tags; Flow also sets order metafield custom.delivery_status = "delivered".
+      isDeliveredValue(node.deliveryStatus?.value ?? node.deliveryStatus) ||
       fulfillRaw.some(
         (f) =>
           isDeliveredValue(f?.latestShipmentStatus) ||
@@ -2635,6 +2637,7 @@ const NazarStore = {
                                 shippingAddress { name firstName lastName address1 address2 city province provinceCode zip country phone }
                                 billingAddress { name firstName lastName address1 address2 city province provinceCode zip country phone }
                                 successfulFulfillments(first: 5) { trackingCompany trackingInfo(first: 5) { number url } }
+                                deliveryStatus: metafield(namespace: "custom", key: "delivery_status") { value }
                                 discountApplications(first: 5) { edges { node { ... on DiscountCodeApplication { code } } } }
                                 lineItems(first: 25) {
                                   edges {
