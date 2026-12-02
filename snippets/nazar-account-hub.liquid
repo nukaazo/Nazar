@@ -425,6 +425,9 @@
       returnCheckoutLink.href = explicitReturnTo;
     }
 
+    // Customer-side order address edits are disabled: they only saved to the browser and never updated
+    // the Shopify order. Set to true (with a working order_address_webhook_url backend) to re-enable.
+    const ORDER_ADDR_EDIT_ENABLED = false;
     const ORDER_ADDR_WEBHOOK = {{ order_address_webhook_url | json }};
     const SUPPORT_EMAIL = {{ support_email | json }};
     const SUPPORT_WHATSAPP = {{ support_whatsapp | json }};
@@ -664,10 +667,10 @@
       const fInfo = getFulfillmentInfo(ord);
       const isCancelled = fInfo.step === -1;
       const beforeShipping = isOrderAddressEditable(ord, store);
-      const editableAddr = beforeShipping;
+      const editableAddr = ORDER_ADDR_EDIT_ENABLED && beforeShipping;
       const savedAddressesList = store.getAddresses ? store.getAddresses() : [];
-      const effectiveAddr = store.getOrderEffectiveAddress ? store.getOrderEffectiveAddress(ord) : ord.address;
-      const override = ord.addressOverride || store.getOrderAddressOverride?.(ord.id) || null;
+      const effectiveAddr = ORDER_ADDR_EDIT_ENABLED && store.getOrderEffectiveAddress ? store.getOrderEffectiveAddress(ord) : ord.address;
+      const override = ORDER_ADDR_EDIT_ENABLED ? ord.addressOverride || store.getOrderAddressOverride?.(ord.id) || null : null;
       const addrLines = formatAddressParts(effectiveAddr);
       const step = fInfo.step;
 
@@ -930,7 +933,11 @@
             <div class="nz-ox-addr">
               ${addrLines.length > 0 ? addrLines.join('') : missingAddressQuickHtml}
             </div>
-            ${!editableAddr && !isCancelled ? '<p class="nz-ox-note">This order has shipped, so delivery address edits and cancellation are no longer available.</p>' : ''}
+            ${
+              !beforeShipping && !isCancelled
+                ? `<p class="nz-ox-note">This order has shipped, so ${ORDER_ADDR_EDIT_ENABLED ? 'delivery address edits and cancellation are' : 'cancellation is'} no longer available.</p>`
+                : ''
+            }
             ${overrideNoticeHtml}
             ${editorHtml}
           </section>
@@ -1083,11 +1090,11 @@
           )
           .join('');
         const beforeShipping = isOrderAddressEditable(ord, store);
-        const effectiveAddr = store.getOrderEffectiveAddress ? store.getOrderEffectiveAddress(ord) : ord.address;
+        const effectiveAddr = ORDER_ADDR_EDIT_ENABLED && store.getOrderEffectiveAddress ? store.getOrderEffectiveAddress(ord) : ord.address;
         const addrText = store.formatOrderAddressLine ? store.formatOrderAddressLine(effectiveAddr) : '';
         const addrCell = addrText
-          ? `${esc(addrText)}${ord.addressOverride ? ' <span class="nz-order__addr-tag">Updated</span>' : ''}`
-          : beforeShipping
+          ? `${esc(addrText)}${ORDER_ADDR_EDIT_ENABLED && ord.addressOverride ? ' <span class="nz-order__addr-tag">Updated</span>' : ''}`
+          : ORDER_ADDR_EDIT_ENABLED && beforeShipping
             ? `<span class="nz-order__addr-missing"><button type="button" class="nazar-acc__link-btn" data-acc-order-detail="${esc(ord.id)}" data-open-change-addr="1">Add address</button></span>`
             : '<span class="nz-order__addr-missing">Not available</span>';
         return `
@@ -1113,7 +1120,7 @@
               </dl>
               <div class="nz-order__actions">
                 <button type="button" class="nazar-acc__btn-outline" data-acc-order-detail="${esc(ord.id)}">Order Details</button>
-                ${beforeShipping ? `<button type="button" class="nazar-acc__btn-outline" data-acc-order-detail="${esc(ord.id)}" data-open-change-addr="1">Change address</button>` : ''}
+                ${ORDER_ADDR_EDIT_ENABLED && beforeShipping ? `<button type="button" class="nazar-acc__btn-outline" data-acc-order-detail="${esc(ord.id)}" data-open-change-addr="1">Change address</button>` : ''}
                 ${items.length > 0 ? `<button type="button" class="nazar-acc__btn-outline" data-acc-reorder="${esc(ord.id)}">Reorder</button>` : ''}
                 ${beforeShipping ? `<button type="button" class="nazar-acc__btn-text-danger" data-acc-cancel="${esc(ord.id)}">Cancel order</button>` : ''}
               </div>
@@ -1553,7 +1560,7 @@
       const store = window.NazarStore;
       if (!store || !orderId) return;
       selectedOrderId = String(orderId);
-      orderAddrEditorOpen = Boolean(openChangeAddr);
+      orderAddrEditorOpen = ORDER_ADDR_EDIT_ENABLED && Boolean(openChangeAddr);
       switchTab('orders');
       setPanelOpen(true);
       updateOrderQueryUrl(selectedOrderId, { push: pushHistory });
