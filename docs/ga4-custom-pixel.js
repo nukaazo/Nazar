@@ -11,7 +11,7 @@
  *   view_cart, begin_checkout, add_shipping_info, add_payment_info, purchase
  */
 
-const GA_MEASUREMENT_ID = 'G-XXXXXXXXXX';
+const GA_MEASUREMENT_ID = 'G-FTGFK3MLQX';
 
 // ---- Load gtag.js ---------------------------------------------------------
 const gtagScript = document.createElement('script');
