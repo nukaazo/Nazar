@@ -30,8 +30,6 @@
 
     <div class="nz-contact__grid">
       <div class="nz-contact__form-card">
-        <h2 class="nz-contact__card-title">Send us a message</h2>
-
         {%- form 'contact', id: form_id, class: 'nz-contact__form' -%}
           <input type="hidden" name="contact[id]" value="{{ form_id }}">
           {%- liquid
@@ -42,11 +40,28 @@
           -%}
 
           {%- if form.posted_successfully? and form_matches -%}
-            <div class="nz-contact__alert nz-contact__alert--success" role="status" tabindex="-1" autofocus>
-              <strong>Thank you, we've received your message.</strong>
-              <span>Our team will reply to you by email as soon as possible.</span>
+            {%- comment -%} Sent: replace the form with a confirmation panel; the button reloads a fresh form. {%- endcomment -%}
+            <div class="nz-contact__done" role="status" tabindex="-1" autofocus>
+              <span class="nz-contact__done-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <h2 class="nz-contact__done-title">Message sent</h2>
+              <p class="nz-contact__done-text">
+                Thank you for reaching out. We've received your message and our team will reply to you by email, usually between 10 AM and 7 PM IST.
+              </p>
+              <ul class="nz-contact__done-steps" role="list">
+                <li>Keep an eye on your inbox, including the spam or promotions folder.</li>
+                <li>For anything urgent, message us on WhatsApp.</li>
+              </ul>
+              <div class="nz-contact__done-actions">
+                <a href="{{ request.path }}" class="nz-contact__submit nz-contact__btn-link">Send another message</a>
+                <a href="{{ routes.all_products_collection_url }}" class="nz-contact__btn-ghost">Continue shopping</a>
+              </div>
             </div>
-          {%- elsif form.errors and form_matches -%}
+          {%- else -%}
+          <h2 class="nz-contact__card-title">Send us a message</h2>
+
+          {%- if form.errors and form_matches -%}
             <div class="nz-contact__alert nz-contact__alert--error" role="alert" tabindex="-1" autofocus>
               <strong>Please check the form.</strong>
               <span>{{ form.errors | default_errors }}</span>
@@ -107,12 +122,15 @@
 
             <div class="nz-contact__field nz-contact__field--full">
               <label for="{{ form_id }}-topic">How can we help?</label>
-              <select id="{{ form_id }}-topic" name="contact[Topic]">
-                {%- assign topics = 'Order status,Return or exchange,Product question,Bulk or custom order,Other' | split: ',' -%}
-                {%- for topic in topics -%}
-                  <option value="{{ topic }}" {% if form['Topic'] == topic %}selected{% endif %}>{{ topic }}</option>
-                {%- endfor -%}
-              </select>
+              {%- comment -%} Native select is the no-JS fallback; nz-select swaps in a styled listbox. {%- endcomment -%}
+              <nz-select class="nz-select">
+                <select id="{{ form_id }}-topic" name="contact[Topic]">
+                  {%- assign topics = 'Order status,Return or exchange,Product question,Bulk or custom order,Other' | split: ',' -%}
+                  {%- for topic in topics -%}
+                    <option value="{{ topic }}" {% if form['Topic'] == topic %}selected{% endif %}>{{ topic }}</option>
+                  {%- endfor -%}
+                </select>
+              </nz-select>
             </div>
 
             <div class="nz-contact__field nz-contact__field--full">
@@ -122,6 +140,7 @@
           </div>
 
           <button type="submit" class="nz-contact__submit">Send message</button>
+          {%- endif -%}
         {%- endform -%}
       </div>
 
@@ -280,6 +299,137 @@
     line-height: var(--nz-lh-body);
   }
 
+  /* Sent confirmation panel */
+  .nz-contact__done {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: clamp(16px, 4vw, 40px) 0;
+    text-align: center;
+    outline: none;
+    animation: nz-contact-pop 0.35s ease both;
+  }
+
+  .nz-contact__done-icon {
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #111111;
+    color: #ffffff;
+    box-shadow: 0 0 0 8px #f2f2f2;
+    margin-bottom: 6px;
+  }
+
+  .nz-contact__done-title {
+    margin: 0;
+    font-family: var(--nz-font-heading);
+    font-size: 24px;
+    font-weight: var(--nz-fw-medium);
+    line-height: 1.2;
+  }
+
+  .nz-contact__done-text {
+    max-width: 44ch;
+    margin: 0;
+    font-size: var(--nz-fs-body);
+    line-height: var(--nz-lh-body);
+    color: #555555;
+  }
+
+  .nz-contact__done-steps {
+    display: grid;
+    gap: 6px;
+    margin: 4px 0 0;
+    padding: 14px 18px;
+    border: 1px solid #ececec;
+    border-radius: 10px;
+    background: #fafafa;
+    list-style: none;
+    font-size: var(--nz-fs-small);
+    line-height: var(--nz-lh-small);
+    color: #555555;
+    text-align: left;
+  }
+
+  .nz-contact__done-steps li::before {
+    content: '•';
+    margin-right: 8px;
+    color: #111111;
+  }
+
+  .nz-contact__done-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .nz-contact__done .nz-contact__btn-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0;
+    text-decoration: none;
+  }
+
+  .nz-contact__btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 28px;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #111111;
+    font-size: var(--nz-fs-label);
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: border-color 0.2s ease;
+  }
+
+  .nz-contact__btn-ghost:hover {
+    border-color: #111111;
+  }
+
+  .nz-contact__btn-ghost:focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+  }
+
+  @keyframes nz-contact-pop {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nz-contact__done {
+      animation: none;
+    }
+  }
+
+  @media screen and (max-width: 599px) {
+    .nz-contact__done-actions {
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .nz-contact__done-actions a {
+      width: 100%;
+    }
+  }
+
   .nz-contact__alert--success {
     background: #eef7f0;
     border: 1px solid #bfe0c7;
@@ -356,6 +506,113 @@
   .nz-contact__field textarea {
     min-height: 132px;
     resize: vertical;
+  }
+
+  /* Custom dropdown (nz-select) */
+  .nz-select {
+    position: relative;
+    display: block;
+  }
+
+  .nz-select.is-enhanced select {
+    display: none;
+  }
+
+  .nz-select__trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px 10px 14px;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.4;
+    color: #111111;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .nz-select__trigger:hover {
+    border-color: #111111;
+  }
+
+  .nz-select__trigger:focus-visible,
+  .nz-select.is-open .nz-select__trigger {
+    outline: none;
+    border-color: #111111;
+    box-shadow: 0 0 0 1px #111111;
+  }
+
+  .nz-select__chev {
+    flex: none;
+    transition: transform 0.2s ease;
+  }
+
+  .nz-select.is-open .nz-select__chev {
+    transform: rotate(180deg);
+  }
+
+  .nz-select__list {
+    position: absolute;
+    z-index: 20;
+    inset-inline: 0;
+    top: calc(100% + 6px);
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  .nz-select__list[hidden] {
+    display: none;
+  }
+
+  .nz-select__option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 6px;
+    font-size: 15px;
+    line-height: 1.3;
+    color: #111111;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .nz-select__option.is-active {
+    background: #f3f3f3;
+  }
+
+  .nz-select__option[aria-selected='true'] {
+    font-weight: var(--nz-fw-medium);
+  }
+
+  .nz-select__check {
+    flex: none;
+    visibility: hidden;
+  }
+
+  .nz-select__option[aria-selected='true'] .nz-select__check {
+    visibility: visible;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nz-select__chev {
+      transition: none;
+    }
   }
 
   .nz-contact__field input:focus,
@@ -487,6 +744,173 @@
     }
   }
 {% endstylesheet %}
+
+{% javascript %}
+  // <nz-select>: accessible listbox dropdown that mirrors a native <select> (which still submits the value).
+  if (!customElements.get('nz-select')) {
+    const CHEV =
+      '<svg class="nz-select__chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    const CHECK =
+      '<svg class="nz-select__check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+    class NzSelect extends HTMLElement {
+      connectedCallback() {
+        if (this.trigger) return;
+        this.select = this.querySelector('select');
+        if (!this.select) return;
+        const baseId = this.select.id || `nz-select-${Math.random().toString(36).slice(2)}`;
+        const label = this.select.id ? document.querySelector(`label[for="${this.select.id}"]`) : null;
+
+        this.trigger = document.createElement('button');
+        this.trigger.type = 'button';
+        this.trigger.className = 'nz-select__trigger';
+        this.trigger.id = `${baseId}-trigger`;
+        this.trigger.setAttribute('aria-haspopup', 'listbox');
+        this.trigger.setAttribute('aria-expanded', 'false');
+        this.trigger.setAttribute('aria-controls', `${baseId}-list`);
+        this.trigger.innerHTML = `<span class="nz-select__value"></span>${CHEV}`;
+
+        this.list = document.createElement('ul');
+        this.list.className = 'nz-select__list';
+        this.list.id = `${baseId}-list`;
+        this.list.setAttribute('role', 'listbox');
+        this.list.tabIndex = -1;
+        this.list.hidden = true;
+
+        if (label) {
+          if (!label.id) label.id = `${baseId}-label`;
+          label.htmlFor = this.trigger.id;
+          this.trigger.setAttribute('aria-labelledby', `${label.id} ${this.trigger.id}`);
+          this.list.setAttribute('aria-labelledby', label.id);
+        }
+
+        this.options = Array.from(this.select.options).map((opt, i) => {
+          const li = document.createElement('li');
+          li.className = 'nz-select__option';
+          li.id = `${baseId}-opt-${i}`;
+          li.setAttribute('role', 'option');
+          li.dataset.index = String(i);
+          li.innerHTML = `<span></span>${CHECK}`;
+          li.firstChild.textContent = opt.textContent;
+          li.addEventListener('click', () => this.choose(i));
+          li.addEventListener('mousemove', () => this.setActive(i));
+          this.list.appendChild(li);
+          return li;
+        });
+
+        this.append(this.trigger, this.list);
+        this.classList.add('is-enhanced');
+        this.activeIndex = this.select.selectedIndex;
+        this.render();
+
+        this.trigger.addEventListener('click', () => (this.isOpen ? this.close() : this.open()));
+        this.trigger.addEventListener('keydown', (e) => this.onKey(e));
+        this.list.addEventListener('keydown', (e) => this.onKey(e));
+        this.onDocClick = (e) => {
+          if (this.isOpen && !this.contains(e.target)) this.close(false);
+        };
+        document.addEventListener('click', this.onDocClick);
+      }
+
+      disconnectedCallback() {
+        document.removeEventListener('click', this.onDocClick);
+      }
+
+      get isOpen() {
+        return !this.list.hidden;
+      }
+
+      render() {
+        const idx = this.select.selectedIndex;
+        this.trigger.querySelector('.nz-select__value').textContent = this.select.options[idx]?.textContent || '';
+        this.options.forEach((li, i) => li.setAttribute('aria-selected', String(i === idx)));
+      }
+
+      setActive(i) {
+        this.activeIndex = Math.max(0, Math.min(this.options.length - 1, i));
+        this.options.forEach((li, j) => li.classList.toggle('is-active', j === this.activeIndex));
+        const active = this.options[this.activeIndex];
+        this.list.setAttribute('aria-activedescendant', active.id);
+        active.scrollIntoView({ block: 'nearest' });
+      }
+
+      open() {
+        this.list.hidden = false;
+        this.classList.add('is-open');
+        this.trigger.setAttribute('aria-expanded', 'true');
+        this.setActive(this.select.selectedIndex);
+        this.list.focus({ preventScroll: true });
+      }
+
+      close(returnFocus = true) {
+        this.list.hidden = true;
+        this.classList.remove('is-open');
+        this.trigger.setAttribute('aria-expanded', 'false');
+        if (returnFocus) this.trigger.focus({ preventScroll: true });
+      }
+
+      choose(i) {
+        if (this.select.selectedIndex !== i) {
+          this.select.selectedIndex = i;
+          this.select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        this.render();
+        this.close();
+      }
+
+      onKey(e) {
+        const last = this.options.length - 1;
+        if (!this.isOpen) {
+          if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
+            e.preventDefault();
+            this.open();
+          }
+          return;
+        }
+        switch (e.key) {
+          case 'ArrowDown':
+            e.preventDefault();
+            this.setActive(this.activeIndex + 1);
+            break;
+          case 'ArrowUp':
+            e.preventDefault();
+            this.setActive(this.activeIndex - 1);
+            break;
+          case 'Home':
+            e.preventDefault();
+            this.setActive(0);
+            break;
+          case 'End':
+            e.preventDefault();
+            this.setActive(last);
+            break;
+          case 'Enter':
+          case ' ':
+            e.preventDefault();
+            this.choose(this.activeIndex);
+            break;
+          case 'Escape':
+            e.preventDefault();
+            this.close();
+            break;
+          case 'Tab':
+            this.close(false);
+            break;
+          default:
+            if (e.key.length === 1) {
+              const ch = e.key.toLowerCase();
+              const start = this.activeIndex + 1;
+              const order = [...this.options.slice(start), ...this.options.slice(0, start)];
+              const hit = order.find((li) => li.textContent.trim().toLowerCase().startsWith(ch));
+              if (hit) this.setActive(Number(hit.dataset.index));
+            }
+        }
+      }
+    }
+
+    customElements.define('nz-select', NzSelect);
+  }
+{% endjavascript %}
 
 {% schema %}
 {
