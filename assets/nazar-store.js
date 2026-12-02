@@ -1124,6 +1124,30 @@ const normalizeCustomerOrderNode = (node, currentUser = null) => {
     normalizeOrderAddress(node.billingAddress || node.billing_address);
   const billingAddress = normalizeOrderAddress(node.billingAddress || node.billing_address);
   const statusRaw = node.fulfillmentStatus || node.fulfillment_status || node.status || 'Confirmed';
+  // Shopify keeps order-level status at FULFILLED after delivery; "delivered" lives on the fulfillment
+  // (latestShipmentStatus / displayStatus / events) or on a "delivered" order tag added by Shopify Flow.
+  const isDeliveredValue = (v) => /^delivered$/i.test(String(v || '').trim());
+  const tagList = Array.isArray(node.tags)
+    ? node.tags
+    : String(node.tags || '').split(',');
+  const delivered =
+    !cancelled &&
+    (tagList.some(isDeliveredValue) ||
+      fulfillRaw.some(
+        (f) =>
+          isDeliveredValue(f?.latestShipmentStatus) ||
+          isDeliveredValue(f?.shipmentStatus) ||
+          isDeliveredValue(f?.shipment_status) ||
+          isDeliveredValue(f?.displayStatus) ||
+          isDeliveredValue(f?.status) ||
+          Boolean(f?.deliveredAt) ||
+          (Array.isArray(f?.events?.edges)
+            ? f.events.edges.map((e) => e?.node)
+            : Array.isArray(f?.events)
+              ? f.events
+              : []
+          ).some((ev) => isDeliveredValue(ev?.status))
+      ));
 
   return {
     id: String(node.name || node.orderNumber || node.id || ''),
@@ -1136,6 +1160,7 @@ const normalizeCustomerOrderNode = (node, currentUser = null) => {
     cancelReason: cleanFieldValue(node.cancelReason || node.cancel_reason || ''),
     status: formatOrderStatus(statusRaw, cancelled),
     fulfillmentStatus: cleanFieldValue(node.fulfillmentStatus || node.fulfillment_status || ''),
+    delivered,
     financialStatus: financialStatus !== 'Confirmed' ? financialStatus : '',
     pay: payParts.length > 0 ? payParts.join(' · ') : 'Online / COD',
     subtotal,
@@ -1163,6 +1188,8 @@ const mergeCustomerOrderRecords = (prev, incoming) => ({
   ...prev,
   rawId: prev.rawId || incoming.rawId || '',
   detailLoaded: Boolean(prev.detailLoaded || incoming.detailLoaded),
+  // Any source reporting delivery wins (Liquid tag, Storefront/KwikPass fulfillment status).
+  delivered: Boolean(prev.delivered || incoming.delivered) && !(prev.cancelled || incoming.cancelled),
   date: prev.date && prev.date !== 'Recent' ? prev.date : incoming.date,
   dateTime: prev.dateTime || incoming.dateTime,
   address: prev.address || incoming.address || null,
