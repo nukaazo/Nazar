@@ -6,6 +6,13 @@
 
 {%- liquid
   assign all_url = routes.all_products_collection_url
+  assign offer_handles = section.settings.offer_collections | remove: ' ' | split: ','
+  assign contact_email = section.settings.contact_email | strip | default: shop.email
+  assign wa_digits = section.settings.whatsapp_number | remove: ' ' | remove: '+' | remove: '-' | remove: '(' | remove: ')'
+  assign wa_size = wa_digits | size
+  if wa_size == 10
+    assign wa_digits = '91' | append: wa_digits
+  endif
   assign has_social = false
   if section.settings.instagram_url != blank or section.settings.facebook_url != blank or section.settings.youtube_url != blank or section.settings.pinterest_url != blank
     assign has_social = true
@@ -65,30 +72,61 @@
         <h3 class="nz-footer__heading">Shop</h3>
         <ul role="list">
           <li><a href="{{ all_url }}">Discover All Sarees</a></li>
-          <li><a href="{{ all_url }}">Silk &amp; Banarasi</a></li>
-          <li><a href="{{ all_url }}">Bridal</a></li>
-          <li><a href="{{ all_url }}">Party Wear</a></li>
-          <li><a href="{{ all_url }}">Organza</a></li>
+          <li><a href="{{ all_url }}?sort_by=created-descending">New Arrivals</a></li>
+          {%- for handle in offer_handles -%}
+            {%- assign offer = collections[handle] -%}
+            {%- if offer.id != blank -%}
+              <li><a href="{{ offer.url }}">{{ offer.title | escape }}</a></li>
+            {%- endif -%}
+          {%- endfor -%}
+          <li><a href="/pages/account#wishlist">My Wishlist</a></li>
         </ul>
       </nav>
 
+      {%- comment -%} Policy/page links only render once they exist in Shopify admin (no 404 links). {%- endcomment -%}
       <nav class="nz-footer__col" aria-label="Help">
         <h3 class="nz-footer__heading">Help</h3>
         <ul role="list">
-          <li><a href="/policies/shipping-policy">Shipping</a></li>
-          <li><a href="/policies/refund-policy">Returns &amp; Exchange</a></li>
           <li><a href="/pages/contact">Contact Us</a></li>
+          <li><a href="/pages/account#orders">Track Your Order</a></li>
+          {%- if shop.shipping_policy.url != blank -%}
+            <li><a href="{{ shop.shipping_policy.url }}">Shipping</a></li>
+          {%- endif -%}
+          {%- if shop.refund_policy.url != blank -%}
+            <li><a href="{{ shop.refund_policy.url }}">Returns &amp; Exchange</a></li>
+          {%- endif -%}
+          {%- if pages.about.url != blank -%}
+            <li><a href="{{ pages.about.url }}">About Us</a></li>
+          {%- endif -%}
+          {%- if shop.privacy_policy.url != blank -%}
+            <li><a href="{{ shop.privacy_policy.url }}">Privacy Policy</a></li>
+          {%- endif -%}
+          {%- if shop.terms_of_service.url != blank -%}
+            <li><a href="{{ shop.terms_of_service.url }}">Terms &amp; Conditions</a></li>
+          {%- endif -%}
         </ul>
       </nav>
 
-      <nav class="nz-footer__col" aria-label="Company">
-        <h3 class="nz-footer__heading">Company</h3>
+      <div class="nz-footer__col" aria-label="Get in touch" role="group">
+        <h3 class="nz-footer__heading">Get in touch</h3>
         <ul role="list">
-          <li><a href="/pages/about">About Us</a></li>
-          <li><a href="/policies/privacy-policy">Privacy Policy</a></li>
-          <li><a href="/policies/terms-of-service">Terms &amp; Conditions</a></li>
+          {%- if wa_digits != blank -%}
+            <li>
+              <a href="https://wa.me/{{ wa_digits }}" target="_blank" rel="noopener">WhatsApp {{ section.settings.whatsapp_number }}</a>
+              <span class="nz-footer__note">Messages only · 10 AM – 7 PM</span>
+            </li>
+          {%- endif -%}
+          {%- if contact_email != blank -%}
+            <li><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></li>
+          {%- endif -%}
+          {%- if section.settings.instagram_url != blank -%}
+            <li><a href="{{ section.settings.instagram_url }}" target="_blank" rel="noopener">Instagram</a></li>
+          {%- endif -%}
+          {%- if section.settings.facebook_url != blank -%}
+            <li><a href="{{ section.settings.facebook_url }}" target="_blank" rel="noopener">Facebook</a></li>
+          {%- endif -%}
         </ul>
-      </nav>
+      </div>
     </div>
 
     <div class="nz-footer__bottom">
@@ -192,6 +230,18 @@
     text-underline-offset: 3px;
   }
 
+  .nz-footer__col a {
+    overflow-wrap: anywhere;
+  }
+
+  .nz-footer__note {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--nz-fs-small);
+    font-weight: var(--nz-fw-light);
+    color: rgb(255 255 255 / 0.5);
+  }
+
   .nz-footer__bottom {
     display: flex;
     flex-wrap: wrap;
@@ -254,6 +304,29 @@
       "id": "bottom_note",
       "label": "Bottom note",
       "info": "Optional short line on the right of the bottom bar."
+    },
+    {
+      "type": "text",
+      "id": "offer_collections",
+      "label": "Extra Shop links (collection handles)",
+      "info": "Comma-separated collection handles, e.g. buy-2-get-1. Links only show if the collection exists.",
+      "default": "buy-2-get-1"
+    },
+    {
+      "type": "header",
+      "content": "Get in touch"
+    },
+    {
+      "type": "text",
+      "id": "whatsapp_number",
+      "label": "WhatsApp number",
+      "default": "+91 80559 77815"
+    },
+    {
+      "type": "text",
+      "id": "contact_email",
+      "label": "Email",
+      "info": "Leave blank to use the store contact email (Settings → General)."
     },
     {
       "type": "header",

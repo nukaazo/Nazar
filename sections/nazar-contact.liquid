@@ -1,0 +1,581 @@
+{%- comment -%}
+  NAZAR Contact page (/pages/contact).
+  Form: Shopify's built-in contact form — every submission is emailed to the store contact email
+  (Settings → General). Extra fields (mobile, order number, topic) are included in that email.
+  Below/beside the form: direct email, WhatsApp (messages only), Instagram and Facebook.
+{%- endcomment -%}
+
+{%- liquid
+  assign contact_email = section.settings.contact_email | strip | default: shop.email
+  assign wa_digits = section.settings.whatsapp_number | remove: ' ' | remove: '+' | remove: '-' | remove: '(' | remove: ')'
+  assign wa_size = wa_digits | size
+  if wa_size == 10
+    assign wa_digits = '91' | append: wa_digits
+  endif
+  assign wa_text = section.settings.whatsapp_prefill | url_encode
+  assign form_id = 'NazarContactForm-' | append: section.id
+-%}
+
+<section class="nz-contact" aria-labelledby="NazarContactTitle-{{ section.id }}">
+  <div class="nz-contact__inner">
+    <header class="nz-contact__head">
+      {%- if section.settings.eyebrow != blank -%}
+        <span class="nz-contact__eyebrow">{{ section.settings.eyebrow }}</span>
+      {%- endif -%}
+      <h1 id="NazarContactTitle-{{ section.id }}" class="nz-contact__title">{{ section.settings.heading }}</h1>
+      {%- if section.settings.intro != blank -%}
+        <p class="nz-contact__intro">{{ section.settings.intro }}</p>
+      {%- endif -%}
+    </header>
+
+    <div class="nz-contact__grid">
+      <div class="nz-contact__form-card">
+        <h2 class="nz-contact__card-title">Send us a message</h2>
+
+        {%- form 'contact', id: form_id, class: 'nz-contact__form' -%}
+          <input type="hidden" name="contact[id]" value="{{ form_id }}">
+          {%- liquid
+            assign form_matches = false
+            if form.id == form_id or form.id == blank
+              assign form_matches = true
+            endif
+          -%}
+
+          {%- if form.posted_successfully? and form_matches -%}
+            <div class="nz-contact__alert nz-contact__alert--success" role="status" tabindex="-1" autofocus>
+              <strong>Thank you, we've received your message.</strong>
+              <span>Our team will reply to you by email as soon as possible.</span>
+            </div>
+          {%- elsif form.errors and form_matches -%}
+            <div class="nz-contact__alert nz-contact__alert--error" role="alert" tabindex="-1" autofocus>
+              <strong>Please check the form.</strong>
+              <span>{{ form.errors | default_errors }}</span>
+            </div>
+          {%- endif -%}
+
+          <div class="nz-contact__fields">
+            <div class="nz-contact__field">
+              <label for="{{ form_id }}-name">Full name <span aria-hidden="true">*</span></label>
+              <input
+                id="{{ form_id }}-name"
+                type="text"
+                name="contact[name]"
+                autocomplete="name"
+                required
+                value="{% if form.name %}{{ form.name }}{% elsif customer %}{{ customer.name }}{% endif %}"
+              >
+            </div>
+
+            <div class="nz-contact__field">
+              <label for="{{ form_id }}-phone">Mobile number</label>
+              <input
+                id="{{ form_id }}-phone"
+                type="tel"
+                name="contact[phone]"
+                autocomplete="tel"
+                inputmode="tel"
+                placeholder="+91"
+                value="{% if form.phone %}{{ form.phone }}{% elsif customer %}{{ customer.phone }}{% endif %}"
+              >
+            </div>
+
+            <div class="nz-contact__field">
+              <label for="{{ form_id }}-email">Email <span aria-hidden="true">*</span></label>
+              <input
+                id="{{ form_id }}-email"
+                type="email"
+                name="contact[email]"
+                autocomplete="email"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+                {% if form.errors contains 'email' and form_matches %}aria-invalid="true"{% endif %}
+                value="{% if form.email %}{{ form.email }}{% elsif customer %}{{ customer.email }}{% endif %}"
+              >
+            </div>
+
+            <div class="nz-contact__field">
+              <label for="{{ form_id }}-order">Order number <span class="nz-contact__optional">(optional)</span></label>
+              <input
+                id="{{ form_id }}-order"
+                type="text"
+                name="contact[Order number]"
+                placeholder="e.g. #1011"
+                value="{{ form['Order number'] }}"
+              >
+            </div>
+
+            <div class="nz-contact__field nz-contact__field--full">
+              <label for="{{ form_id }}-topic">How can we help?</label>
+              <select id="{{ form_id }}-topic" name="contact[Topic]">
+                {%- assign topics = 'Order status,Return or exchange,Product question,Bulk or custom order,Other' | split: ',' -%}
+                {%- for topic in topics -%}
+                  <option value="{{ topic }}" {% if form['Topic'] == topic %}selected{% endif %}>{{ topic }}</option>
+                {%- endfor -%}
+              </select>
+            </div>
+
+            <div class="nz-contact__field nz-contact__field--full">
+              <label for="{{ form_id }}-body">Message <span aria-hidden="true">*</span></label>
+              <textarea id="{{ form_id }}-body" name="contact[body]" rows="5" required>{{ form.body }}</textarea>
+            </div>
+          </div>
+
+          <button type="submit" class="nz-contact__submit">Send message</button>
+        {%- endform -%}
+      </div>
+
+      <aside class="nz-contact__reach" aria-labelledby="NazarReachTitle-{{ section.id }}">
+        <h2 id="NazarReachTitle-{{ section.id }}" class="nz-contact__card-title">Reach us directly</h2>
+
+        <ul class="nz-contact__channels" role="list">
+          {%- if contact_email != blank -%}
+            <li>
+              <a class="nz-contact__channel" href="mailto:{{ contact_email }}">
+                <span class="nz-contact__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                </span>
+                <span class="nz-contact__channel-text">
+                  <span class="nz-contact__channel-label">Email</span>
+                  <strong>{{ contact_email }}</strong>
+                </span>
+              </a>
+            </li>
+          {%- endif -%}
+
+          {%- if wa_digits != blank -%}
+            <li>
+              <a class="nz-contact__channel" href="https://wa.me/{{ wa_digits }}{% if wa_text != blank %}?text={{ wa_text }}{% endif %}" target="_blank" rel="noopener">
+                <span class="nz-contact__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.66 15l-1.3 4.76 4.88-1.28A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.18-1.15l-.3-.18-2.9.76.78-2.83-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.09-.39-.13-.55.12-.17.24-.64.8-.78.96-.15.17-.29.19-.54.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.23-1.46-1.37-1.7-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.16.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.3c-.22.25-.86.84-.86 2.05s.88 2.38 1 2.54c.13.17 1.73 2.64 4.2 3.7.58.25 1.04.4 1.4.52.59.19 1.12.16 1.54.1.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.07.15-1.17-.06-.1-.23-.17-.48-.29Z"/></svg>
+                </span>
+                <span class="nz-contact__channel-text">
+                  <span class="nz-contact__channel-label">WhatsApp</span>
+                  <strong>{{ section.settings.whatsapp_number }}</strong>
+                  {%- if section.settings.whatsapp_note != blank -%}
+                    <span class="nz-contact__channel-note">{{ section.settings.whatsapp_note }}</span>
+                  {%- endif -%}
+                </span>
+              </a>
+            </li>
+          {%- endif -%}
+
+          {%- if section.settings.instagram_url != blank -%}
+            <li>
+              <a class="nz-contact__channel" href="{{ section.settings.instagram_url }}" target="_blank" rel="noopener">
+                <span class="nz-contact__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+                </span>
+                <span class="nz-contact__channel-text">
+                  <span class="nz-contact__channel-label">Instagram</span>
+                  <strong>{{ section.settings.instagram_handle | default: 'Follow us' }}</strong>
+                </span>
+              </a>
+            </li>
+          {%- endif -%}
+
+          {%- if section.settings.facebook_url != blank -%}
+            <li>
+              <a class="nz-contact__channel" href="{{ section.settings.facebook_url }}" target="_blank" rel="noopener">
+                <span class="nz-contact__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3Z"/></svg>
+                </span>
+                <span class="nz-contact__channel-text">
+                  <span class="nz-contact__channel-label">Facebook</span>
+                  <strong>{{ section.settings.facebook_handle | default: 'Like our page' }}</strong>
+                </span>
+              </a>
+            </li>
+          {%- endif -%}
+        </ul>
+
+        {%- if section.settings.hours_note != blank -%}
+          <p class="nz-contact__hours">{{ section.settings.hours_note }}</p>
+        {%- endif -%}
+      </aside>
+    </div>
+  </div>
+</section>
+
+{% stylesheet %}
+  .nz-contact {
+    padding-block: clamp(32px, 5vw, 72px) clamp(48px, 6vw, 96px);
+    font-family: var(--nz-font);
+    color: #111111;
+  }
+
+  .nz-contact__inner {
+    width: var(--nz-container);
+    max-width: 1120px;
+    margin-inline: auto;
+  }
+
+  .nz-contact__head {
+    max-width: 640px;
+    margin: 0 auto clamp(28px, 4vw, 48px);
+    text-align: center;
+  }
+
+  .nz-contact__eyebrow {
+    display: block;
+    margin-bottom: 10px;
+    font-size: var(--nz-fs-small);
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6b6b6b;
+  }
+
+  .nz-contact__title {
+    margin: 0;
+    font-family: var(--nz-font-heading);
+    font-size: var(--nz-fs-h2);
+    font-weight: var(--nz-fw-medium);
+    line-height: var(--nz-lh-heading);
+    letter-spacing: var(--nz-ls-tight);
+  }
+
+  .nz-contact__intro {
+    margin: 14px 0 0;
+    font-size: var(--nz-fs-body);
+    font-weight: var(--nz-fw-light);
+    line-height: var(--nz-lh-body);
+    color: #555555;
+  }
+
+  .nz-contact__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 40px);
+    align-items: start;
+  }
+
+  .nz-contact__form-card,
+  .nz-contact__reach {
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    background: #ffffff;
+    padding: clamp(20px, 3vw, 32px);
+  }
+
+  .nz-contact__reach {
+    background: #fafafa;
+  }
+
+  .nz-contact__card-title {
+    margin: 0 0 20px;
+    font-family: var(--nz-font-heading);
+    font-size: 18px;
+    font-weight: var(--nz-fw-medium);
+    line-height: 1.3;
+  }
+
+  .nz-contact__alert {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    font-size: var(--nz-fs-body);
+    line-height: var(--nz-lh-body);
+  }
+
+  .nz-contact__alert--success {
+    background: #eef7f0;
+    border: 1px solid #bfe0c7;
+    color: #1d5b2c;
+  }
+
+  .nz-contact__alert--error {
+    background: #fdf0f0;
+    border: 1px solid #f1c4c4;
+    color: #8a1f1f;
+  }
+
+  .nz-contact__alert ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+
+  .nz-contact__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .nz-contact__field {
+    display: grid;
+    gap: 6px;
+  }
+
+  .nz-contact__field--full {
+    grid-column: 1 / -1;
+  }
+
+  .nz-contact__field label {
+    font-size: var(--nz-fs-small);
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #444444;
+  }
+
+  .nz-contact__optional {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: var(--nz-fw-light);
+    color: #888888;
+  }
+
+  .nz-contact__field input,
+  .nz-contact__field select,
+  .nz-contact__field textarea {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid #d4d4d4;
+    border-radius: 6px;
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.4;
+    color: #111111;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .nz-contact__field select {
+    appearance: none;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+  }
+
+  .nz-contact__field textarea {
+    min-height: 132px;
+    resize: vertical;
+  }
+
+  .nz-contact__field input:focus,
+  .nz-contact__field select:focus,
+  .nz-contact__field textarea:focus {
+    border-color: #111111;
+    box-shadow: 0 0 0 1px #111111;
+  }
+
+  .nz-contact__field input[aria-invalid='true'] {
+    border-color: #b42318;
+  }
+
+  .nz-contact__submit {
+    margin-top: 22px;
+    min-height: 48px;
+    padding: 0 32px;
+    border: 1px solid #111111;
+    border-radius: 6px;
+    background: #111111;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: var(--nz-fs-label);
+    font-weight: var(--nz-fw-medium);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .nz-contact__submit:hover {
+    background: #ffffff;
+    color: #111111;
+  }
+
+  .nz-contact__submit:focus-visible,
+  .nz-contact__channel:focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+  }
+
+
+  .nz-contact__channels {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nz-contact__channel {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid #e5e5e5;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #111111;
+    text-decoration: none;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .nz-contact__channel:hover {
+    border-color: #111111;
+  }
+
+  .nz-contact__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #111111;
+    color: #ffffff;
+  }
+
+  .nz-contact__channel-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .nz-contact__channel-label {
+    font-size: var(--nz-fs-small);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #777777;
+  }
+
+  .nz-contact__channel-text strong {
+    font-size: var(--nz-fs-body);
+    font-weight: var(--nz-fw-medium);
+    overflow-wrap: anywhere;
+  }
+
+  .nz-contact__channel-note {
+    font-size: var(--nz-fs-small);
+    color: #6b6b6b;
+  }
+
+  .nz-contact__hours {
+    margin: 18px 0 0;
+    font-size: var(--nz-fs-small);
+    line-height: var(--nz-lh-small);
+    color: #6b6b6b;
+  }
+
+  @media screen and (max-width: 989px) {
+    .nz-contact__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media screen and (max-width: 599px) {
+    .nz-contact__fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nz-contact__field input,
+    .nz-contact__field select,
+    .nz-contact__field textarea {
+      font-size: 16px;
+    }
+
+    .nz-contact__submit {
+      width: 100%;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "NAZAR contact page",
+  "tag": "div",
+  "enabled_on": {
+    "templates": ["page"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "We're here to help"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Contact Us"
+    },
+    {
+      "type": "textarea",
+      "id": "intro",
+      "label": "Intro",
+      "default": "Questions about an order, a saree or a return? Send us a message and our team will get back to you."
+    },
+    {
+      "type": "header",
+      "content": "Contact details"
+    },
+    {
+      "type": "text",
+      "id": "contact_email",
+      "label": "Email",
+      "info": "Leave blank to use the store contact email (Settings → General)."
+    },
+    {
+      "type": "text",
+      "id": "whatsapp_number",
+      "label": "WhatsApp number",
+      "default": "+91 80559 77815"
+    },
+    {
+      "type": "text",
+      "id": "whatsapp_note",
+      "label": "WhatsApp note",
+      "default": "WhatsApp messages only, no calls"
+    },
+    {
+      "type": "text",
+      "id": "whatsapp_prefill",
+      "label": "WhatsApp pre-filled message",
+      "default": "Hi NAZAR, I have a question."
+    },
+    {
+      "type": "url",
+      "id": "instagram_url",
+      "label": "Instagram link"
+    },
+    {
+      "type": "text",
+      "id": "instagram_handle",
+      "label": "Instagram handle",
+      "default": "@nazar_saare"
+    },
+    {
+      "type": "url",
+      "id": "facebook_url",
+      "label": "Facebook link"
+    },
+    {
+      "type": "text",
+      "id": "facebook_handle",
+      "label": "Facebook page name",
+      "default": "Nazar Saares"
+    },
+    {
+      "type": "text",
+      "id": "hours_note",
+      "label": "Response time note",
+      "default": "We respond to emails and WhatsApp messages between 10 AM and 7 PM IST.",
+      "info": "Add your working hours here if you'd like to show them."
+    }
+  ],
+  "presets": [
+    {
+      "name": "NAZAR contact page"
+    }
+  ]
+}
+{% endschema %}
