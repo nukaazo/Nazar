@@ -2140,6 +2140,7 @@ const NazarStore = {
       statusStr.includes('deliver') ||
       statusStr === 'fulfilled' ||
       fulfillStr === 'FULFILLED' ||
+      fulfillStr === 'IN_PROGRESS' ||
       fulfillStr.startsWith('PARTIAL') ||
       fulfillStr === 'DELIVERED' ||
       fulfillStr === 'SHIPPED'

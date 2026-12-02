@@ -482,7 +482,7 @@
         return false;
       }
       const fInfo = getFulfillmentInfo(ord);
-      if (fInfo.step === -1 || fInfo.step >= 3 || fInfo.tracking.length > 0) return false;
+      if (fInfo.step === -1 || fInfo.step >= 2 || fInfo.tracking.length > 0) return false;
       const statusStr = String(ord.status || '').toLowerCase();
       const fulfillStr = String(ord.fulfillmentStatus || '').toUpperCase().replace(/\s+/g, '_');
       return (
@@ -493,6 +493,7 @@
         !statusStr.includes('deliver') &&
         statusStr !== 'fulfilled' &&
         fulfillStr !== 'FULFILLED' &&
+        fulfillStr !== 'IN_PROGRESS' &&
         !fulfillStr.startsWith('PARTIAL') &&
         fulfillStr !== 'SHIPPED' &&
         fulfillStr !== 'DELIVERED'
@@ -554,23 +555,28 @@
           tracking,
         };
       }
-      if (ord?.delivered === true || status.includes('deliver') || fulfill === 'DELIVERED') {
-        return { step: 4, tone: 'done', label: 'Delivered', desc: 'Your order has been delivered. Enjoy your saree!', tracking };
+      // Store workflow (only Shopify order-level statuses sync through GoKwik):
+      //   Unfulfilled → Confirmed · Mark as in progress → Shipped · Mark as fulfilled → Delivered.
+      if (
+        ord?.delivered === true ||
+        fulfill === 'FULFILLED' ||
+        fulfill === 'DELIVERED' ||
+        status === 'fulfilled' ||
+        status.includes('deliver')
+      ) {
+        return { step: 3, tone: 'done', label: 'Delivered', desc: 'Your order has been delivered. Enjoy your saree!', tracking };
       }
-      if (fulfill === 'FULFILLED' || status === 'fulfilled' || status.includes('ship') || tracking.length > 0) {
+      if (fulfill.startsWith('PARTIAL') || status.includes('partial')) {
+        return { step: 2, tone: 'active', label: 'Partially delivered', desc: 'Some items have been delivered. The rest are on their way.', tracking };
+      }
+      if (fulfill === 'IN_PROGRESS' || fulfill === 'SHIPPED' || status.includes('progress') || status.includes('ship')) {
         return {
-          step: 3,
+          step: 2,
           tone: 'active',
           label: 'Shipped',
           desc: tracking.length > 0 ? 'Your order is on its way. Track your package below.' : 'Your order has been handed over to our courier partner.',
           tracking,
         };
-      }
-      if (fulfill.startsWith('PARTIAL') || status.includes('partial')) {
-        return { step: 3, tone: 'active', label: 'Partially shipped', desc: 'Some items have shipped. The rest will follow soon.', tracking };
-      }
-      if (fulfill === 'IN_PROGRESS' || status.includes('progress')) {
-        return { step: 2, tone: 'active', label: 'Packed', desc: 'Your order is packed and will ship soon.', tracking };
       }
       if (fulfill === 'ON_HOLD' || status.includes('hold')) {
         return { step: 1, tone: 'hold', label: 'On hold', desc: 'Your order is on hold. Our team will reach out shortly.', tracking };
@@ -679,12 +685,12 @@
         shipped: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/>',
         box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
       };
-      const statusIconKey = isCancelled ? 'cancelled' : step === 4 ? 'done' : fInfo.tone === 'hold' ? 'hold' : step === 3 ? 'shipped' : 'box';
+      const statusIconKey = isCancelled ? 'cancelled' : step === 3 ? 'done' : fInfo.tone === 'hold' ? 'hold' : step === 2 ? 'shipped' : 'box';
 
       const stepsHtml = isCancelled
         ? ''
         : `<ol class="nz-ox-steps" aria-label="Shipping progress">
-            ${['Confirmed', 'Packed', 'Shipped', 'Delivered']
+            ${['Confirmed', 'Shipped', 'Delivered']
               .map((label, i) => {
                 const n = i + 1;
                 const cls = step > n ? 'is-done' : step === n ? 'is-current' : '';
@@ -4845,7 +4851,8 @@
     margin: 20px 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 
   .nz-ox-steps__item {
