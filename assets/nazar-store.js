@@ -297,6 +297,21 @@ const formatOrderStatus = (raw, cancelled = false) => {
   return str;
 };
 
+// Shopify OrderCancelReason codes → customer-facing text ("" hides the reason line).
+const CANCEL_REASON_LABELS = {
+  CUSTOMER: 'Requested by you',
+  DECLINED: 'Payment declined',
+  INVENTORY: 'Item no longer available',
+  STAFF: 'Cancelled by our team',
+  FRAUD: '',
+  OTHER: '',
+};
+const formatCancelReason = (raw) => {
+  const str = cleanFieldValue(raw);
+  const key = str.toUpperCase();
+  return Object.prototype.hasOwnProperty.call(CANCEL_REASON_LABELS, key) ? CANCEL_REASON_LABELS[key] : str;
+};
+
 const formatOrderDateParts = (raw) => {
   if (!raw) return { date: '', dateTime: '' };
   const parsed = new Date(raw);
@@ -1105,11 +1120,14 @@ const normalizeCustomerOrderNode = (node, currentUser = null) => {
     })
     .filter(Boolean);
 
+  // GoKwik sends no cancel timestamp: a cancelled order has status "Canceled" (US spelling) and a cancelReason.
   const cancelled = Boolean(
     node.canceledAt ||
     node.cancelledAt ||
     node.cancelled ||
-    String(node.status || node.fulfillmentStatus || '').toUpperCase() === 'CANCELLED'
+    cleanFieldValue(node.cancelReason || node.cancel_reason || '') ||
+    /^cancell?ed$/i.test(String(node.status || '').trim()) ||
+    /^cancell?ed$/i.test(String(node.fulfillmentStatus || '').trim())
   );
   const { date, dateTime } = formatOrderDateParts(
     node.processedAt || node.createdAt || node.created_at || node.orderDate || node.date
@@ -1159,7 +1177,7 @@ const normalizeCustomerOrderNode = (node, currentUser = null) => {
     date: date || 'Recent',
     dateTime,
     cancelled,
-    cancelReason: cleanFieldValue(node.cancelReason || node.cancel_reason || ''),
+    cancelReason: formatCancelReason(node.cancelReason || node.cancel_reason || ''),
     status: formatOrderStatus(statusRaw, cancelled),
     fulfillmentStatus: cleanFieldValue(node.fulfillmentStatus || node.fulfillment_status || ''),
     delivered,
