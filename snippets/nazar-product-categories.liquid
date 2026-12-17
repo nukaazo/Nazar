@@ -111,5 +111,15 @@
   if keys contains '|banarasi'
     assign keys = keys | append: '|silk-banarasi'
   endif
+  unless keys contains '|soft-pastels'
+    if keys contains '|soft-pastel'
+      assign keys = keys | append: '|soft-pastels'
+    endif
+  endunless
+  unless keys contains '|deep-solids'
+    if keys contains '|deep-solid'
+      assign keys = keys | append: '|deep-solids'
+    endif
+  endunless
 -%}
 {{- keys | remove_first: '|' -}}

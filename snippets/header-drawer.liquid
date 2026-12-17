@@ -624,6 +624,10 @@
               Bridal Edit|bridal|/collections/all?category=bridal
               Organza &amp; Tissue|organza|/collections/all?category=organza
               Handloom &amp; Linen|handloom|/collections/all?category=handloom
+              Soft Pastels|soft-pastels|/collections/all?category=soft-pastels
+              Deep Solids|deep-solids|/collections/all?category=deep-solids
+              Monochrome|monochrome|/collections/all?category=monochrome
+              After Dark|after-dark|/collections/all?category=after-dark
             {%- endcapture -%}
             {%- assign known_tags_check = '|' -%}
             {%- for t in collections['all'].all_tags -%}
@@ -650,12 +654,23 @@
                       {%- assign d_col = collections['buy-2-get-1-free'] -%}
                     {%- endif -%}
                   {%- endif -%}
+                  {%- assign show_row = true -%}
+                  {%- if d_handle == 'soft-pastels' or d_handle == 'deep-solids' or d_handle == 'monochrome' or d_handle == 'after-dark' -%}
+                    {%- assign show_row = false -%}
+                    {%- if d_col != nil and d_col.products_count > 0 -%}
+                      {%- assign show_row = true -%}
+                    {%- elsif known_tags_check contains d_tag_needle -%}
+                      {%- assign show_row = true -%}
+                    {%- endif -%}
+                  {%- endif -%}
                   {%- if d_handle != 'all' and d_col != nil and d_col.products_count > 0 -%}
                     {%- assign d_url = d_col.url -%}
                   {%- elsif known_tags_check contains d_tag_needle -%}
                     {%- assign d_url = routes.all_products_collection_url | append: '/' | append: d_handle -%}
                   {%- endif -%}
-                  <li><a href="{{ d_url }}" class="nazar-drawer-curated__link">{{ parts[0] }} <span aria-hidden="true">&rarr;</span></a></li>
+                  {%- if show_row -%}
+                    <li><a href="{{ d_url }}" class="nazar-drawer-curated__link">{{ parts[0] }} <span aria-hidden="true">&rarr;</span></a></li>
+                  {%- endif -%}
                 {%- endif -%}
               {%- endfor -%}
             </ul>

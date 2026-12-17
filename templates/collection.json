@@ -60,6 +60,50 @@
             "collection_handle": "new-arrivals"
           }
         },
+        "sf_soft_pastels": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Soft Pastels",
+            "tag": "soft-pastels",
+            "hide_empty": true,
+            "group": "Soft Focus",
+            "highlight": false,
+            "collection_handle": "soft-pastels"
+          }
+        },
+        "sf_deep_solids": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Deep Solids",
+            "tag": "deep-solids",
+            "hide_empty": true,
+            "group": "Soft Focus",
+            "highlight": false,
+            "collection_handle": "deep-solids"
+          }
+        },
+        "sf_monochrome": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Monochrome",
+            "tag": "monochrome",
+            "hide_empty": true,
+            "group": "Soft Focus",
+            "highlight": false,
+            "collection_handle": "monochrome"
+          }
+        },
+        "sf_after_dark": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "After Dark",
+            "tag": "after-dark",
+            "hide_empty": true,
+            "group": "Soft Focus",
+            "highlight": false,
+            "collection_handle": "after-dark"
+          }
+        },
         "occ_bridal": {
           "type": "chip_tag",
           "settings": {
@@ -176,6 +220,10 @@
         "offer_under",
         "trending",
         "new_arrivals",
+        "sf_soft_pastels",
+        "sf_deep_solids",
+        "sf_monochrome",
+        "sf_after_dark",
         "occ_bridal",
         "occ_festive",
         "occ_party",
