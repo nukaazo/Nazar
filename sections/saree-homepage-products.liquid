@@ -93,6 +93,11 @@
         item.hidden = !show;
         if (show) shown += 1;
       });
+      if (shown === 0 && loader && !busy && typeof loadNext === 'function') {
+        if (empty) empty.hidden = true;
+        loadNext();
+        return;
+      }
       if (empty) empty.hidden = shown > 0;
     };
 

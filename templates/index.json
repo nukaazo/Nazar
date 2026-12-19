@@ -273,6 +273,13 @@
     "saree_products": {
       "type": "saree-homepage-products",
       "blocks": {
+        "tab_kurtis": {
+          "type": "tab",
+          "settings": {
+            "label": "Kurtis",
+            "key": "kurtis"
+          }
+        },
         "tab_silk": {
           "type": "tab",
           "settings": {
@@ -324,6 +331,7 @@
         }
       },
       "block_order": [
+        "tab_kurtis",
         "tab_silk",
         "tab_banarasi",
         "tab_bridal",
@@ -338,7 +346,7 @@
         "collection": "all",
         "padding_top": 0,
         "padding_bottom": 64,
-        "products_per_page": 20
+        "products_per_page": 40
       }
     },
     "price_tiles": {

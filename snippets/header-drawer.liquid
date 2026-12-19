@@ -609,13 +609,18 @@
         </ul>
         <div class="nazar-drawer-curated">
           {% if linklist.links.size <= 4 %}
-            <p class="nazar-drawer-curated__eyebrow">The Saree Edit</p>
+            <p class="nazar-drawer-curated__eyebrow">The NAZAR Edit</p>
             {%- comment -%}
               Each row: label | collection handle | fallback URL (used until that collection exists).
               Create the collections in Shopify (Products → Collections) with these handles.
             {%- endcomment -%}
             {%- capture drawer_rows -%}
-              Discover All Sarees|all|/collections/all
+              Discover All|all|/collections/all
+              Kurtis|kurtis|/collections/all?category=kurtis
+              Short Kurtis|short-kurtis|/collections/all?category=short-kurtis
+              A-Line &amp; Anarkali|a-line-and-anarkali|/collections/all?category=a-line-and-anarkali
+              Straight Cuts|straight-cuts|/collections/all?category=straight-cuts
+              Festive Embroidery|festive-embroidery|/collections/all?category=festive-embroidery
               Buy 2 Get 1|buy-2-get-1|/collections/all?category=buy-2-get-1
               Under ₹2,999|under-2999|/collections/all?filter.v.price.lte=2999
               Trending Now|trending-now|/collections/all?sort_by=best-selling
@@ -655,7 +660,7 @@
                     {%- endif -%}
                   {%- endif -%}
                   {%- assign show_row = true -%}
-                  {%- if d_handle == 'soft-pastels' or d_handle == 'deep-solids' or d_handle == 'monochrome' or d_handle == 'after-dark' -%}
+                  {%- if d_handle == 'soft-pastels' or d_handle == 'deep-solids' or d_handle == 'monochrome' or d_handle == 'after-dark' or d_handle == 'kurtis' or d_handle == 'short-kurtis' or d_handle == 'a-line-and-anarkali' or d_handle == 'straight-cuts' or d_handle == 'festive-embroidery' -%}
                     {%- assign show_row = false -%}
                     {%- if d_col != nil and d_col.products_count > 0 -%}
                       {%- assign show_row = true -%}

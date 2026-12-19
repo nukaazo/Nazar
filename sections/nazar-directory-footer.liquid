@@ -71,7 +71,10 @@
       <nav class="nz-footer__col" aria-label="Shop">
         <h3 class="nz-footer__heading">Shop</h3>
         <ul role="list">
-          <li><a href="{{ all_url }}">Discover All Sarees</a></li>
+          <li><a href="{{ all_url }}">Discover All</a></li>
+          {%- if collections['kurtis'].id != blank and collections['kurtis'].products_count > 0 -%}
+            <li><a href="{{ collections['kurtis'].url }}">Kurtis</a></li>
+          {%- endif -%}
           <li><a href="{{ all_url }}?sort_by=created-descending">New Arrivals</a></li>
           {%- for handle in offer_handles -%}
             {%- assign offer = collections[handle] -%}

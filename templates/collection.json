@@ -15,7 +15,7 @@
         "banner_ratio": "15 / 4",
         "columns_desktop": "5",
         "products_per_page": 25,
-        "all_collection_title": "Discover All Sarees",
+        "all_collection_title": "Discover All",
         "all_tab_label": "Discover All"
       },
       "blocks": {
@@ -102,6 +102,61 @@
             "group": "Soft Focus",
             "highlight": false,
             "collection_handle": "after-dark"
+          }
+        },
+        "cat_kurtis": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Kurtis",
+            "tag": "Kurti",
+            "hide_empty": true,
+            "group": "Kurtis",
+            "highlight": false,
+            "collection_handle": "kurtis"
+          }
+        },
+        "cat_short_kurtis": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Short Kurtis",
+            "tag": "Short kurtis",
+            "hide_empty": true,
+            "group": "Kurtis",
+            "highlight": false,
+            "collection_handle": "short-kurtis"
+          }
+        },
+        "cat_anarkali_kurtis": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "A-Line & Anarkali",
+            "tag": "A-line and Anarkali",
+            "hide_empty": true,
+            "group": "Kurtis",
+            "highlight": false,
+            "collection_handle": "a-line-and-anarkali"
+          }
+        },
+        "cat_straight_kurtis": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Straight Cuts",
+            "tag": "Straight cuts",
+            "hide_empty": true,
+            "group": "Kurtis",
+            "highlight": false,
+            "collection_handle": "straight-cuts"
+          }
+        },
+        "cat_festive_kurtis": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Festive Embroidery",
+            "tag": "Festive embroidery",
+            "hide_empty": true,
+            "group": "Kurtis",
+            "highlight": false,
+            "collection_handle": "festive-embroidery"
           }
         },
         "occ_bridal": {
@@ -224,6 +279,11 @@
         "sf_deep_solids",
         "sf_monochrome",
         "sf_after_dark",
+        "cat_kurtis",
+        "cat_short_kurtis",
+        "cat_anarkali_kurtis",
+        "cat_straight_kurtis",
+        "cat_festive_kurtis",
         "occ_bridal",
         "occ_festive",
         "occ_party",

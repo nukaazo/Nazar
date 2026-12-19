@@ -175,6 +175,9 @@
     elsif match_key contains 'deep-solid' or match_key contains 'deep solid' or match_key contains 'soft-focus'
       assign fallback_asset = 'zara-col-all.webp'
       assign fallback_asset_mobile = 'zara-hero-banarasi.webp'
+    elsif match_key contains 'kurti' or match_key contains 'straight-cut' or match_key contains 'anarkali'
+      assign fallback_asset = 'zara-col-handloom.webp'
+      assign fallback_asset_mobile = 'zara-hero-handloom.webp'
     else
       assign fallback_asset = 'zara-col-all.webp'
       assign fallback_asset_mobile = 'zara-hero-banarasi.webp'
@@ -534,6 +537,12 @@
       monochrome: { title: 'Monochrome', banner: {{ 'zara-col-party.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-party.webp' | asset_url | json }} },
       'after-dark': { title: 'After Dark', banner: {{ 'zara-col-party.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-party.webp' | asset_url | json }} },
       'soft-focus': { title: 'Soft Focus Edit', banner: {{ 'zara-col-all.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-banarasi.webp' | asset_url | json }} },
+      kurtis: { title: 'Kurtis', banner: {{ 'zara-col-handloom.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-handloom.webp' | asset_url | json }} },
+      kurti: { title: 'Kurtis', banner: {{ 'zara-col-handloom.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-handloom.webp' | asset_url | json }} },
+      'short-kurtis': { title: 'Short Kurtis', banner: {{ 'zara-col-handloom.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-handloom.webp' | asset_url | json }} },
+      'a-line-and-anarkali': { title: 'A-Line & Anarkali Kurtis', banner: {{ 'zara-col-handloom.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-handloom.webp' | asset_url | json }} },
+      'straight-cuts': { title: 'Straight Cut Kurtis', banner: {{ 'zara-col-handloom.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-handloom.webp' | asset_url | json }} },
+      'festive-embroidery': { title: 'Festive Embroidered Kurtis', banner: {{ 'zara-col-organza.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-organza.webp' | asset_url | json }} },
     };
 
     if (activeCat === 'bestsellers') {

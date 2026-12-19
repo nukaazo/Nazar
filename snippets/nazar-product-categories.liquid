@@ -111,6 +111,11 @@
   if keys contains '|banarasi'
     assign keys = keys | append: '|silk-banarasi'
   endif
+  unless keys contains '|kurtis'
+    if keys contains '|kurti'
+      assign keys = keys | append: '|kurtis'
+    endif
+  endunless
   unless keys contains '|soft-pastels'
     if keys contains '|soft-pastel'
       assign keys = keys | append: '|soft-pastels'
