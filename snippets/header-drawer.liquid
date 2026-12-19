@@ -616,7 +616,13 @@
             {%- endcomment -%}
             {%- capture drawer_rows -%}
               Discover All|all|/collections/all
-              Kurtis|kurtis|/collections/all?category=kurtis
+              All Sarees|sarees|/collections/all?category=sarees
+              All Kurtis|kurtis|/collections/all?category=kurtis
+              Denim Vol. 02|denim-edit|/collections/all?category=denim-edit
+              Shaped Fits|shaped-fits|/collections/all?category=shaped-fits
+              Summer Cuts|summer-cuts|/collections/all?category=summer-cuts
+              Everyday Prints|everyday-prints|/collections/all?category=everyday-prints
+              Embroidery Kurtis|embroidery|/collections/all?category=embroidery
               Short Kurtis|short-kurtis|/collections/all?category=short-kurtis
               A-Line &amp; Anarkali|a-line-and-anarkali|/collections/all?category=a-line-and-anarkali
               Straight Cuts|straight-cuts|/collections/all?category=straight-cuts
@@ -660,7 +666,7 @@
                     {%- endif -%}
                   {%- endif -%}
                   {%- assign show_row = true -%}
-                  {%- if d_handle == 'soft-pastels' or d_handle == 'deep-solids' or d_handle == 'monochrome' or d_handle == 'after-dark' or d_handle == 'kurtis' or d_handle == 'short-kurtis' or d_handle == 'a-line-and-anarkali' or d_handle == 'straight-cuts' or d_handle == 'festive-embroidery' -%}
+                  {%- if d_handle == 'soft-pastels' or d_handle == 'deep-solids' or d_handle == 'monochrome' or d_handle == 'after-dark' or d_handle == 'kurtis' or d_handle == 'denim-edit' or d_handle == 'shaped-fits' or d_handle == 'summer-cuts' or d_handle == 'everyday-prints' or d_handle == 'embroidery' or d_handle == 'short-kurtis' or d_handle == 'a-line-and-anarkali' or d_handle == 'straight-cuts' or d_handle == 'festive-embroidery' or d_handle == 'sarees' -%}
                     {%- assign show_row = false -%}
                     {%- if d_col != nil and d_col.products_count > 0 -%}
                       {%- assign show_row = true -%}

@@ -107,12 +107,67 @@
         "cat_kurtis": {
           "type": "chip_tag",
           "settings": {
-            "label": "Kurtis",
+            "label": "All Kurtis",
             "tag": "Kurti",
             "hide_empty": true,
-            "group": "Kurtis",
+            "group": "Kurtis & Denim",
             "highlight": false,
             "collection_handle": "kurtis"
+          }
+        },
+        "cat_denim_edit": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Denim Vol. 02",
+            "tag": "Denim edit",
+            "hide_empty": true,
+            "group": "Kurtis & Denim",
+            "highlight": false,
+            "collection_handle": "denim-edit"
+          }
+        },
+        "cat_shaped_fits": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Shaped Fits",
+            "tag": "Shaped fits",
+            "hide_empty": true,
+            "group": "Kurtis & Denim",
+            "highlight": false,
+            "collection_handle": "shaped-fits"
+          }
+        },
+        "cat_summer_cuts": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Summer Cuts",
+            "tag": "Summer cuts",
+            "hide_empty": true,
+            "group": "Kurtis & Denim",
+            "highlight": false,
+            "collection_handle": "summer-cuts"
+          }
+        },
+        "cat_everyday_prints": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Everyday Prints",
+            "tag": "Everyday prints",
+            "hide_empty": true,
+            "group": "Kurtis & Denim",
+            "highlight": false,
+            "collection_handle": "everyday-prints"
+          }
+        },
+        "cat_embroidery": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "Embroidery",
+            "tag": "Embroidery",
+            "hide_empty": true,
+            "group": "Kurtis & Denim",
+            "highlight": false,
+            "collection_handle": "embroidery"
           }
         },
         "cat_short_kurtis": {
@@ -121,7 +176,7 @@
             "label": "Short Kurtis",
             "tag": "Short kurtis",
             "hide_empty": true,
-            "group": "Kurtis",
+            "group": "Kurtis & Denim",
             "highlight": false,
             "collection_handle": "short-kurtis"
           }
@@ -132,7 +187,7 @@
             "label": "A-Line & Anarkali",
             "tag": "A-line and Anarkali",
             "hide_empty": true,
-            "group": "Kurtis",
+            "group": "Kurtis & Denim",
             "highlight": false,
             "collection_handle": "a-line-and-anarkali"
           }
@@ -143,7 +198,7 @@
             "label": "Straight Cuts",
             "tag": "Straight cuts",
             "hide_empty": true,
-            "group": "Kurtis",
+            "group": "Kurtis & Denim",
             "highlight": false,
             "collection_handle": "straight-cuts"
           }
@@ -154,9 +209,20 @@
             "label": "Festive Embroidery",
             "tag": "Festive embroidery",
             "hide_empty": true,
-            "group": "Kurtis",
+            "group": "Kurtis & Denim",
             "highlight": false,
             "collection_handle": "festive-embroidery"
+          }
+        },
+        "cat_sarees": {
+          "type": "chip_tag",
+          "settings": {
+            "label": "All Sarees",
+            "tag": "sarees",
+            "hide_empty": true,
+            "group": "Sarees",
+            "highlight": false,
+            "collection_handle": "sarees"
           }
         },
         "occ_bridal": {
@@ -280,10 +346,16 @@
         "sf_monochrome",
         "sf_after_dark",
         "cat_kurtis",
+        "cat_denim_edit",
+        "cat_shaped_fits",
+        "cat_summer_cuts",
+        "cat_everyday_prints",
+        "cat_embroidery",
         "cat_short_kurtis",
         "cat_anarkali_kurtis",
         "cat_straight_kurtis",
         "cat_festive_kurtis",
+        "cat_sarees",
         "occ_bridal",
         "occ_festive",
         "occ_party",

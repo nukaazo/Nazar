@@ -11,6 +11,24 @@
     "royal_hero": {
       "type": "royal-hero-slideshow",
       "blocks": {
+        "slide_kurtis_denim": {
+          "type": "slide",
+          "settings": {
+            "fallback_image": "zara-hero-kurtis.webp",
+            "fallback_image_mobile": "zara-hero-kurtis-mobile.webp",
+            "alt_text": "Kurtis & Denim Vol. 02 — Everyday Kurtis styled for now. Shop Kurtis.",
+            "heading": "The Kurti &amp; <em>Denim</em> Edit",
+            "button_label": "SHOP KURTIS",
+            "button_link": "/collections/kurtis",
+            "full_slide_link": true,
+            "content_position": "middle-left",
+            "text_tone": "dark",
+            "image_position": "object-position: center 15%",
+            "eyebrow": "NEW EDITION · KURTIS & DENIM VOL. 02",
+            "subheading": "Handblock cottons, shaped fits & chikankari crafted to pair with relaxed denim.",
+            "mobile_position": "bottom"
+          }
+        },
         "slide_banarasi": {
           "type": "slide",
           "settings": {
@@ -103,6 +121,7 @@
         }
       },
       "block_order": [
+        "slide_kurtis_denim",
         "slide_banarasi",
         "slide_bridal",
         "slide_party",
@@ -115,12 +134,96 @@
         "speed": 5,
         "show_arrows": true,
         "overlay": false,
-        "aria_label": "Featured Indian Traditional Collections"
+        "aria_label": "Featured Sarees and Kurtis Collections"
+      }
+    },
+    "dual_world": {
+      "type": "nazar-dual-world",
+      "blocks": {
+        "house_sarees": {
+          "type": "house",
+          "settings": {
+            "fallback_image": "preview-saree-1.webp",
+            "image_position": "object-position: center 15%",
+            "badge": "HERITAGE WEAVES",
+            "kicker": "BANARASI · KANJEEVARAM · ORGANZA",
+            "title": "The Saree House",
+            "subtitle": "Handwoven silks, airy tissue organzas & heirloom drapes crafted for every ceremony.",
+            "cta_label": "Shop Sarees",
+            "collection_handle": "sarees",
+            "link": "/collections/all?category=sarees",
+            "pill_1_label": "Silk",
+            "pill_1_link": "/collections/all?category=silk",
+            "pill_2_label": "Bridal",
+            "pill_2_link": "/collections/all?category=bridal",
+            "pill_3_label": "Organza",
+            "pill_3_link": "/collections/all?category=organza"
+          }
+        },
+        "house_kurtis": {
+          "type": "house",
+          "settings": {
+            "fallback_image": "look-kurtis-denim.webp",
+            "image_position": "object-position: center 15%",
+            "badge": "NEW VOL. 02",
+            "kicker": "SHAPED FITS · CHIKANKARI · DENIM EDIT",
+            "title": "The Kurti Edit",
+            "subtitle": "Contemporary cottons, breathable short kurtis & delicate embroidery styled for every day.",
+            "cta_label": "Shop Kurtis",
+            "collection_handle": "kurtis",
+            "link": "/collections/kurtis",
+            "pill_1_label": "Denim Vol. 02",
+            "pill_1_link": "/collections/all?category=denim-edit",
+            "pill_2_label": "Short Kurtis",
+            "pill_2_link": "/collections/short-kurtis",
+            "pill_3_label": "Embroidery",
+            "pill_3_link": "/collections/festive-embroidery"
+          }
+        }
+      },
+      "block_order": [
+        "house_sarees",
+        "house_kurtis"
+      ],
+      "settings": {
+        "show_header": true,
+        "eyebrow": "THE HOUSE OF NAZAR",
+        "heading": "Sarees & Kurtis, Curated Together",
+        "view_all_label": "Discover All",
+        "view_all_link": "shopify://collections/all",
+        "padding_top": 40,
+        "padding_bottom": 16
       }
     },
     "saree_categories": {
       "type": "saree-categories-strip",
       "blocks": {
+        "cat_kurtis": {
+          "type": "category",
+          "settings": {
+            "title": "Kurtis",
+            "fallback_image": "cat-kurtis.webp",
+            "link": "/collections/kurtis",
+            "badge": "NEW"
+          }
+        },
+        "cat_denim_edit": {
+          "type": "category",
+          "settings": {
+            "title": "Denim Edit",
+            "fallback_image": "cat-denim-kurtis.webp",
+            "link": "/collections/all?category=denim-edit",
+            "badge": "VOL. 02"
+          }
+        },
+        "cat_embroidery": {
+          "type": "category",
+          "settings": {
+            "title": "Embroidery",
+            "fallback_image": "cat-embroidery-kurtis.webp",
+            "link": "/collections/festive-embroidery"
+          }
+        },
         "cat_party": {
           "type": "category",
           "settings": {
@@ -158,12 +261,14 @@
           "settings": {
             "title": "Organza",
             "fallback_image": "cat-organza.webp",
-            "link": "/collections/all?category=organza",
-            "badge": "NEW"
+            "link": "/collections/all?category=organza"
           }
         }
       },
       "block_order": [
+        "cat_kurtis",
+        "cat_denim_edit",
+        "cat_embroidery",
         "cat_party",
         "cat_silk",
         "cat_bridal",
@@ -175,7 +280,7 @@
         "heading_bottom": "CATEGORY",
         "shop_all_label": "SHOP ALL",
         "shop_all_link": "shopify://collections/all",
-        "padding_top": 40,
+        "padding_top": 36,
         "padding_bottom": 40,
         "autoplay": true,
         "autoplay_speed": 3
@@ -202,6 +307,16 @@
     "featured_looks": {
       "type": "saree-featured-looks",
       "blocks": {
+        "look_kurtis_denim": {
+          "type": "look",
+          "settings": {
+            "fallback_image": "look-kurtis-denim.webp",
+            "kicker": "STUDIO & DENIM VOL. 02",
+            "label": "Denim & Kurtis",
+            "subtitle": "Tailored cottons paired for everyday ease",
+            "link": "/collections/all?category=denim-edit"
+          }
+        },
         "look_bridal": {
           "type": "look",
           "settings": {
@@ -210,6 +325,16 @@
             "label": "Bridal Edit",
             "subtitle": "Heirlooms for the aisle",
             "link": "/collections/all?category=bridal"
+          }
+        },
+        "look_embroidery": {
+          "type": "look",
+          "settings": {
+            "fallback_image": "look-kurtis-embroidery.webp",
+            "kicker": "ARTISAN NEEDLEWORK",
+            "label": "Chikankari & Embroidery",
+            "subtitle": "Fine threadwork & festive accents",
+            "link": "/collections/festive-embroidery"
           }
         },
         "look_silk": {
@@ -254,7 +379,9 @@
         }
       },
       "block_order": [
+        "look_kurtis_denim",
         "look_bridal",
+        "look_embroidery",
         "look_silk",
         "look_party",
         "look_organza",
@@ -262,8 +389,8 @@
       ],
       "settings": {
         "show_header": true,
-        "eyebrow": "THE OCCASION EDIT",
-        "heading": "Drapes for Every Chapter",
+        "eyebrow": "THE CURATED WARDROBE",
+        "heading": "Silhouettes for Every Chapter",
         "view_all_label": "Discover All",
         "view_all_link": "shopify://collections/all",
         "padding_top": 0,
@@ -278,6 +405,34 @@
           "settings": {
             "label": "Kurtis",
             "key": "kurtis"
+          }
+        },
+        "tab_denim_edit": {
+          "type": "tab",
+          "settings": {
+            "label": "Denim Vol. 02",
+            "key": "denim-edit"
+          }
+        },
+        "tab_short_kurtis": {
+          "type": "tab",
+          "settings": {
+            "label": "Short Kurtis",
+            "key": "short-kurtis"
+          }
+        },
+        "tab_embroidery": {
+          "type": "tab",
+          "settings": {
+            "label": "Embroidery",
+            "key": "embroidery"
+          }
+        },
+        "tab_sarees": {
+          "type": "tab",
+          "settings": {
+            "label": "Sarees",
+            "key": "sarees"
           }
         },
         "tab_silk": {
@@ -332,6 +487,10 @@
       },
       "block_order": [
         "tab_kurtis",
+        "tab_denim_edit",
+        "tab_short_kurtis",
+        "tab_embroidery",
+        "tab_sarees",
         "tab_silk",
         "tab_banarasi",
         "tab_bridal",
@@ -352,16 +511,17 @@
     "price_tiles": {
       "type": "saree-price-tiles",
       "blocks": {
-        "tile_prices": {
+        "tile_kurtis": {
           "type": "tile",
           "settings": {
-            "fallback_image": "zara-capsule-handloom.webp",
-            "alt_text": "Everyday Archive — Handloom & Linen Under ₹2,999. Shop Archive.",
-            "kicker": "",
-            "title": "",
-            "price": "",
-            "cta_label": "",
-            "link": "/collections/all?filter.v.price.lte=2999"
+            "fallback_image": "zara-capsule-kurtis.webp",
+            "alt_text": "Kurtis & Denim Vol. 02 — Structured cottons & embroidery starting ₹519. Shop Kurtis.",
+            "kicker": "NEW CAPSULE · VOL. 02",
+            "title": "Kurtis & Denim",
+            "price": "Starting ₹519",
+            "cta_label": "Shop Kurtis",
+            "text_tone": "light",
+            "link": "/collections/kurtis"
           }
         },
         "tile_linen": {
@@ -373,12 +533,13 @@
             "title": "",
             "price": "",
             "cta_label": "",
+            "text_tone": "dark",
             "link": "/collections/all?category=silk"
           }
         }
       },
       "block_order": [
-        "tile_prices",
+        "tile_kurtis",
         "tile_linen"
       ],
       "settings": {
@@ -392,6 +553,7 @@
   },
   "order": [
     "royal_hero",
+    "dual_world",
     "saree_categories",
     "promo_banner",
     "featured_looks",

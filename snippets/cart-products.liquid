@@ -78,9 +78,9 @@
       <h2 class="nz-cart-empty__title">Your cart is empty</h2>
       <p class="nz-cart-empty__text" data-cart-empty-text>
         {%- if customer -%}
-          Welcome back{% if customer.first_name != blank %}, {{ customer.first_name | escape }}{% endif %}! Your shopping bag is empty — explore our latest sarees or review your saved pieces.
+          Welcome back{% if customer.first_name != blank %}, {{ customer.first_name | escape }}{% endif %}! Your shopping bag is empty — explore our latest sarees and kurtis or review your saved pieces.
         {%- else -%}
-          Looks like you haven’t added anything yet. Explore our latest sarees and find something you love.
+          Looks like you haven’t added anything yet. Explore our latest sarees and kurtis and find something you love.
         {%- endif -%}
       </p>
       <a class="button cart-items__empty-button nz-cart-empty__btn" href="{{ nz_shop_url }}" data-cart-empty-cta>

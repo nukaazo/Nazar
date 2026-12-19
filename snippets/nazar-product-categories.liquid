@@ -116,6 +116,22 @@
       assign keys = keys | append: '|kurtis'
     endif
   endunless
+  unless keys contains '|embroidery'
+    if keys contains '|festive-embroidery'
+      assign keys = keys | append: '|embroidery'
+    endif
+  endunless
+  if keys contains '|kurti'
+    if keys contains '|shaped-fits' or keys contains '|summer-cuts' or keys contains '|everyday-prints' or keys contains '|embroidery'
+      unless keys contains '|denim-edit'
+        assign keys = keys | append: '|denim-edit'
+      endunless
+    endif
+  else
+    unless keys contains '|sarees'
+      assign keys = keys | append: '|sarees'
+    endunless
+  endif
   unless keys contains '|soft-pastels'
     if keys contains '|soft-pastel'
       assign keys = keys | append: '|soft-pastels'

@@ -1,0 +1,552 @@
+{%- comment -%}
+  Two Houses Split Showcase — architectural 2-up editorial spotlight presenting
+  NAZAR's two signature wardrobes side by side: Sarees & Kurtis.
+  Uses clean portrait photography with Bodoni Moda typography and direct quick-shop pills.
+{%- endcomment -%}
+
+{%- assign houses = section.blocks | where: 'type', 'house' -%}
+
+{%- if houses.size > 0 -%}
+  <section
+    class="nz-house"
+    style="--house-pt: {{ section.settings.padding_top }}px; --house-pb: {{ section.settings.padding_bottom }}px;"
+    aria-label="{{ section.settings.heading | default: 'The House of NAZAR' | escape }}"
+  >
+    <div class="nz-container">
+      {%- if section.settings.show_header -%}
+        <div class="nz-house__header">
+          <div class="nz-house__header-copy">
+            {%- if section.settings.eyebrow != blank -%}
+              <p class="nz-house__eyebrow">{{ section.settings.eyebrow }}</p>
+            {%- endif -%}
+            <h2 class="nz-house__heading">{{ section.settings.heading | default: 'Sarees & Kurtis, Curated Together' }}</h2>
+          </div>
+          {%- if section.settings.view_all_label != blank -%}
+            <a href="{{ section.settings.view_all_link | default: routes.all_products_collection_url }}" class="nz-house__all">
+              <span>{{ section.settings.view_all_label }}</span>
+              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
+              </svg>
+            </a>
+          {%- endif -%}
+        </div>
+      {%- else -%}
+        <h2 class="visually-hidden">{{ section.settings.heading | default: 'Sarees & Kurtis' }}</h2>
+      {%- endif -%}
+
+      <div class="nz-house__grid">
+        {%- for block in houses -%}
+          {%- liquid
+            assign b = block.settings
+            assign primary_href = b.link | default: routes.all_products_collection_url
+            if b.collection != blank and b.collection.products_count > 0
+              assign primary_href = b.collection.url
+            elsif b.collection_handle != blank
+              assign target_col = collections[b.collection_handle]
+              if target_col.id != blank and target_col.products_count > 0
+                assign primary_href = target_col.url
+              endif
+            endif
+            assign idx_num = forloop.index
+            if forloop.index < 10
+              assign idx_num = '0' | append: forloop.index
+            endif
+          -%}
+          <article class="nz-house__card" {{ block.shopify_attributes }}>
+            <a href="{{ primary_href }}" class="nz-house__cover" aria-label="{{ b.title | escape }}"></a>
+
+            <div class="nz-house__media">
+              {%- if b.image != blank -%}
+                {{
+                  b.image
+                  | image_url: width: 1400
+                  | image_tag:
+                    widths: '500, 800, 1100, 1400',
+                    sizes: '(max-width: 749px) 100vw, 50vw',
+                    loading: 'lazy',
+                    class: 'nz-house__img',
+                    style: b.image_position,
+                    alt: b.title
+                }}
+              {%- elsif b.fallback_image != blank -%}
+                <img
+                  src="{{ b.fallback_image | asset_url }}"
+                  alt="{{ b.title | escape }}"
+                  width="896"
+                  height="1200"
+                  loading="lazy"
+                  class="nz-house__img"
+                  style="{{ b.image_position }}"
+                >
+              {%- else -%}
+                {{ 'collection-1' | placeholder_svg_tag: 'nz-house__img nz-house__img--placeholder' }}
+              {%- endif -%}
+              <div class="nz-house__scrim" aria-hidden="true"></div>
+            </div>
+
+            <div class="nz-house__top">
+              <span class="nz-house__index" aria-hidden="true">{{ idx_num }}</span>
+              {%- if b.badge != blank -%}
+                <span class="nz-house__badge">{{ b.badge }}</span>
+              {%- endif -%}
+            </div>
+
+            <div class="nz-house__body">
+              {%- if b.kicker != blank -%}
+                <p class="nz-house__kicker">{{ b.kicker }}</p>
+              {%- endif -%}
+              <h3 class="nz-house__title">{{ b.title }}</h3>
+              {%- if b.subtitle != blank -%}
+                <p class="nz-house__sub">{{ b.subtitle }}</p>
+              {%- endif -%}
+
+              <div class="nz-house__actions">
+                {%- if b.pill_1_label != blank and b.pill_1_link != blank -%}
+                  <a href="{{ b.pill_1_link }}" class="nz-house__pill">{{ b.pill_1_label }}</a>
+                {%- endif -%}
+                {%- if b.pill_2_label != blank and b.pill_2_link != blank -%}
+                  <a href="{{ b.pill_2_link }}" class="nz-house__pill">{{ b.pill_2_label }}</a>
+                {%- endif -%}
+                {%- if b.pill_3_label != blank and b.pill_3_link != blank -%}
+                  <a href="{{ b.pill_3_link }}" class="nz-house__pill">{{ b.pill_3_label }}</a>
+                {%- endif -%}
+                <a href="{{ primary_href }}" class="nz-house__cta">
+                  <span>{{ b.cta_label | default: 'Explore' }}</span>
+                  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                    <path d="M2.5 8h10.5M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </article>
+        {%- endfor -%}
+      </div>
+    </div>
+  </section>
+{%- endif -%}
+
+{% stylesheet %}
+  .nz-house {
+    padding-block: var(--house-pt) var(--house-pb);
+    background: #ffffff;
+  }
+
+  .nz-house__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--nz-line, #e5e5e5);
+  }
+
+  .nz-house__eyebrow {
+    margin: 0 0 6px;
+    font-family: var(--nz-font);
+    font-size: 10.5px;
+    font-weight: var(--nz-fw-medium, 500);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--nz-muted, #6b6b6b);
+  }
+
+  .nz-house__heading {
+    margin: 0;
+    font-family: var(--nz-font-display);
+    font-size: clamp(1.65rem, 1.3rem + 0.95vw, 2.35rem);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    color: var(--nz-ink, #111111);
+  }
+
+  .nz-house__all {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--nz-ink, #111111);
+    font-family: var(--nz-font);
+    font-size: 11px;
+    font-weight: var(--nz-fw-medium, 500);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--nz-ink, #111111);
+    text-decoration: none;
+    transition: opacity 0.2s ease, gap 0.2s ease;
+  }
+
+  .nz-house__all:hover {
+    opacity: 0.65;
+    gap: 11px;
+  }
+
+  .nz-house__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .nz-house__card {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    background: #ece9e4;
+    color: #ffffff;
+    isolation: isolate;
+  }
+
+  .nz-house__cover {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .nz-house__media {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .nz-house__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 15%;
+    transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nz-house__card:hover .nz-house__img {
+    transform: scale(1.035);
+  }
+
+  .nz-house__scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, rgba(14, 14, 14, 0.28) 0%, transparent 24%),
+      linear-gradient(to top, rgba(14, 14, 14, 0.86) 0%, rgba(14, 14, 14, 0.44) 42%, transparent 72%);
+  }
+
+  .nz-house__top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px;
+    pointer-events: none;
+  }
+
+  .nz-house__index {
+    font-family: var(--nz-font);
+    font-size: 11px;
+    font-weight: var(--nz-fw-medium, 500);
+    letter-spacing: 0.22em;
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  .nz-house__badge {
+    padding: 4px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    background: rgba(17, 17, 17, 0.45);
+    backdrop-filter: blur(6px);
+    font-family: var(--nz-font);
+    font-size: 10px;
+    font-weight: var(--nz-fw-medium, 500);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  .nz-house__body {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    padding: 24px clamp(18px, 2.5vw, 30px);
+    pointer-events: none;
+  }
+
+  .nz-house__kicker {
+    margin: 0 0 6px;
+    font-family: var(--nz-font);
+    font-size: 10.5px;
+    font-weight: var(--nz-fw-medium, 500);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .nz-house__title {
+    margin: 0;
+    font-family: var(--nz-font-display);
+    font-size: clamp(1.75rem, 1.35rem + 1.25vw, 2.6rem);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+  }
+
+  .nz-house__sub {
+    margin: 8px 0 0;
+    max-width: 44ch;
+    font-family: var(--nz-font);
+    font-size: 13px;
+    font-weight: var(--nz-fw-light, 300);
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .nz-house__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    pointer-events: auto;
+  }
+
+  .nz-house__pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(6px);
+    font-family: var(--nz-font);
+    font-size: 10.5px;
+    font-weight: var(--nz-fw-medium, 500);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .nz-house__pill:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.72);
+  }
+
+  .nz-house__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    padding: 0 14px;
+    margin-left: auto;
+    background: #ffffff;
+    color: #111111;
+    font-family: var(--nz-font);
+    font-size: 10.5px;
+    font-weight: var(--nz-fw-semibold, 600);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: opacity 0.2s ease, gap 0.2s ease;
+  }
+
+  .nz-house__cta:hover {
+    opacity: 0.9;
+    gap: 10px;
+  }
+
+  @media screen and (max-width: 749px) {
+    .nz-house__header {
+      align-items: flex-end;
+      margin-bottom: 14px;
+    }
+
+    .nz-house__grid {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .nz-house__card {
+      aspect-ratio: 3 / 4;
+    }
+
+    .nz-house__body {
+      padding: 18px 16px;
+    }
+
+    .nz-house__cta {
+      margin-left: 0;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Dual Wardrobe Showcase",
+  "tag": "section",
+  "class": "nazar-dual-world-section",
+  "max_blocks": 4,
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_header",
+      "label": "Show section header",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "THE HOUSE OF NAZAR"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Sarees & Kurtis, Curated Together"
+    },
+    {
+      "type": "text",
+      "id": "view_all_label",
+      "label": "View all label",
+      "default": "Discover All"
+    },
+    {
+      "type": "url",
+      "id": "view_all_link",
+      "label": "View all link"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top space",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom space",
+      "min": 0,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 20
+    }
+  ],
+  "blocks": [
+    {
+      "type": "house",
+      "name": "Wardrobe House",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "fallback_image",
+          "label": "Theme asset fallback image"
+        },
+        {
+          "type": "select",
+          "id": "image_position",
+          "label": "Image focus",
+          "options": [
+            { "value": "object-position: center top", "label": "Top" },
+            { "value": "object-position: center 15%", "label": "Upper portrait" },
+            { "value": "object-position: center center", "label": "Center" }
+          ],
+          "default": "object-position: center 15%"
+        },
+        {
+          "type": "text",
+          "id": "badge",
+          "label": "Top badge"
+        },
+        {
+          "type": "text",
+          "id": "kicker",
+          "label": "Kicker"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Heading"
+        },
+        {
+          "type": "text",
+          "id": "subtitle",
+          "label": "Subtitle"
+        },
+        {
+          "type": "text",
+          "id": "cta_label",
+          "label": "Primary CTA label",
+          "default": "Explore"
+        },
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection"
+        },
+        {
+          "type": "text",
+          "id": "collection_handle",
+          "label": "Collection handle fallback"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Fallback URL"
+        },
+        {
+          "type": "text",
+          "id": "pill_1_label",
+          "label": "Quick link 1 label"
+        },
+        {
+          "type": "url",
+          "id": "pill_1_link",
+          "label": "Quick link 1 URL"
+        },
+        {
+          "type": "text",
+          "id": "pill_2_label",
+          "label": "Quick link 2 label"
+        },
+        {
+          "type": "url",
+          "id": "pill_2_link",
+          "label": "Quick link 2 URL"
+        },
+        {
+          "type": "text",
+          "id": "pill_3_label",
+          "label": "Quick link 3 label"
+        },
+        {
+          "type": "url",
+          "id": "pill_3_link",
+          "label": "Quick link 3 URL"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Dual Wardrobe Showcase",
+      "category": "Banners"
+    }
+  ],
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  }
+}
+{% endschema %}

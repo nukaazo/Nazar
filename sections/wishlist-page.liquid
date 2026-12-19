@@ -28,9 +28,9 @@
         <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9-9.2C2 7.6 4.1 4.5 7.3 4.5c1.9 0 3.5 1 4.7 2.7 1.2-1.7 2.8-2.7 4.7-2.7 3.2 0 5.3 3.1 4.3 6.3C19.5 15.4 12 20 12 20Z"/></svg>
       </span>
       <h2>Your wishlist is empty</h2>
-      <p>Tap the <span class="nz-empty__heart" aria-hidden="true">♥</span> on any saree to save it here. Your saved pieces stay ready for a quick checkout.</p>
+      <p>Tap the <span class="nz-empty__heart" aria-hidden="true">♥</span> on any saree or kurti to save it here. Your saved pieces stay ready for a quick checkout.</p>
       <a href="{{ routes.all_products_collection_url }}" class="button wishlist-page__explore-btn">
-        Explore The Saree Edit
+        Discover All Styles
       </a>
 
     </div>
@@ -57,14 +57,14 @@
         grid.hidden = true;
         empty.hidden = false;
         if (bulk) bulk.hidden = true;
-        if (subtitle) subtitle.textContent = 'Save sarees you love for instant 1-click checkout.';
+        if (subtitle) subtitle.textContent = 'Save pieces you love for instant 1-click checkout.';
         return;
       }
 
       grid.hidden = false;
       empty.hidden = true;
       if (bulk) bulk.hidden = false;
-      if (subtitle) subtitle.textContent = `${items.length} saved ${items.length === 1 ? 'saree' : 'sarees'}`;
+      if (subtitle) subtitle.textContent = `${items.length} saved ${items.length === 1 ? 'piece' : 'pieces'}`;
 
       grid.innerHTML = items
         .map(
