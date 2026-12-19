@@ -153,10 +153,10 @@
       assign fallback_asset_mobile = 'zara-promo-capsule.webp'
     elsif match_key contains 'denim' or match_key contains 'shaped-fit' or match_key contains 'shaped fit'
       assign fallback_asset = 'zara-col-denim.webp'
-      assign fallback_asset_mobile = 'zara-promo-kurtis.webp'
+      assign fallback_asset_mobile = 'zara-col-denim-mobile.webp'
     elsif match_key contains 'kurti' or match_key contains 'straight-cut' or match_key contains 'straight cut' or match_key contains 'anarkali' or match_key contains 'summer-cut' or match_key contains 'summer cut' or match_key contains 'everyday-print' or match_key contains 'everyday print' or match_key contains 'embroidery'
       assign fallback_asset = 'zara-col-kurtis.webp'
-      assign fallback_asset_mobile = 'zara-hero-kurtis.webp'
+      assign fallback_asset_mobile = 'zara-col-kurtis-mobile.webp'
     elsif match_key contains 'bridal' or match_key contains 'wedding'
       assign fallback_asset = 'zara-col-bridal.webp'
       assign fallback_asset_mobile = 'zara-hero-bridal.webp'
@@ -541,17 +541,17 @@
       'after-dark': { title: 'After Dark', banner: {{ 'zara-col-party.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-party.webp' | asset_url | json }} },
       'soft-focus': { title: 'Soft Focus Edit', banner: {{ 'zara-col-all.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-banarasi.webp' | asset_url | json }} },
       sarees: { title: 'The Saree House', banner: {{ 'zara-col-all.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-banarasi.webp' | asset_url | json }} },
-      kurtis: { title: 'Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-kurtis.webp' | asset_url | json }} },
-      kurti: { title: 'Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-kurtis.webp' | asset_url | json }} },
-      'denim-edit': { title: 'Kurtis & Denim Vol. 02', banner: {{ 'zara-col-denim.webp' | asset_url | json }}, mobileBanner: {{ 'zara-promo-kurtis.webp' | asset_url | json }} },
-      'shaped-fits': { title: 'Shaped Fit Kurtis', banner: {{ 'zara-col-denim.webp' | asset_url | json }}, mobileBanner: {{ 'zara-promo-kurtis.webp' | asset_url | json }} },
-      'summer-cuts': { title: 'Summer Cut Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-kurtis.webp' | asset_url | json }} },
-      'everyday-prints': { title: 'Everyday Print Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-kurtis.webp' | asset_url | json }} },
-      embroidery: { title: 'Embroidered Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-kurtis.webp' | asset_url | json }} },
-      'short-kurtis': { title: 'Short Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-kurtis.webp' | asset_url | json }} },
-      'a-line-and-anarkali': { title: 'A-Line & Anarkali Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-kurtis.webp' | asset_url | json }} },
-      'straight-cuts': { title: 'Straight Cut Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-kurtis.webp' | asset_url | json }} },
-      'festive-embroidery': { title: 'Festive Embroidered Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-hero-kurtis.webp' | asset_url | json }} },
+      kurtis: { title: 'Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-kurtis-mobile.webp' | asset_url | json }} },
+      kurti: { title: 'Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-kurtis-mobile.webp' | asset_url | json }} },
+      'denim-edit': { title: 'Kurtis & Denim Vol. 02', banner: {{ 'zara-col-denim.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-denim-mobile.webp' | asset_url | json }} },
+      'shaped-fits': { title: 'Shaped Fit Kurtis', banner: {{ 'zara-col-denim.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-denim-mobile.webp' | asset_url | json }} },
+      'summer-cuts': { title: 'Summer Cut Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-kurtis-mobile.webp' | asset_url | json }} },
+      'everyday-prints': { title: 'Everyday Print Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-kurtis-mobile.webp' | asset_url | json }} },
+      embroidery: { title: 'Embroidered Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-kurtis-mobile.webp' | asset_url | json }} },
+      'short-kurtis': { title: 'Short Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-kurtis-mobile.webp' | asset_url | json }} },
+      'a-line-and-anarkali': { title: 'A-Line & Anarkali Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-kurtis-mobile.webp' | asset_url | json }} },
+      'straight-cuts': { title: 'Straight Cut Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-kurtis-mobile.webp' | asset_url | json }} },
+      'festive-embroidery': { title: 'Festive Embroidered Kurtis', banner: {{ 'zara-col-kurtis.webp' | asset_url | json }}, mobileBanner: {{ 'zara-col-kurtis-mobile.webp' | asset_url | json }} },
     };
 
     if (activeCat === 'bestsellers') {
@@ -1078,8 +1078,8 @@
   }
 
   @media screen and (max-width: 749px) {
-    .plp__banner { margin-inline: calc(var(--nz-gutter) * -1); aspect-ratio: 2 / 1; }
-    .plp__banner-img { width: 100%; height: 100%; object-fit: cover; object-position: center 10%; }
+    .plp__banner { margin-inline: calc(var(--nz-gutter) * -1); aspect-ratio: 16 / 9; }
+    .plp__banner-img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
   }
 
   .plp__actions {
