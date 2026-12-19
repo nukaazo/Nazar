@@ -1074,12 +1074,12 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center;
+    object-position: center 10%;
   }
 
   @media screen and (max-width: 749px) {
-    .plp__banner { margin-inline: calc(var(--nz-gutter) * -1); }
-    .plp__banner-img { object-fit: cover; }
+    .plp__banner { margin-inline: calc(var(--nz-gutter) * -1); aspect-ratio: 2 / 1; }
+    .plp__banner-img { width: 100%; height: 100%; object-fit: cover; object-position: center 10%; }
   }
 
   .plp__actions {
